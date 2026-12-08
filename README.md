@@ -161,7 +161,7 @@ gateway/             # Bun backend-for-frontend API (server.ts :8080, /api/healt
 connector/           # Python DB bridge (uvicorn :8000, /health)
 vite.config.mts      # SPA build configuration (only `@` alias; no server code)
 Dockerfile           # Console multi-stage static build + nginx image
-compose.yaml         # Full-stack orchestration (console/gateway/connector/postgres/minio)
+compose.yaml         # Full-stack orchestration (console/gateway/connector/postgres/s3)
 .env.example         # Compose configuration template (copy to .env)
 cloudflare-worker/   # Optional edge warmup worker (pre-warms Vite chunks)
 e2e/                 # Playwright specs (mocked backend) + fixtures

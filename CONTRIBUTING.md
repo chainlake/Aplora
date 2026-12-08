@@ -19,7 +19,7 @@ cp env.example.txt .env.local   # then edit values for your machine
 npm run dev                     # http://127.0.0.1:5173
 ```
 
-Full stack (console + gateway + connector + Postgres + MinIO) via compose —
+Full stack (console + gateway + connector + Postgres + S3 via compose —
 see [README](./README.md) → Quick start (full stack) and [`.env.example`](./.env.example).
 The console itself needs no backend to develop against: E2E and most flows
 run against route mocks.
