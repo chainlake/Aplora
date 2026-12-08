@@ -58,7 +58,7 @@ Browser
           dashboards, and platform configuration
             ├─ Connector (internal): MySQL/PostgreSQL/ClickHouse/… bridges
             ├─ Postgres (+ pgvector): platform state, agent threads, audit
-            └─ S3-compatible object store (dev: moto; prod: managed S3/MinIO)
+            └─ S3-compatible object store (dev: RustFS; prod: managed S3/MinIO)
 ```
 
 Key principle: the browser only ever talks to the **same origin**. The Gateway base path and the OIDC provider configuration are resolved **at runtime** (`/api/public/auth-config`), so production builds bake in no per-environment values. Server credentials, provider keys, database credentials, and management tokens live in the Gateway / cluster secrets — never in this repository.

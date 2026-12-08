@@ -1,4 +1,5 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { Readable } from 'node:stream';
 import { requireMfaComplianceForActiveOrg } from '../auth/mfa-enforcement';
 import { DEFAULT_CONNECTOR_URL, headersFn } from '../connectors/connector';
 import { failure, json } from '../lib/http';
@@ -579,6 +580,9 @@ function toWebBody(body: unknown): BodyInit | null {
     return Uint8Array.from(body as unknown as Uint8Array).buffer;
   }
   if (typeof body === 'string') return body;
+  // AWS SDK v3 yields a Node.js Readable (e.g. ChecksumStream) in Bun/Node
+  // runtimes — not a web ReadableStream. Convert so Response accepts it.
+  if (body instanceof Readable) return Readable.toWeb(body as never) as unknown as BodyInit;
   return null;
 }
 

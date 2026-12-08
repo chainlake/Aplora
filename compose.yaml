@@ -45,19 +45,25 @@ services:
       retries: 20
 
   s3:
-    # S3-compatible object store for dev (moto: minio/minio has no `latest`
-    # tag and is absent from common registry mirrors; LocalStack latest
-    # requires an auth token). Ephemeral: data lives in the container;
-    # use managed S3/MinIO in prod. Bucket auto-created by s3-init.
-    image: motoserver/moto:latest
+    # S3-compatible object store for dev (RustFS: Apache-2.0, single binary,
+    # MinIO-compatible credentials, persists to disk).
+    # Replaces the earlier moto stub (in-memory only — uploads vanished on
+    # every restart) and MinIO (no `latest` tag, absent from common registry
+    # mirrors). Dev-grade: use managed S3/MinIO in prod.
+    # Bucket auto-created by s3-init.
+    image: rustfs/rustfs:latest
     restart: unless-stopped
-    # Image entrypoint is already moto_server (serves all backends).
-    command: ["-p", "4566", "-H", "0.0.0.0"]
+    # Image entrypoint is already the server (defaults: :9000, /data).
+    environment:
+      # RustFS honors these MinIO names, so the shared MINIO_* variables
+      # keep working unchanged (RUSTFS_ACCESS_KEY/_SECRET_KEY also accepted).
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
     volumes:
-      - s3data:/tmp/moto
+      - s3data:/data
     healthcheck:
       # Any HTTP response (even 4xx) proves the server is up.
-      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys\ndef ok():\n try:\n  urllib.request.urlopen('http://localhost:4566/',timeout=5)\n  return 0\n except Exception as e:\n  return 0 if getattr(e,'code',None) else 1\nsys.exit(ok())\""]
+      test: ["CMD-SHELL", "wget -q -O /dev/null -S http://localhost:9000/ 2>&1 | grep -q 'HTTP/'"]
       interval: 10s
       timeout: 6s
       retries: 20
@@ -83,7 +89,7 @@ services:
       console.error('s3 not reachable'); process.exit(1);
       "
     environment:
-      S3_ENDPOINT: http://s3:4566
+      S3_ENDPOINT: http://s3:9000
       S3_KEY: ${MINIO_ROOT_USER:-minioadmin}
       S3_SECRET: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       S3_BUCKET: ${MINIO_BUCKET:-chainlake-agent-files}
@@ -100,7 +106,7 @@ services:
     restart: unless-stopped
     environment:
       CONNECTOR_INTERNAL_TOKEN: ${CONNECTOR_INTERNAL_TOKEN:?Set CONNECTOR_INTERNAL_TOKEN in .env}
-      MINIO_ENDPOINT: http://s3:4566
+      MINIO_ENDPOINT: http://s3:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       S3_REGION: us-east-1
@@ -163,7 +169,7 @@ services:
       # External LLM transport for the AI agent (LiteLLM proxy recommended).
       LITELLM_PROXY_URL: ${LITELLM_PROXY_URL:-}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
-      MINIO_ENDPOINT: http://s3:4566
+      MINIO_ENDPOINT: http://s3:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       MINIO_BUCKET: ${MINIO_BUCKET:-chainlake-agent-files}
