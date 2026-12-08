@@ -1,0 +1,356 @@
+/* Chainlake — warm-gray neutral palette with OKLCH primary blue. */
+[data-theme='chainlake'] {
+  --brand-hue: 243;
+  /* Page background: light neutral gray (#FAFAFA in sRGB, opencode /
+     claude.ai convention) so the pure-white cards below sit visibly above
+     the page without a heavy drop shadow. oklch(0.985 0 0) is the closest
+     OKLCH round-trip. */
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.3438 0.016 95);
+  /* Pure white (#FFFFFF) for every Card / bg-card surface so the
+     background tint above reads as the page, not the card. */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.1908 0.006 95);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2671 0.012 95);
+  --primary: oklch(0.68 0.158 var(--brand-hue));
+  --primary-foreground: oklch(1 0 0);
+  /* Lighter/less-saturated tint of --primary, used ONLY for the primary
+     Button's fill (border-primary stays the full-saturation --primary,
+     so the border reads visibly darker than the fill — matching
+     Supabase's own primary button, which uses two distinct shades from
+     its brand color scale for fill vs border, not one color at two
+     opacity levels). See the dark theme block below for why dark mode
+     does NOT lighten this the same way. */
+  --primary-subtle: oklch(0.78 0.12 var(--brand-hue));
+  --secondary: oklch(0.965 0.004 106);
+  --secondary-foreground: oklch(0.4334 0.019 95);
+  /* Text/indicator-safe brand blue (UI audit 2026-11-11). `--primary`
+     stays the brand fill (charts, tints, sidebar family), but at L 0.68 it
+     only reaches ≈2.75:1 on the white page — below the 4.5:1 AA floor for
+     link/meta text (and the 3:1 floor for focus rings and 2px indicators).
+     L 0.52 keeps the same hue/chroma and reads ≈5.28:1 on white and ≈5.28:1
+     as a white-text fill, so links, icons, focus rings and small filled
+     affordances all clear AA. */
+  --primary-strong: oklch(0.52 0.16 var(--brand-hue));
+  --muted: oklch(0.965 0.004 106);
+  /* L 0.45 (was 0.54): opencode's secondary ink is #5C5C5C (~7:1 on white)
+     and reads clearly crisper than our old 0.54 (~5:1). Relative luminance
+     ≈ L³, so 0.45³ ≈ 0.091 → ≈7.3:1 on background, ≈7.4:1 on card,
+     ≈6.7:1 on muted — comfortably above the 4.5:1 WCAG AA floor this
+     token's text-xs/sm meta copy needs. */
+  --muted-foreground: oklch(0.45 0.009 95);
+  /* Run activity ink (Notion AI trace gray, confirmed 2026-11-02):
+     #7D7A75 darkened one notch to oklch(0.55 …) ≈ 4.7:1 on the page
+     canvas (the original 0.5806 sat at ~4.1:1, below the AA floor for
+     the 13px activity labels). Dark mode keeps #ADA9A3. */
+  --run-activity-foreground: oklch(0.55 0.0084 80.71);
+  --accent: oklch(0.965 0.004 106);
+  --accent-foreground: oklch(0.2671 0.012 95);
+  /* L 0.55 / C 0.22 (was 0.6368 / 0.2078 ≈ #EF4444): white on the old token
+     is 3.8:1 and the token as text on background is 3.6:1 — both below the
+     4.5:1 WCAG AA floor the danger-zone heading + delete buttons need.
+     This red is ≈5.4:1 white-on-token, ≈5.3:1 token-on-background. */
+  --destructive: oklch(0.55 0.22 27);
+  /* Fill-only red for destructive buttons. Kept separate from
+     --destructive (text ink) so dark mode can lift the *text* tone for
+     contrast on cards (4.42:1 → 5.27:1) without also lightening the
+     button fill under white 12px labels (which needs L ≈0.55 for AA). */
+  --destructive-solid: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.93 0.006 95);
+  --input: oklch(0.7621 0.008 95);
+  /* Focus indicators need ≥3:1 against the adjacent surface (WCAG 2.4.11);
+     reuse the text-safe brand blue rather than the lighter brand fill. */
+  --ring: var(--primary-strong);
+
+  --chart-1: oklch(0.5583 0.1276 42.9956);
+  --chart-2: oklch(0.6898 0.1581 290.4107);
+  --chart-3: oklch(0.8816 0.0276 93.128);
+  --chart-4: oklch(0.8822 0.0403 298.1792);
+  --chart-5: oklch(0.5608 0.1348 42.0584);
+  /* Sidebar tracks the page background (both are "the surface" from a
+     visual hierarchy point of view). If they ever drift apart, the
+     tier-1 chrome will start reading as a separate panel. */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.43 0.01 95);
+  --sidebar-primary: var(--primary-strong);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  /* Nav active (#F0F0F0 round-trip) and hover (#F5F5F5 round-trip) are
+     pinned to exact neutral grays per the design call on 2026-08-24
+     (deepened 2026-10-14 for a more prominent hover/active read) -- the
+     previous oklch(0.965 0.004 106) carried a warm tint that read as
+     "off-white paper" against the FDFDFD page, and the 50% / 100% mix
+     with transparent made hover almost invisible. The two colors are
+     1.5 units of OKLab L apart so hover still reads as a distinct state
+     but doesn't visually shout next to active. Values expressed as the
+     OKLCH round-trip of those exact sRGB hex codes (computed from the
+     standard OKLab M1/M2 matrices) so the whole chainlake theme stays
+     in OKLCH and these two tokens don't pull a hex color into the
+     cascade. */
+  --sidebar-accent: oklch(0.9551 0 0);
+  --sidebar-accent-foreground: oklch(0.24 0.01 95);
+  --sidebar-hover: oklch(0.9702 0 0);
+  --sidebar-hover-foreground: oklch(0.359 0.009 95);
+  --sidebar-active: oklch(0.93 0.035 var(--brand-hue));
+  --sidebar-active-foreground: oklch(0.45 0.16 var(--brand-hue));
+  --sidebar-active-border: var(--primary-strong);
+  --sidebar-border: oklch(0.9401 0.005 95);
+  --sidebar-ring: var(--primary-strong);
+  /* Rail-specific hover — kept in lockstep with --sidebar-hover so rail
+     icon buttons read the same transient state as Tier2 tree rows. */
+  --rail-hover: oklch(0.9702 0 0);
+  --rail-hover-foreground: oklch(0.359 0.009 95);
+  /* Table row hover (same value as --sidebar-hover /
+     sidebar-item-hover) is intentionally the same value so the user
+     reads "hovered table row" and "hovered sidebar item" as the same
+     transient interaction state. Previously this was oklch 0.964
+     (matched --sidebar-accent / active) but the design call was
+     updated: hover-as-hover reads more naturally than hover-as-active. */
+  --row-hover: oklch(0.9702 0 0);
+  --font-sans:
+    'Inter', 'Inter var', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: Georgia, serif;
+  --font-mono:
+    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --radius: 0.5rem;
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+  --shadow-2xs: 0 1px 3px 0px oklch(0 0 0 / 0.05);
+  --shadow-xs: 0 1px 3px 0px oklch(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  --shadow: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 2px 4px -1px oklch(0 0 0 / 0.1);
+  --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 4px 6px -1px oklch(0 0 0 / 0.1);
+  --shadow-xl: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 8px 10px -1px oklch(0 0 0 / 0.1);
+  --shadow-2xl: 0 1px 3px 0px oklch(0 0 0 / 0.25);
+}
+
+[data-theme='chainlake'].dark {
+  --brand-hue: 243;
+  /* Dark mode follows Supabase Studio's classic-dark elevation model
+     (supabase/packages/ui/build/css/source/semantic.css): the page canvas is
+     the DARKEST surface and every higher layer steps TOWARD the foreground
+     (step = tone-span * 0.04), so "higher = lighter" — the exact inverse of
+     the light theme's white-cards-on-tinted-page trick, and the mirror of it
+     structurally. classic-dark anchors, re-hued from Supabase's 159 (green
+     neutral) to the chainlake warm gray (95):
+       surface L 0.205 · foreground L 0.97 · muted-fg level 0.72 → 0.756
+       elevation step 0.0306: card e1 = 0.2356 · popover e1.5 = 0.2509 ·
+       secondary e2 = 0.2662
+     --muted / --accent stay as low-alpha FOREGROUND overlays (6% / 10%)
+     instead of solids, so a hover or selection lightens relative to whatever
+     surface it sits on (card, popover, page) — this is what makes dark
+     interaction states lighten instead of darken. Border/input are likewise
+     foreground-tinted alpha strokes. --primary and the destructive/red pair
+     are mode-invariant (see the light block). */
+  --background: oklch(0.205 0.007 95);
+  /* Dimmed body text (Claude/Supabase-style): resting text sits at L 0.85
+     instead of near-white — full brightness is reserved for nav-active
+     states (--sidebar-accent-foreground stays 0.95). Muted (0.756) keeps
+     its step below. */
+  --foreground: oklch(0.85 0.0077 95);
+  --card: oklch(0.2356 0.007 95);
+  --card-foreground: oklch(0.85 0.0077 95);
+  --popover: oklch(0.2509 0.007 95);
+  --popover-foreground: oklch(0.85 0.0077 95);
+  --primary: oklch(0.68 0.158 var(--brand-hue));
+  --primary-foreground: oklch(1 0 0);
+  /* Stepped DOWN from --primary (not equal to it): a saturated L0.68
+     blue on the L0.205 page glows (Helmholtz–Kohlrausch — same color reads
+     brighter against dark), and near-white 12px/medium text on it is only
+     2.60:1, below the 4.5:1 AA floor. L0.56 keeps the hue/chroma family so
+     the button still reads as the brand blue, drops the glow (fill-vs-page
+     6.33→3.94, still clearly filled), and lifts white-text contrast to
+     4.54:1. Text stays near-white — dimming it (the Supabase look) would
+     cost contrast here (3.70:1 at L0.93), their green starts darker. Hover
+     (`hover:bg-primary/90` in button.tsx) lightens from this base, which is
+     the correct dark-mode hover direction. Light theme keeps its own
+     lighter tint (see that block's comment). */
+  --primary-subtle: oklch(0.56 0.148 var(--brand-hue));
+  /* Text/indicator-safe brand blue (dark): lifted so links, icons and
+     focus rings clear 4.5:1 / 3:1 against the 0.205 canvas and 0.2356
+     card. White-on-fill is intentionally NOT expected from this token;
+     small filled controls use the monochrome foreground/background pair. */
+  --primary-strong: oklch(0.78 0.13 var(--brand-hue));
+  /* Dark inherits the light block's custom properties, so `--ring` must
+     be re-pointed here; otherwise the light L 0.52 value would sit only
+     ≈3.1:1 above the dark canvas. */
+  --ring: var(--primary-strong);
+  /* e2 elevated solid — the dark secondary Button/Badge fill. NOT near-white
+     (the previous 0.9818 made every secondary control louder than the blue
+     primary); this matches Supabase's dark secondary, a dark elevated gray. */
+  --secondary: oklch(0.2662 0.007 95);
+  --secondary-foreground: oklch(0.85 0.0077 95);
+  /* Foreground overlays, not solids: they composite +6% / +10% toward
+     foreground over ANY surface beneath (page, card, popover). */
+  --muted: oklch(0.97 0.0077 95 / 0.06);
+  --accent: oklch(0.97 0.0077 95 / 0.1);
+  --muted-foreground: oklch(0.756 0.0077 95);
+  /* Run activity ink (dark): Notion AI #ADA9A3 — warm gray that separates
+     the trace from the near-white conversation body without going dim. */
+  --run-activity-foreground: oklch(0.7364 0.0097 78.27);
+  --accent-foreground: oklch(0.85 0.0077 95);
+  --destructive: oklch(0.68 0.2 25.33);
+  --destructive-solid: oklch(0.55 0.2 25.33);
+  --destructive-foreground: oklch(1 0 0);
+  /* Foreground-tinted alpha strokes (Supabase model): composite to ~L 0.26
+     over the page canvas and ~L 0.29 over card, so card edges stay visible
+     now that card is elevated. */
+  --border: oklch(0.97 0.004 95 / 0.075);
+  --input: oklch(0.97 0.004 95 / 0.135);
+  --ring: oklch(0.68 0.158 var(--brand-hue));
+
+  /* Dark chart palette: same hue families as light but lifted to L 0.62-0.78
+     (Supabase's dark charts run HSL 45-65% ≈ OKLCH 0.65-0.75) so series stay
+     at ≥3:1 against the 0.205-0.25 surfaces. The previous --chart-3
+     (L 0.213) and --chart-4 (L 0.307) were darker than the card and
+     effectively invisible. */
+  --chart-1: oklch(0.72 0.14 43);
+  --chart-2: oklch(0.7 0.15 290);
+  --chart-3: oklch(0.78 0.14 85);
+  --chart-4: oklch(0.66 0.15 300);
+  --chart-5: oklch(0.64 0.13 42);
+  /* Chrome sits BELOW the page canvas in dark (Supabase dash-sidebar is the
+     darkest tier): tree 0.175 < page 0.205 < card 0.2356; the Primary Rail
+     (bg = --sidebar-accent) is the outermost chrome and darkest of all. */
+  --sidebar: oklch(0.175 0.007 95);
+  /* Resting nav text is dimmed with the body (0.80); only the active
+     row keeps full brightness (--sidebar-accent-foreground 0.95). */
+  --sidebar-foreground: oklch(0.8 0.0077 95);
+  --sidebar-primary: var(--primary-strong);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  /* Claude.ai values (OKLCH round-trips, same convention as light):
+     active #343434, hover #232323. Active is LIGHTER than hover here —
+     the reverse of the light theme — matching Claude's raised-block
+     active row. */
+  --sidebar-accent: oklch(0.325 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0.0077 95);
+  /* Hover states lift (lighten), matching the light theme's hover-as-hover
+     rule: tree hover (#232323, Claude.ai value) rises clearly above the
+     page-canvas level; the rail hover sits between the rail base and the
+     tree hover so it stays distinct from both. */
+  --sidebar-hover: oklch(0.2562 0 0);
+  --sidebar-hover-foreground: oklch(0.8 0.0077 95);
+  --sidebar-active: oklch(0.24 0.03 var(--brand-hue));
+  --sidebar-active-foreground: oklch(0.85 0.06 var(--brand-hue));
+  --sidebar-active-border: var(--primary-strong);
+  --sidebar-border: oklch(0.97 0.004 95 / 0.075);
+  --sidebar-ring: var(--primary-strong);
+  /* Rail-specific hover — see note above; sits between the rail base
+     and the tree hover. */
+  --rail-hover: oklch(0.21 0.007 95);
+  --rail-hover-foreground: oklch(0.8 0.0077 95);
+  /* Same value as --sidebar-hover. MUST be defined here: custom
+     properties inherit, so leaving dark undefined silently reuses the
+     light (near-white) value — hovered table/header rows flashed white
+     in dark mode. */
+  --row-hover: oklch(0.2562 0 0);
+  /* Scrollbar thumbs can't use the new alpha --border (7.5% white is
+     invisible on a dark track); give them their own stronger overlay.
+     The light theme keeps the --border fallback in styles.css. */
+  --scrollbar-thumb: oklch(0.97 0.004 95 / 0.25);
+  --font-sans:
+    'Inter', 'Inter var', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: Georgia, serif;
+  --font-mono:
+    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --radius: 0.5rem;
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+  --shadow-2xs: 0 1px 3px 0px oklch(0 0 0 / 0.05);
+  --shadow-xs: 0 1px 3px 0px oklch(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  --shadow: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 1px 2px -1px oklch(0 0 0 / 0.1);
+  /* Dark shadows need real strength: black at light-theme alphas is
+     invisible on the 0.205 canvas, so floating layers (menus, dialogs,
+     popovers) relied on nothing but a hairline border for separation. */
+  --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 2px 8px -1px oklch(0 0 0 / 0.3);
+  --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 8px 24px -4px oklch(0 0 0 / 0.4);
+  --shadow-xl: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 12px 32px -6px oklch(0 0 0 / 0.45);
+  --shadow-2xl: 0 8px 40px -4px oklch(0 0 0 / 0.6);
+}
+
+[data-theme='chainlake'] {
+  @theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-strong: var(--primary-strong);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-subtle: var(--primary-subtle);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-run-activity-foreground: var(--run-activity-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-solid: var(--destructive-solid);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-hover: var(--sidebar-hover);
+    --color-sidebar-hover-foreground: var(--sidebar-hover-foreground);
+    --color-sidebar-active: var(--sidebar-active);
+    --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+    --color-sidebar-active-border: var(--sidebar-active-border);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-rail-hover: var(--rail-hover);
+    --color-rail-hover-foreground: var(--rail-hover-foreground);
+    --color-row-hover: var(--row-hover);
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
+    --font-serif: var(--font-serif);
+    /* Dense-info size token (DESIGN D2, confirmed 2026-10-26):
+       11px / 16px line-height for dense meta (table cells, legends,
+       timestamps). Use text-xs instead of 10px, text-sm instead of 13px. */
+    --text-dense: 0.6875rem;
+    --text-dense--line-height: 1rem;
+    /* Body/default-content size token (DESIGN D11, confirmed 2026-10-30,
+       renamed 2026-11-12 from --text-body: 13px is the default content
+       size for settings body/tables, trace rows and nav chrome; 14px
+       text-sm is reserved for Agent answers/composer/titles):
+       13px / 20px — matches Cloudflare + Supabase nav chrome (their
+       text-sm renders 13px via an Inter-optimized scale). Named token (not
+       text-[13px]) so the UI-009 guard stays green. */
+    --text-body: 0.8125rem;
+    --text-body--line-height: 1.25rem;
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --shadow-2xs: var(--shadow-2xs);
+    --shadow-xs: var(--shadow-xs);
+    --shadow-sm: var(--shadow-sm);
+    --shadow: var(--shadow);
+    --shadow-md: var(--shadow-md);
+    --shadow-lg: var(--shadow-lg);
+    --shadow-xl: var(--shadow-xl);
+    --shadow-2xl: var(--shadow-2xl);
+  }
+}

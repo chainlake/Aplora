@@ -1,0 +1,175 @@
+# Chainlake Console
+
+> The web frontend for [Chainlake](https://github.com/chainlake) — an AI-native data platform. Ask questions in natural language, explore data, and build dashboards.
+
+[![Quality Gates](https://github.com/chainlake/chainlake-console/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/chainlake/chainlake-console/actions/workflows/quality-gates.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
+[![Vite 7](https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white)](https://vite.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node 24](https://img.shields.io/badge/Node-24.18.0-339933?logo=node.js&logoColor=white)](./.nvmrc)
+<a href='https://github.com/chainlake/chainlake-console'><img src='https://img.shields.io/github/stars/chainlake/chainlake-console?style=social' alt='GitHub stars' /></a>
+
+Chainlake Console is a **static React single-page application**. It ships as static files with no backend code and no baked-in secrets: authentication, data access, AI streaming, and every privileged operation are served by the **Chainlake Gateway** (a separate backend service) behind the same-origin `/api` path.
+
+> Placeholder domains such as `https://app.example.com` (this app) and `https://gateway.example.com` (the Gateway API) are used below as illustrations. Real deployment URLs are injected at deploy time and are never baked into the bundle.
+
+## Table of contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
+- [Acknowledgments](#acknowledgments)
+
+## Features
+
+- **🤖 AI Agent** — natural-language chat over workspace data: SQL generation, tool calls, streaming responses, and charts.
+- **📚 Catalog** — metadata browser for databases, tables, schemas, and table details.
+- **📓 Notebooks** — standalone SQL exploration workspace (list + cell detail).
+- **📊 Dashboards** — saved charts and editable sheets (`react-grid-layout` + Recharts).
+- **🧠 Knowledge & Models** — knowledge bases over unstructured assets; metrics / semantic-layer canvas.
+- **🔌 Data sources & Prep** — lakehouse / warehouse connections and prep pipelines.
+- **⚙️ Platform** — workspace switching, team management, usage/billing, notifications, AI provider connections, account preferences (profile, security keys, connected accounts), system/light/dark themes, English/Chinese UI, and a `kbar` command menu.
+
+## Architecture
+
+```text
+Browser
+  └─ Chainlake Console SPA (React + Vite static files, served by nginx)
+       ├─ OIDC sign-in (oidc-client-ts; provider resolved at runtime,
+       │   Logto current, Zitadel legacy fallback): user profile, organizations
+       └─ Chainlake Gateway (same-origin /api reverse proxy, no CORS):
+          authenticated APIs, AI streaming, metadata, query execution,
+          dashboards, and platform configuration
+```
+
+Key principle: the browser only ever talks to the **same origin**. The Gateway base path and the OIDC provider configuration are resolved **at runtime** (`/api/public/auth-config`), so production builds bake in no per-environment values. Server credentials, provider keys, database credentials, and management tokens live in the Gateway / cluster secrets — never in this repository.
+
+## Quick start
+
+**Prerequisites:** Node.js 24.18.0 (see [`.nvmrc`](./.nvmrc)) and npm 11+. For real data you also need a running Chainlake Gateway (or compatible backend) — without one, only mocked/E2E flows work.
+
+```bash
+npm ci
+cp env.example.txt .env.local   # then edit values for your machine
+npm run dev                     # http://127.0.0.1:5173
+```
+
+## Configuration
+
+Browser build variables (local development only, via `.env.local`; see [`env.example.txt`](./env.example.txt) for the full list):
+
+| Variable | Purpose | Example |
+| --- | --- | --- |
+| `VITE_GATEWAY_BASE_URL` | Gateway address for local dev (production uses same-origin `/api`) | `http://localhost:8787` |
+| `VITE_AUTH_PROVIDER` | OIDC provider, local-dev fallback (`logto` current, `zitadel` legacy) | `logto` |
+| `VITE_AUTH_AUTHORITY` | OIDC authority, local-dev fallback | `http://localhost:30090/oidc` |
+| `VITE_AUTH_CLIENT_ID` | OIDC client id, local-dev fallback | _(your client id)_ |
+| `VITE_AUTH_API_RESOURCE` | API resource/audience, local-dev fallback | `https://api.example.com` |
+
+Rules:
+
+- Only publishable values belong here. **Never** put provider API keys, service-user secrets, database credentials, or any Gateway secret into the SPA or build variables.
+- Production builds intentionally bake in **no** per-environment values: the `Dockerfile` empties all `VITE_*` auth/gateway variables, and the browser resolves the Gateway endpoint (same-origin `/api`) and authentication from `/api/public/auth-config` at runtime.
+
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Run the Vite development server. |
+| `npm run build` | Build the static production bundle into `dist/`. |
+| `npm run start` | Preview the built SPA locally. |
+| `npm run lint` / `npm run lint:fix` / `npm run lint:strict` | Run Oxlint / auto-fix / warnings-as-errors. |
+| `npm run lint:tokens` | Design-token ratchet: hardcoded-style counts must not grow. |
+| `npm run typecheck` | Run `tsc --noEmit`. |
+| `npm run test:unit` | Run unit tests colocated with source (`*.test.ts`). |
+| `npm run format` / `npm run format:check` | Format sources / verify formatting. |
+| `npm run gen:i18n-keys` | Regenerate i18n key metadata. |
+| `npm run storybook` / `npm run build-storybook` | Component workshop. |
+
+Conventions (enforced in review — see [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`AGENTS.md`](./AGENTS.md)):
+
+- **SPA only**: no server routes, worker handlers, secrets, or `next/*` imports. Gateway calls stay in the browser-safe service/client layer.
+- **i18n**: every user-visible string goes through `src/locales/en.json` + `src/locales/zh.json` (i18next `{{var}}` syntax).
+- **Design tokens**: reuse `src/components/ui/*` and theme tokens — no hard-coded colors/spacing/font-sizes, no new UI libraries without an approved reason.
+- **Destructive actions** use the shared `ConfirmDeleteDialog` (tiers documented in `AGENTS.md`) — never `window.confirm` or hand-rolled dialogs.
+- Keep `package-lock.json` `resolved` URLs on the public registry (`registry.npmjs.org`); internal mirrors break installs for everyone else.
+
+## Testing
+
+- **Unit**: `npm run test:unit` — colocated `*.test.ts` files (276 tests, run with Node's built-in runner).
+- **E2E**: `npx playwright test` — Playwright specs under [`e2e/`](./e2e/) with a mocked backend (fixed fixtures, stubbed OIDC session, zero real LLM calls), so no secrets or external auth service are needed. The P0 core suite is `e2e/p0-core.spec.ts` (`--project=chromium-1280`).
+- **Grounding eval**: `python3 evals/check-grounding.py` — static, no-LLM fixture check.
+- **Gates**: every pull request runs [Quality Gates](.github/workflows/quality-gates.yml): lint, typecheck, token guard, unit tests, grounding eval, and the P0 core E2E.
+
+## Deployment
+
+Any static file server can host the `dist/` output. The reference [`Dockerfile`](./Dockerfile) builds a two-stage image:
+
+1. **Build** (`node:22-alpine`): `npm ci` + `npm run build` with all `VITE_*` auth/gateway variables emptied, so no environment is baked into the bundle.
+2. **Serve** (`nginx:alpine` on port 8080): serves `dist/` with SPA fallback to `index.html`, and reverse-proxies `/api/` to the Gateway service so browser and API stay same-origin (no CORS).
+
+The Gateway upstream is a runtime setting (`GATEWAY_UPSTREAM`, rendered into the nginx config by the stock entrypoint via `envsubst`):
+
+```bash
+docker build -t chainlake-console .
+docker run -p 8080:8080 \
+  -e GATEWAY_UPSTREAM=gateway.internal:8080 \
+  chainlake-console
+```
+
+The default is a placeholder and serves no real traffic until you override it. The image carries no runtime application secrets and no per-environment configuration; Gateway deployment and its secrets live outside this repository.
+
+## Project structure
+
+```text
+src/
+├── spa/             # Vite entrypoint, SPA router adapters, auth/Gateway bridge
+├── features/        # AI agent, catalog, notebooks, dashboards, settings, …
+├── components/      # Shared UI, layout, theme, and form components
+├── config/          # Navigation and infobar configuration
+├── lib/             # Browser-safe Gateway client, query client, utilities
+├── locales/         # i18n strings (en + zh)
+└── styles/          # Theme tokens and global styles
+
+vite.config.mts      # SPA build configuration (only `@` alias; no server code)
+Dockerfile           # Multi-stage static build + nginx image
+cloudflare-worker/   # Optional edge warmup worker (pre-warms Vite chunks)
+e2e/                 # Playwright specs (mocked backend) + fixtures
+docs/                # Design system, quality gates, and operations guides
+```
+
+Runtime model: Vite → static `dist/` → static file server. The Gateway remains the only backend runtime for the Console; do not add server routes, worker handlers, or secrets to this repository.
+
+## Documentation
+
+- [`PRODUCT.md`](./PRODUCT.md) — product definition (positioning, users, modules, workflows).
+- [`docs/design/DESIGN.md`](./docs/design/DESIGN.md) — normative design system spec.
+- [`docs/quality/`](./docs/quality/) — quality gates, baselines, and test-account conventions.
+- [`cloudflare-worker/`](./cloudflare-worker/) — optional edge warmup worker.
+- [Changelog](./CHANGELOG.md)
+
+## Contributing
+
+Contributions are welcome! Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) first — it covers setup, the PR gates, and the conventions enforced in review. By participating you agree to keep the conversation respectful and to never commit secrets, credentials, or real user data.
+
+## Security
+
+If you discover a security issue, **do not open a public issue** — please use GitHub's private vulnerability reporting instead. Details in [`SECURITY.md`](./SECURITY.md).
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
+
+## Acknowledgments
+
+Chainlake Console began from [Kiranism's Next Shadcn Dashboard Starter](https://github.com/Kiranism/next-shadcn-dashboard-starter) and has since been rebuilt into the Chainlake SPA Console. Thanks to the upstream template authors — and to every contributor who helps improve this project.

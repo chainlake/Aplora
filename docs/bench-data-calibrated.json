@@ -1,0 +1,132 @@
+[
+  {
+    "round": 1,
+    "label": "Round 1 (list_databases)",
+    "bodyBefore_bytes": 5479,
+    "bodyAfter_bytes": 8542,
+    "bodyBefore_KB": 5.4,
+    "bodyAfter_KB": 8.3,
+    "parse_ms": 0.051,
+    "apply_ms": 0.1795,
+    "stringify_ms": 0.0506,
+    "syncBlock_ms": 0.2811,
+    "toolResults": [
+      {
+        "name": "list_databases",
+        "bytes": 54,
+        "ms": 0.1178
+      }
+    ],
+    "longestSyncSegment_ms": 0.2811,
+    "note": "syncBlock_ms = parse + apply + stringify, all synchronous, no await between them"
+  },
+  {
+    "round": 2,
+    "label": "Round 2 (get_table_schema)",
+    "bodyBefore_bytes": 6228,
+    "bodyAfter_bytes": 12354,
+    "bodyBefore_KB": 6.1,
+    "bodyAfter_KB": 12.1,
+    "parse_ms": 0.0468,
+    "apply_ms": 0.0304,
+    "stringify_ms": 0.0552,
+    "syncBlock_ms": 0.1324,
+    "toolResults": [
+      {
+        "name": "get_table_schema",
+        "bytes": 286,
+        "ms": 0.0567
+      }
+    ],
+    "longestSyncSegment_ms": 0.1324,
+    "note": "syncBlock_ms = parse + apply + stringify, all synchronous, no await between them"
+  },
+  {
+    "round": 3,
+    "label": "Round 3 (time+2xquery)",
+    "bodyBefore_bytes": 49431,
+    "bodyAfter_bytes": 58620,
+    "bodyBefore_KB": 48.3,
+    "bodyAfter_KB": 57.2,
+    "parse_ms": 0.1533,
+    "apply_ms": 0.0476,
+    "stringify_ms": 0.2131,
+    "syncBlock_ms": 0.4141,
+    "toolResults": [
+      {
+        "name": "get_current_time",
+        "bytes": 52,
+        "ms": 0.4638
+      },
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 1.1055
+      },
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 0.6431
+      }
+    ],
+    "longestSyncSegment_ms": 1.1055,
+    "note": "syncBlock_ms = parse + apply + stringify, all synchronous, no await between them"
+  },
+  {
+    "round": 4,
+    "label": "Round 4 (time+2xquery) [PRODUCTION ANCHOR: 14723 tokens]",
+    "bodyBefore_bytes": 92634,
+    "bodyAfter_bytes": 104886,
+    "bodyBefore_KB": 90.5,
+    "bodyAfter_KB": 102.4,
+    "parse_ms": 0.2432,
+    "apply_ms": 0.0487,
+    "stringify_ms": 0.382,
+    "syncBlock_ms": 0.674,
+    "toolResults": [
+      {
+        "name": "get_current_time",
+        "bytes": 52,
+        "ms": 0.0578
+      },
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 0.6532
+      },
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 0.6765
+      }
+    ],
+    "longestSyncSegment_ms": 0.6765,
+    "note": "syncBlock_ms = parse + apply + stringify, all synchronous, no await between them"
+  },
+  {
+    "round": 5,
+    "label": "Round 5 (2xquery) [KILLED MID-THINKING]",
+    "bodyBefore_bytes": 135423,
+    "bodyAfter_bytes": 150738,
+    "bodyBefore_KB": 132.2,
+    "bodyAfter_KB": 147.2,
+    "parse_ms": 0.3168,
+    "apply_ms": 0.02,
+    "stringify_ms": 0.6998,
+    "syncBlock_ms": 1.0366,
+    "toolResults": [
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 0.6537
+      },
+      {
+        "name": "run_select_query",
+        "bytes": 18960,
+        "ms": 0.6208
+      }
+    ],
+    "longestSyncSegment_ms": 1.0366,
+    "note": "syncBlock_ms = parse + apply + stringify, all synchronous, no await between them"
+  }
+]

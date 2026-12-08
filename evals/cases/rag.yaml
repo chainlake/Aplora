@@ -1,0 +1,47 @@
+# RAG 评测题（草稿，待人工审核）——每题都可在 e2e/fixtures 里字面验证
+- id: rag-csv-01
+  file: sales.csv
+  question: Which region has the highest total widget sales, and what is the total?
+  expected_points:
+    - "north"
+  computed:
+    op: sum
+    column: amount
+    where: { product: widget, region: north }
+    equals: 265.45
+  expected_source: sales.csv
+- id: rag-csv-02
+  file: sales.csv
+  question: How many orders are in the file and which order is the largest by amount?
+  expected_points:
+    - "8"
+    - "1004"
+    - "210"
+  expected_source: sales.csv
+- id: rag-xlsx-01
+  file: products.xlsx
+  question: What is the total amount for order 1004?
+  expected_points:
+    - "1004"
+    - "210"
+  expected_source: products.xlsx
+- id: rag-docx-01
+  file: brief.docx
+  question: What action is required for order 1004 and by when?
+  expected_points:
+    - "1004"
+    - "sprocket return"
+    - "Friday"
+  expected_source: brief.docx
+- id: rag-pdf-01
+  file: report.pdf
+  question: What is the total widget sales figure stated in the report?
+  expected_points:
+    - "265.45"
+  expected_source: report.pdf
+- id: rag-ocr-01
+  file: chart.png
+  question:pending-review What does the uploaded chart image show?
+  expected_points:
+    - pending-review
+  expected_source: chart.png

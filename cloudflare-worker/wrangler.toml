@@ -1,0 +1,19 @@
+name = "chainlake-warmup"
+main = "warmup-worker.js"
+compatibility_date = "2024-11-01"
+
+[observability]
+enabled = true
+
+# Vars (overridable in CF dashboard -> Workers -> Settings -> Variables).
+# Don't put secrets here; the worker does no auth.
+#
+# WARMUP_MODE = "all" warms every chunk reachable from the shell's
+# __vite__mapDeps. The chunk-discovery / filtering logic is shared with
+# `scripts/warmup-edge.mjs` via `scripts/warmup-core.mjs`, so the list
+# never goes stale the way the old hand-maintained "agent" whitelist
+# could. Set to "agent" or "essential" to narrow the warmup to the
+# AI Agent chain only.
+[vars]
+BASE_URL = "https://app.example.com"
+WARMUP_MODE = "all"

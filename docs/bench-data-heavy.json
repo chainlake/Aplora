@@ -1,0 +1,392 @@
+[
+  {
+    "scenario": "LIGHT (3 rounds, 20 rows, 3 cols, 1 tool/round)",
+    "round": 1,
+    "fetch_bodyBefore_bytes": 8504,
+    "fetch_bodyAfter_bytes": 9710,
+    "fetch_parse_ms": 0.0566,
+    "fetch_apply_ms": 0.1952,
+    "fetch_stringify_ms": 0.0608,
+    "fetch_syncBlock_ms": 0.3127,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 2290,
+        "stringify_ms": 0.0187
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.0187,
+    "longestSyncSegment_ms": 0.3127,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "LIGHT (3 rounds, 20 rows, 3 cols, 1 tool/round)",
+    "round": 2,
+    "fetch_bodyBefore_bytes": 11440,
+    "fetch_bodyAfter_bytes": 13852,
+    "fetch_parse_ms": 0.0656,
+    "fetch_apply_ms": 0.0171,
+    "fetch_stringify_ms": 0.0626,
+    "fetch_syncBlock_ms": 0.1453,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 2290,
+        "stringify_ms": 0.0165
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.0165,
+    "longestSyncSegment_ms": 0.1453,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "LIGHT (3 rounds, 20 rows, 3 cols, 1 tool/round)",
+    "round": 3,
+    "fetch_bodyBefore_bytes": 14376,
+    "fetch_bodyAfter_bytes": 17994,
+    "fetch_parse_ms": 0.0763,
+    "fetch_apply_ms": 0.0348,
+    "fetch_stringify_ms": 0.0767,
+    "fetch_syncBlock_ms": 0.1879,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 2290,
+        "stringify_ms": 0.0149
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.0149,
+    "longestSyncSegment_ms": 0.1879,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 1,
+    "fetch_bodyBefore_bytes": 186865,
+    "fetch_bodyAfter_bytes": 188071,
+    "fetch_parse_ms": 0.3717,
+    "fetch_apply_ms": 0.0299,
+    "fetch_stringify_ms": 0.8023,
+    "fetch_syncBlock_ms": 1.2038,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1933
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1789
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.4904
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.8625,
+    "longestSyncSegment_ms": 1.2038,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 2,
+    "fetch_bodyBefore_bytes": 368162,
+    "fetch_bodyAfter_bytes": 370574,
+    "fetch_parse_ms": 1.0671,
+    "fetch_apply_ms": 0.0275,
+    "fetch_stringify_ms": 1.714,
+    "fetch_syncBlock_ms": 2.8086,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1854
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1818
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1493
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.5165,
+    "longestSyncSegment_ms": 2.8086,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 3,
+    "fetch_bodyBefore_bytes": 549459,
+    "fetch_bodyAfter_bytes": 553077,
+    "fetch_parse_ms": 1.4652,
+    "fetch_apply_ms": 0.0138,
+    "fetch_stringify_ms": 2.7354,
+    "fetch_syncBlock_ms": 4.2144,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1462
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1464
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1462
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4387,
+    "longestSyncSegment_ms": 4.2144,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 4,
+    "fetch_bodyBefore_bytes": 730756,
+    "fetch_bodyAfter_bytes": 735580,
+    "fetch_parse_ms": 1.8333,
+    "fetch_apply_ms": 0.0149,
+    "fetch_stringify_ms": 3.1924,
+    "fetch_syncBlock_ms": 5.0407,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.148
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1456
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1689
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4625,
+    "longestSyncSegment_ms": 5.0407,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 5,
+    "fetch_bodyBefore_bytes": 912053,
+    "fetch_bodyAfter_bytes": 918083,
+    "fetch_parse_ms": 2.1108,
+    "fetch_apply_ms": 0.0183,
+    "fetch_stringify_ms": 3.743,
+    "fetch_syncBlock_ms": 5.8721,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1468
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1673
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1688
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4829,
+    "longestSyncSegment_ms": 5.8721,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "HEAVY (6 rounds, 100 rows, 15 cols, 3 tools/round)",
+    "round": 6,
+    "fetch_bodyBefore_bytes": 1093350,
+    "fetch_bodyAfter_bytes": 1100586,
+    "fetch_parse_ms": 1.8091,
+    "fetch_apply_ms": 0.021,
+    "fetch_stringify_ms": 6.0094,
+    "fetch_syncBlock_ms": 7.8395,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1498
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.147
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.146
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4428,
+    "longestSyncSegment_ms": 7.8395,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "EXTREME (5 rounds, 100 rows, 15 cols, 3 tools/round – matches production failure)",
+    "round": 1,
+    "fetch_bodyBefore_bytes": 186865,
+    "fetch_bodyAfter_bytes": 188071,
+    "fetch_parse_ms": 0.3334,
+    "fetch_apply_ms": 0.0187,
+    "fetch_stringify_ms": 0.656,
+    "fetch_syncBlock_ms": 1.0081,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1516
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1467
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.149
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4473,
+    "longestSyncSegment_ms": 1.0081,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "EXTREME (5 rounds, 100 rows, 15 cols, 3 tools/round – matches production failure)",
+    "round": 2,
+    "fetch_bodyBefore_bytes": 368162,
+    "fetch_bodyAfter_bytes": 370574,
+    "fetch_parse_ms": 0.6116,
+    "fetch_apply_ms": 0.0108,
+    "fetch_stringify_ms": 1.2201,
+    "fetch_syncBlock_ms": 1.8425,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1484
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1478
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.147
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4433,
+    "longestSyncSegment_ms": 1.8425,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "EXTREME (5 rounds, 100 rows, 15 cols, 3 tools/round – matches production failure)",
+    "round": 3,
+    "fetch_bodyBefore_bytes": 549459,
+    "fetch_bodyAfter_bytes": 553077,
+    "fetch_parse_ms": 1.2145,
+    "fetch_apply_ms": 0.0148,
+    "fetch_stringify_ms": 1.9218,
+    "fetch_syncBlock_ms": 3.151,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1738
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1708
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.171
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.5155,
+    "longestSyncSegment_ms": 3.151,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "EXTREME (5 rounds, 100 rows, 15 cols, 3 tools/round – matches production failure)",
+    "round": 4,
+    "fetch_bodyBefore_bytes": 730756,
+    "fetch_bodyAfter_bytes": 735580,
+    "fetch_parse_ms": 1.1979,
+    "fetch_apply_ms": 0.0139,
+    "fetch_stringify_ms": 2.3742,
+    "fetch_syncBlock_ms": 3.586,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1801
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1527
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1481
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.4809,
+    "longestSyncSegment_ms": 3.586,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  },
+  {
+    "scenario": "EXTREME (5 rounds, 100 rows, 15 cols, 3 tools/round – matches production failure)",
+    "round": 5,
+    "fetch_bodyBefore_bytes": 912053,
+    "fetch_bodyAfter_bytes": 918083,
+    "fetch_parse_ms": 2.0149,
+    "fetch_apply_ms": 0.0182,
+    "fetch_stringify_ms": 3.071,
+    "fetch_syncBlock_ms": 5.1041,
+    "toolResults": [
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1518
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1887
+      },
+      {
+        "tool": "run_select_query",
+        "result_bytes": 54923,
+        "stringify_ms": 0.1867
+      }
+    ],
+    "toolResult_total_stringify_ms": 0.5271,
+    "longestSyncSegment_ms": 5.1041,
+    "note_sync": "All measured operations are synchronous (no await). fetch_syncBlock_ms = parse+apply+stringify with no await between them."
+  }
+]

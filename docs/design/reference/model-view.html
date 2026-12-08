@@ -1,0 +1,3021 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chainlake — Model view mockup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ------------------------------------------------------------------
+         Chainlake tokens copied verbatim from
+         src/styles/themes/chainlake.css (light + dark). No new colors.
+         ------------------------------------------------------------------ */
+      :root {
+        --brand-hue: 243;
+        --background: oklch(0.988 0 0);
+        --foreground: oklch(0.3438 0.016 95);
+        --card: oklch(1 0 0);
+        --card-foreground: oklch(0.1908 0.006 95);
+        --popover: oklch(1 0 0);
+        --popover-foreground: oklch(0.2671 0.012 95);
+        --primary: oklch(0.68 0.158 var(--brand-hue));
+        --primary-foreground: oklch(1 0 0);
+        --primary-subtle: oklch(0.78 0.12 var(--brand-hue));
+        --secondary: oklch(0.965 0.004 106);
+        --secondary-foreground: oklch(0.4334 0.019 95);
+        --muted: oklch(0.965 0.004 106);
+        --muted-foreground: oklch(0.54 0.009 95);
+        --accent: oklch(0.965 0.004 106);
+        --accent-foreground: oklch(0.2671 0.012 95);
+        --destructive: oklch(0.55 0.22 27);
+        --destructive-foreground: oklch(1 0 0);
+        --border: oklch(0.93 0.006 95);
+        --input: oklch(0.7621 0.008 95);
+        --ring: oklch(0.68 0.158 var(--brand-hue));
+        --sidebar: oklch(0.988 0 0);
+        --sidebar-foreground: oklch(0.43 0.01 95);
+        --sidebar-accent: oklch(0.9551 0 0);
+        --sidebar-accent-foreground: oklch(0.24 0.01 95);
+        --sidebar-hover: oklch(0.9702 0 0);
+        --sidebar-hover-foreground: oklch(0.359 0.009 95);
+        --sidebar-active: oklch(0.93 0.035 var(--brand-hue));
+        --sidebar-active-foreground: oklch(0.45 0.16 var(--brand-hue));
+        --sidebar-active-border: oklch(0.68 0.158 var(--brand-hue));
+        --sidebar-border: oklch(0.9401 0.005 95);
+        --row-hover: oklch(0.9702 0 0);
+        --scrollbar-thumb: oklch(0.93 0.006 95);
+        --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 2px 4px -1px oklch(0 0 0 / 0.1);
+        --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 4px 6px -1px oklch(0 0 0 / 0.1);
+        --font-sans:
+          'Inter', 'Inter var', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+        --font-mono:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+          monospace;
+        --radius: 0.5rem;
+        --text-dense: 0.6875rem;
+        --text-nav: 0.8125rem;
+        --top-bar-height: 3rem;
+        --rail-width: 48px;
+        --sidebar-width: 248px;
+        --panel-width: 320px;
+        --button-primary-bg: oklch(0.1908 0.006 95);
+        --button-primary-fg: oklch(1 0 0);
+        --button-primary-hover: oklch(0.2671 0.012 95);
+        --canvas-dot: oklch(0.7621 0.008 95 / 0.35);
+      }
+
+      [data-theme='dark'] {
+        --background: oklch(0.205 0.007 95);
+        --foreground: oklch(0.85 0.0077 95);
+        --card: oklch(0.2356 0.007 95);
+        --card-foreground: oklch(0.85 0.0077 95);
+        --popover: oklch(0.2509 0.007 95);
+        --popover-foreground: oklch(0.85 0.0077 95);
+        --primary: oklch(0.68 0.158 var(--brand-hue));
+        --primary-foreground: oklch(1 0 0);
+        --primary-subtle: oklch(0.56 0.148 var(--brand-hue));
+        --secondary: oklch(0.2662 0.007 95);
+        --secondary-foreground: oklch(0.85 0.0077 95);
+        --muted: oklch(0.97 0.0077 95 / 0.06);
+        --muted-foreground: oklch(0.756 0.0077 95);
+        --accent: oklch(0.97 0.0077 95 / 0.1);
+        --accent-foreground: oklch(0.85 0.0077 95);
+        --destructive: oklch(0.6368 0.2078 25.3313);
+        --destructive-foreground: oklch(1 0 0);
+        --border: oklch(0.97 0.004 95 / 0.075);
+        --input: oklch(0.97 0.004 95 / 0.135);
+        --ring: oklch(0.68 0.158 var(--brand-hue));
+        --sidebar: oklch(0.175 0.007 95);
+        --sidebar-foreground: oklch(0.8 0.0077 95);
+        --sidebar-accent: oklch(0.325 0 0);
+        --sidebar-accent-foreground: oklch(0.95 0.0077 95);
+        --sidebar-hover: oklch(0.2562 0 0);
+        --sidebar-hover-foreground: oklch(0.8 0.0077 95);
+        --sidebar-active: oklch(0.24 0.03 var(--brand-hue));
+        --sidebar-active-foreground: oklch(0.85 0.06 var(--brand-hue));
+        --sidebar-active-border: oklch(0.68 0.158 var(--brand-hue));
+        --sidebar-border: oklch(0.97 0.004 95 / 0.075);
+        --row-hover: oklch(0.2562 0 0);
+        --scrollbar-thumb: oklch(0.97 0.004 95 / 0.25);
+        --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 2px 8px -1px oklch(0 0 0 / 0.3);
+        --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 8px 24px -4px oklch(0 0 0 / 0.4);
+        --button-primary-bg: oklch(0.98 0 0);
+        --button-primary-fg: oklch(0.1908 0.006 95);
+        --button-primary-hover: oklch(0.93 0 0);
+        --canvas-dot: oklch(0.97 0.004 95 / 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      svg {
+        display: block;
+      }
+      .mono {
+        font-family: var(--font-mono);
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .dense {
+        font-size: var(--text-dense);
+        line-height: 1rem;
+      }
+      .nav-text {
+        font-size: var(--text-nav);
+        line-height: 1.25rem;
+      }
+      .eyebrow {
+        font-size: var(--text-dense);
+        line-height: 1rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+        font-weight: 600;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* ------------------------------------------------------------------
+         App shell
+         ------------------------------------------------------------------ */
+      .app-shell {
+        height: 100dvh;
+        min-height: 640px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .topbar {
+        height: var(--top-bar-height);
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px 0 10px;
+        border-bottom: 1px solid var(--border);
+        background: var(--sidebar);
+      }
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        background: var(--button-primary-bg);
+        color: var(--button-primary-fg);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        flex: 0 0 auto;
+      }
+      .brand-name {
+        font-size: var(--text-nav);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        color: var(--muted-foreground);
+        font-size: var(--text-nav);
+      }
+      .breadcrumb .current {
+        color: var(--foreground);
+        font-weight: 500;
+      }
+      .breadcrumb svg {
+        width: 12px;
+        height: 12px;
+        opacity: 0.55;
+      }
+      .topbar-spacer {
+        flex: 1;
+      }
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted-foreground);
+      }
+      .icon-btn:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .icon-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .agent-ready {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        font-size: var(--text-dense);
+        line-height: 1;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .agent-ready svg {
+        width: 12px;
+        height: 12px;
+        color: var(--primary);
+      }
+      .avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--sidebar-active);
+        color: var(--sidebar-active-foreground);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+      }
+
+      .shell {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      .rail {
+        width: var(--rail-width);
+        flex: 0 0 auto;
+        border-right: 1px solid var(--sidebar-border);
+        background: var(--sidebar);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 0;
+        gap: 4px;
+      }
+      .rail-btn {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--sidebar-foreground);
+        display: grid;
+        place-items: center;
+      }
+      .rail-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .rail-btn:hover {
+        background: var(--rail-hover, var(--sidebar-hover));
+        color: var(--sidebar-hover-foreground);
+      }
+      .rail-btn.is-active {
+        background: var(--sidebar-active);
+        color: var(--sidebar-active-foreground);
+      }
+      .rail-btn.is-active::before {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: 7px;
+        bottom: 7px;
+        width: 2px;
+        border-radius: 999px;
+        background: var(--sidebar-active-border);
+      }
+      .rail-spacer {
+        flex: 1;
+      }
+
+      .models-sidebar {
+        width: var(--sidebar-width);
+        flex: 0 0 auto;
+        border-right: 1px solid var(--border);
+        background: var(--sidebar);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .sidebar-head {
+        height: 36px;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: var(--text-nav);
+        font-weight: 600;
+      }
+      .sidebar-head svg {
+        width: 14px;
+        height: 14px;
+        color: var(--muted-foreground);
+      }
+      .sidebar-search {
+        flex: 0 0 auto;
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .search-field {
+        height: 30px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 8px;
+        border: 1px solid var(--input);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--muted-foreground);
+        min-width: 0;
+      }
+      .search-field:focus-within {
+        border-color: var(--ring);
+        box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+      }
+      .search-field svg {
+        width: 13px;
+        height: 13px;
+        flex: 0 0 auto;
+      }
+      .search-field input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 12px;
+        color: var(--foreground);
+      }
+      .search-field input::placeholder {
+        color: var(--muted-foreground);
+      }
+      .sidebar-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 8px;
+      }
+      .group-row {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 6px;
+        border-radius: 5px;
+        color: var(--sidebar-foreground);
+        font-size: var(--text-nav);
+        font-weight: 600;
+      }
+      .group-row svg {
+        width: 12px;
+        height: 12px;
+        color: var(--muted-foreground);
+      }
+      .group-count {
+        margin-left: auto;
+        color: var(--muted-foreground);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .model-row {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 6px 0 24px;
+        border-radius: 5px;
+        color: var(--sidebar-foreground);
+        font-size: var(--text-nav);
+      }
+      .model-row:hover {
+        background: var(--sidebar-hover);
+        color: var(--sidebar-hover-foreground);
+      }
+      .model-row.is-active {
+        background: var(--sidebar-active);
+        color: var(--sidebar-active-foreground);
+        font-weight: 500;
+      }
+      .model-row .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted-foreground);
+        opacity: 0.55;
+      }
+      .model-row.is-active .dot {
+        background: var(--primary);
+        opacity: 1;
+      }
+      .sidebar-footer {
+        flex: 0 0 auto;
+        padding: 8px;
+        border-top: 1px solid var(--border);
+      }
+
+      .workspace {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--background);
+      }
+      .page-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 20px 10px;
+      }
+      .page-head h1 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+      .page-head p {
+        margin: 4px 0 0;
+        max-width: 720px;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .page-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+
+      /* Buttons */
+      .btn {
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--foreground);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+      }
+      .btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .btn:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .btn.primary {
+        background: var(--button-primary-bg);
+        color: var(--button-primary-fg);
+        border-color: var(--button-primary-bg);
+      }
+      .btn.primary:hover {
+        background: var(--button-primary-hover);
+        border-color: var(--button-primary-hover);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+      }
+      .btn.ghost:hover {
+        background: var(--accent);
+      }
+      .btn.danger {
+        color: var(--destructive);
+        border-color: color-mix(in oklch, var(--destructive) 35%, transparent);
+        background: transparent;
+      }
+      .btn.danger:hover {
+        background: color-mix(in oklch, var(--destructive) 8%, transparent);
+      }
+      .btn.is-compact {
+        height: 26px;
+        padding: 0 8px;
+        font-size: 11px;
+      }
+
+      /* Canvas toolbar */
+      .canvas-toolbar {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: nowrap;
+        padding: 8px 20px;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        background: var(--background);
+      }
+      .toolbar-left,
+      .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        min-width: 0;
+      }
+      .toolbar-left .search-field {
+        width: 210px;
+      }
+      .toolbar-divider {
+        width: 1px;
+        height: 18px;
+        background: var(--border);
+        margin: 0 2px;
+      }
+      .filter-chip {
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .filter-chip svg {
+        width: 12px;
+        height: 12px;
+      }
+      .tool-btn {
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .tool-btn:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .tool-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .tool-btn .count {
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        display: inline-grid;
+        place-items: center;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .tool-btn.is-primary {
+        border-color: var(--border);
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+      }
+      .tool-btn.icon-only {
+        width: 28px;
+        padding: 0;
+        justify-content: center;
+      }
+      .switch-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 4px;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .switch-row.icon-only {
+        width: 28px;
+        padding: 0;
+        justify-content: center;
+      }
+      .switch {
+        position: relative;
+        width: 26px;
+        height: 15px;
+        border-radius: 999px;
+        background: var(--input);
+        border: 1px solid transparent;
+        flex: 0 0 auto;
+        display: inline-block;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--card);
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.2);
+      }
+      .switch.is-on {
+        background: var(--primary);
+      }
+      .switch.is-on::after {
+        left: 13px;
+      }
+
+      /* Canvas */
+      .canvas-surface {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        background-color: var(--background);
+        background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+        background-size: 18px 18px;
+      }
+      .canvas-edges,
+      .canvas-overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .edge-path {
+        fill: none;
+        stroke: var(--muted-foreground);
+        stroke-width: 1.5;
+        opacity: 0.55;
+      }
+      .edge-path.is-active {
+        stroke: var(--primary);
+        opacity: 0.85;
+      }
+      .edge-path.is-selected {
+        stroke: var(--primary);
+        stroke-width: 2.5;
+        opacity: 1;
+      }
+      .edge-path.is-inactive {
+        stroke-dasharray: 5 5;
+        opacity: 0.45;
+      }
+      marker#arrow-active path {
+        fill: var(--primary);
+      }
+      marker#arrow-muted path {
+        fill: var(--muted-foreground);
+      }
+      .edge-label {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--card);
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        line-height: 1;
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+        white-space: nowrap;
+        z-index: 2;
+      }
+      .edge-label.is-selected {
+        border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+        color: var(--primary);
+      }
+      .edge-label.is-muted {
+        opacity: 0.7;
+      }
+      .edge-label.is-name {
+        height: 18px;
+        padding: 0 6px;
+        font-family: var(--font-sans);
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        background: var(--popover);
+      }
+      .edge-label.is-name.is-selected {
+        color: var(--primary);
+        background: var(--popover);
+      }
+
+      /* Table cards */
+      .table-card {
+        position: absolute;
+        z-index: 1;
+        width: 264px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: var(--shadow-md);
+        overflow: visible;
+      }
+      .table-card.is-selected {
+        z-index: 2;
+        border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+        box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 18%, transparent), var(--shadow-md);
+      }
+      .table-card:has(.is-hover) {
+        z-index: 3;
+      }
+      .card-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 9px 10px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .card-icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        flex: 0 0 auto;
+      }
+      .card-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+      .card-title-wrap {
+        flex: 1;
+        min-width: 0;
+      }
+      .card-title-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .card-title {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.2;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .card-subtitle {
+        margin-top: 2px;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .card-menu {
+        width: 22px;
+        height: 22px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--muted-foreground);
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+      .card-menu:hover {
+        background: var(--accent);
+      }
+      .card-menu svg {
+        width: 14px;
+        height: 14px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 4px;
+        border: 1px solid transparent;
+        font-size: 10px;
+        line-height: 1;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .badge svg {
+        width: 10px;
+        height: 10px;
+      }
+      .badge.secondary {
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+      }
+      .badge.outline {
+        border-color: var(--border);
+        background: transparent;
+        color: var(--muted-foreground);
+      }
+      .badge.primary {
+        background: color-mix(in oklch, var(--primary) 12%, transparent);
+        color: var(--primary);
+        border-color: color-mix(in oklch, var(--primary) 25%, transparent);
+      }
+      .badge.danger {
+        background: color-mix(in oklch, var(--destructive) 9%, transparent);
+        color: var(--destructive);
+        border-color: color-mix(in oklch, var(--destructive) 25%, transparent);
+      }
+      .card-section {
+        padding: 4px 0 2px;
+      }
+      .section-label {
+        height: 20px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        color: var(--muted-foreground);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .section-label .section-count {
+        margin-left: auto;
+        letter-spacing: 0;
+        font-weight: 500;
+        font-size: 10px;
+        text-transform: none;
+      }
+      .field-row {
+        position: relative;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 10px;
+        font-size: 12px;
+        color: var(--card-foreground);
+        cursor: default;
+      }
+      .field-row:hover {
+        background: var(--row-hover);
+      }
+      .field-row.is-related {
+        background: var(--accent);
+        box-shadow: inset 2px 0 0 var(--primary);
+      }
+      .field-row.is-hover {
+        background: var(--row-hover);
+      }
+      .field-row .field-icon {
+        width: 15px;
+        height: 15px;
+        display: grid;
+        place-items: center;
+        color: var(--muted-foreground);
+        flex: 0 0 auto;
+      }
+      .field-row .field-icon svg {
+        width: 12px;
+        height: 12px;
+      }
+      .field-row .field-name {
+        min-width: 0;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .field-row .field-type {
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 9px;
+        white-space: nowrap;
+      }
+      .field-row .field-flags {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        color: var(--muted-foreground);
+        flex: 0 0 auto;
+      }
+      .field-row .field-flags svg {
+        width: 11px;
+        height: 11px;
+      }
+      .field-row .field-flags .key {
+        color: var(--primary);
+      }
+      .field-row .measure-icon {
+        width: 15px;
+        height: 15px;
+        display: grid;
+        place-items: center;
+        border-radius: 3px;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 600;
+        flex: 0 0 auto;
+      }
+      .field-row .measure-formula {
+        min-width: 0;
+        flex: 1;
+        color: var(--muted-foreground);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .connect-dot {
+        position: absolute;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 2px solid var(--card);
+        background: var(--primary);
+        box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 45%, transparent);
+        opacity: 0;
+        transform: translateY(-50%);
+        z-index: 3;
+      }
+      .connect-dot.left {
+        left: -5px;
+      }
+      .connect-dot.right {
+        right: -5px;
+      }
+      .field-row:hover .connect-dot,
+      .field-row.is-hover .connect-dot,
+      .field-row.is-related .connect-dot {
+        opacity: 1;
+      }
+      .drag-tip {
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 7px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--popover);
+        color: var(--popover-foreground);
+        box-shadow: var(--shadow-md);
+        font-size: 10px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .drag-tip svg {
+        width: 11px;
+        height: 11px;
+        color: var(--primary);
+      }
+      .card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-top: 1px solid var(--border);
+        color: var(--muted-foreground);
+        font-size: 10px;
+      }
+      .card-footer button {
+        border: 0;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-size: 10px;
+        padding: 0;
+      }
+      .card-footer button:hover {
+        color: var(--foreground);
+        text-decoration: underline;
+      }
+
+      /* Canvas overlays */
+      .canvas-hint {
+        position: absolute;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: color-mix(in oklch, var(--popover) 92%, transparent);
+        color: var(--muted-foreground);
+        font-size: 11px;
+        box-shadow: var(--shadow-md);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .canvas-hint svg {
+        width: 13px;
+        height: 13px;
+        color: var(--primary);
+      }
+      .canvas-legend {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--popover);
+        color: var(--muted-foreground);
+        font-size: 10px;
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+      }
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .legend-line {
+        width: 16px;
+        height: 0;
+        border-top: 1.5px solid var(--primary);
+      }
+      .legend-line.dashed {
+        border-top-style: dashed;
+        border-top-color: var(--muted-foreground);
+      }
+      .legend-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        background: var(--card);
+        font-family: var(--font-mono);
+        font-size: 9px;
+      }
+      .zoom-controls {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--popover);
+        overflow: hidden;
+        box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+      }
+      .zoom-controls button {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-right: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted-foreground);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+      }
+      .zoom-controls button:last-child {
+        border-right: 0;
+      }
+      .zoom-controls button:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .zoom-controls svg {
+        width: 13px;
+        height: 13px;
+      }
+      .zoom-value {
+        min-width: 42px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-right: 1px solid var(--border);
+        color: var(--muted-foreground);
+        font-size: 10px;
+        font-family: var(--font-mono);
+      }
+
+      /* Canvas status bar: legend + zoom live below the canvas, not on top
+         of the table cards. */
+      .canvas-status {
+        flex: 0 0 auto;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 14px;
+        border-top: 1px solid var(--border);
+        background: var(--background);
+      }
+      .status-legend,
+      .status-zoom {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        color: var(--muted-foreground);
+        font-size: 10px;
+      }
+      .status-zoom {
+        height: 22px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--popover);
+        overflow: hidden;
+        gap: 0;
+      }
+      .status-zoom button {
+        width: 22px;
+        height: 22px;
+        border: 0;
+        border-right: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted-foreground);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .status-zoom button:last-child {
+        border-right: 0;
+      }
+      .status-zoom button:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .status-zoom svg {
+        width: 12px;
+        height: 12px;
+      }
+      .status-zoom .zoom-value {
+        height: 22px;
+        min-width: 38px;
+        border-right: 1px solid var(--border);
+      }
+
+      /* Properties panel */
+      .properties {
+        width: var(--panel-width);
+        flex: 0 0 auto;
+        border-left: 1px solid var(--border);
+        background: var(--card);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .panel-head {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px 12px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .panel-head h2 {
+        margin: 2px 0 0;
+        font-size: 14px;
+        line-height: 1.2;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .panel-head .eyebrow {
+        font-size: 9px;
+      }
+      .panel-head .icon-btn {
+        margin-left: auto;
+      }
+      .panel-body {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .panel-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--muted-foreground);
+        font-size: 10px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .field > label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted-foreground);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .field .optional {
+        letter-spacing: 0;
+        text-transform: none;
+        font-weight: 400;
+        opacity: 0.7;
+      }
+      .readonly-field,
+      .select-field,
+      .text-input,
+      .textarea {
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px;
+        border: 1px solid var(--input);
+        border-radius: 6px;
+        background: var(--background);
+        font-size: 12px;
+        color: var(--foreground);
+      }
+      .readonly-field {
+        background: var(--muted);
+        color: var(--muted-foreground);
+      }
+      .readonly-field .model-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--primary);
+        flex: 0 0 auto;
+      }
+      .readonly-field .model-dot.is-muted {
+        background: var(--muted-foreground);
+      }
+      .readonly-field .mono {
+        font-size: 11px;
+        color: var(--foreground);
+      }
+      .select-field {
+        justify-content: space-between;
+        background: var(--card);
+      }
+      .select-field svg {
+        width: 12px;
+        height: 12px;
+        color: var(--muted-foreground);
+      }
+      .text-input {
+        background: var(--card);
+      }
+      .textarea {
+        min-height: 64px;
+        align-items: flex-start;
+        padding: 7px 8px;
+        background: var(--card);
+        resize: none;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .hint {
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 10px;
+        line-height: 1.4;
+      }
+      .switch-field {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .switch-field .switch-label {
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .switch-field .hint {
+        margin-top: 2px;
+      }
+      .agent-hint {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 8px;
+        border: 1px solid color-mix(in oklch, var(--primary) 22%, var(--border));
+        border-radius: 6px;
+        background: color-mix(in oklch, var(--primary) 7%, transparent);
+        color: var(--muted-foreground);
+        font-size: 10px;
+        line-height: 1.45;
+      }
+      .agent-hint svg {
+        width: 13px;
+        height: 13px;
+        color: var(--primary);
+        flex: 0 0 auto;
+        margin-top: 1px;
+      }
+      .agent-hint code {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--foreground);
+      }
+      .panel-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 2px;
+      }
+
+      /* Mobile fallback (read-only list) */
+      .mobile-only {
+        display: none;
+      }
+
+      @media (max-width: 1100px) {
+        .properties {
+          display: none;
+        }
+        .models-sidebar {
+          display: none;
+        }
+      }
+
+      @media (max-width: 820px) {
+        .canvas-toolbar,
+        .toolbar-left,
+        .toolbar-right {
+          flex-wrap: wrap;
+        }
+        .toolbar-left .search-field {
+          width: 180px;
+        }
+        .canvas-legend {
+          display: none;
+        }
+        .table-card {
+          width: 256px;
+        }
+        .page-head {
+          padding: 12px 14px 8px;
+        }
+        .canvas-toolbar {
+          padding: 8px 14px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app-shell {
+          display: none;
+        }
+        .mobile-only {
+          display: flex;
+        }
+        .mobile-page {
+          min-height: 100dvh;
+          flex-direction: column;
+          background: var(--background);
+        }
+        .mobile-topbar {
+          position: sticky;
+          top: 0;
+          z-index: 10;
+          height: 48px;
+          flex: 0 0 auto;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 0 10px;
+          border-bottom: 1px solid var(--border);
+          background: var(--sidebar);
+        }
+        .mobile-topbar .brand-mark {
+          width: 22px;
+          height: 22px;
+          font-size: 11px;
+        }
+        .mobile-topbar .title {
+          font-size: var(--text-nav);
+          font-weight: 600;
+        }
+        .mobile-topbar .spacer {
+          flex: 1;
+        }
+        .mobile-main {
+          flex: 1;
+          min-height: 0;
+          overflow: auto;
+          padding: 14px 12px 80px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .mobile-title-row {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .mobile-title-row h1 {
+          margin: 0;
+          font-size: 19px;
+          line-height: 1.2;
+          font-weight: 600;
+          letter-spacing: -0.015em;
+        }
+        .mobile-desc {
+          margin: 3px 0 0;
+          color: var(--muted-foreground);
+          font-size: 11px;
+          line-height: 1.45;
+        }
+        .segmented {
+          display: flex;
+          align-items: center;
+          gap: 2px;
+          padding: 2px;
+          border: 1px solid var(--border);
+          border-radius: 7px;
+          background: var(--muted);
+        }
+        .segmented button {
+          flex: 1;
+          height: 26px;
+          border: 0;
+          border-radius: 5px;
+          background: transparent;
+          color: var(--muted-foreground);
+          font-size: 11px;
+          font-weight: 500;
+        }
+        .segmented button.is-active {
+          background: var(--card);
+          color: var(--foreground);
+          box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+        }
+        .mobile-section-title {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 2px;
+          color: var(--muted-foreground);
+          font-size: 9px;
+          font-weight: 600;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+        }
+        .mobile-section-title .count {
+          color: var(--muted-foreground);
+          font-weight: 500;
+          letter-spacing: 0;
+          text-transform: none;
+          font-size: 10px;
+        }
+        .mobile-card {
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          background: var(--card);
+          box-shadow: var(--shadow-md);
+          overflow: hidden;
+        }
+        .mobile-card .card-head {
+          padding: 9px 10px 8px;
+        }
+        .mobile-card .field-row {
+          height: 28px;
+        }
+        .mobile-card .card-footer {
+          padding: 7px 10px;
+        }
+        .mobile-rel-card {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 10px;
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
+          background: var(--card);
+          box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+        }
+        .mobile-rel-card .rel-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .mobile-rel-card .rel-title {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+          font-size: 12px;
+          font-weight: 500;
+        }
+        .mobile-rel-card .rel-title svg {
+          width: 13px;
+          height: 13px;
+          color: var(--muted-foreground);
+          flex: 0 0 auto;
+        }
+        .mobile-rel-card .rel-path {
+          font-family: var(--font-mono);
+          font-size: 10px;
+          color: var(--muted-foreground);
+          overflow-wrap: anywhere;
+        }
+        .mobile-rel-card .rel-meta {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          color: var(--muted-foreground);
+          font-size: 10px;
+        }
+        .mobile-agent-hint {
+          display: flex;
+          align-items: flex-start;
+          gap: 7px;
+          padding: 9px;
+          border: 1px solid color-mix(in oklch, var(--primary) 22%, var(--border));
+          border-radius: var(--radius);
+          background: color-mix(in oklch, var(--primary) 7%, transparent);
+          color: var(--muted-foreground);
+          font-size: 10px;
+          line-height: 1.45;
+        }
+        .mobile-agent-hint svg {
+          width: 13px;
+          height: 13px;
+          color: var(--primary);
+          flex: 0 0 auto;
+          margin-top: 1px;
+        }
+        .mobile-bottom-nav {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 10;
+          height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: space-around;
+          border-top: 1px solid var(--border);
+          background: color-mix(in oklch, var(--sidebar) 94%, transparent);
+          backdrop-filter: blur(10px);
+        }
+        .mobile-nav-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 2px;
+          color: var(--muted-foreground);
+          font-size: 9px;
+          min-width: 52px;
+        }
+        .mobile-nav-item svg {
+          width: 18px;
+          height: 18px;
+        }
+        .mobile-nav-item.is-active {
+          color: var(--sidebar-active-foreground);
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         State reference (below the fold; not part of the app viewport)
+         ------------------------------------------------------------------ */
+      .gallery {
+        padding: 40px 24px 56px;
+        border-top: 1px solid var(--border);
+        background: var(--background);
+      }
+      .gallery-head {
+        max-width: 1040px;
+        margin: 0 auto 18px;
+      }
+      .mockup-pill {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .gallery-head h2 {
+        margin: 8px 0 3px;
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .gallery-head p {
+        margin: 0;
+        max-width: 720px;
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .gallery-grid {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .state-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+      }
+      .state-card h3 {
+        margin: 0;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .state-card .state-body {
+        padding: 12px;
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        justify-content: center;
+      }
+      .skeleton-card {
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--card);
+        padding: 10px;
+      }
+      .skeleton-line {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--muted);
+        margin: 6px 0;
+      }
+      .skeleton-line.w60 {
+        width: 60%;
+      }
+      .skeleton-line.w80 {
+        width: 80%;
+      }
+      .skeleton-line.w40 {
+        width: 40%;
+      }
+      .state-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 6px;
+        min-height: 150px;
+        border: 1px dashed var(--border);
+        border-radius: 7px;
+        padding: 14px;
+      }
+      .state-empty .empty-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        margin-bottom: 2px;
+      }
+      .state-empty .empty-icon svg {
+        width: 17px;
+        height: 17px;
+      }
+      .state-empty strong {
+        font-size: 12px;
+      }
+      .state-empty span {
+        max-width: 260px;
+        color: var(--muted-foreground);
+        font-size: 10px;
+      }
+      .state-error {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid color-mix(in oklch, var(--destructive) 35%, transparent);
+        border-radius: 7px;
+        background: color-mix(in oklch, var(--destructive) 7%, transparent);
+        color: var(--destructive);
+        font-size: 11px;
+      }
+      .state-error svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+      }
+      .mini-dialog {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--popover);
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+      }
+      .mini-dialog .mini-head {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .mini-dialog .mini-head strong {
+        display: block;
+        font-size: 12px;
+      }
+      .mini-dialog .mini-head span {
+        color: var(--muted-foreground);
+        font-size: 10px;
+      }
+      .mini-dialog .mini-body {
+        padding: 10px 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .mini-dialog .mini-field {
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 7px;
+        border: 1px solid var(--input);
+        border-radius: 5px;
+        background: var(--card);
+        font-size: 10px;
+        color: var(--muted-foreground);
+      }
+      .mini-dialog .mini-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 8px 12px;
+        border-top: 1px solid var(--border);
+      }
+      @media (max-width: 820px) {
+        .gallery-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ==================================================================
+         Desktop / tablet app view
+         ================================================================== -->
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div class="brand-name">Chainlake Analytics</div>
+        <div class="breadcrumb" aria-label="Breadcrumb">
+          <span>Data models</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+          <span class="current">Model view</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="topbar-actions">
+          <span class="agent-ready">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+            Agent-ready
+          </span>
+          <button class="btn ghost is-compact" type="button" aria-label="Ask AI">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+            </svg>
+            Ask AI
+          </button>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.6 6.6 0 0 0 21 12.8Z" />
+            </svg>
+          </button>
+          <div class="avatar" aria-label="Account">MK</div>
+        </div>
+      </header>
+
+      <div class="shell">
+        <nav class="rail" aria-label="Primary navigation">
+          <button class="rail-btn" type="button" aria-label="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" aria-label="AI Agent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" aria-label="SQL editor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="m7 9 3 3-3 3M13 15h4" />
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" aria-label="Dashboards">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" aria-label="Knowledge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" />
+              <path d="M8 4v16M11 8h5M11 12h5" />
+            </svg>
+          </button>
+          <button class="rail-btn is-active" type="button" aria-label="Data models" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+              <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+            </svg>
+          </button>
+          <div class="rail-spacer"></div>
+          <button class="rail-btn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z" />
+            </svg>
+          </button>
+        </nav>
+
+        <aside class="models-sidebar" aria-label="Models sidebar">
+          <div class="sidebar-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="8" ry="3" />
+              <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+            </svg>
+            Data sources
+          </div>
+          <div class="sidebar-search">
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input type="search" placeholder="Search models" aria-label="Search models" />
+            </label>
+          </div>
+          <div class="sidebar-scroll">
+            <div class="group-row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              Warehouse
+              <span class="group-count">3</span>
+            </div>
+            <div class="model-row is-active">
+              <span class="dot"></span>
+              orders
+            </div>
+            <div class="model-row">
+              <span class="dot"></span>
+              customers
+            </div>
+            <div class="model-row">
+              <span class="dot"></span>
+              products
+            </div>
+            <div class="group-row" style="margin-top: 8px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              Files
+              <span class="group-count">2</span>
+            </div>
+          </div>
+          <div class="sidebar-footer">
+            <button class="btn" type="button" style="width: 100%">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              New model
+            </button>
+          </div>
+        </aside>
+
+        <main class="workspace">
+          <div class="page-head">
+            <div>
+              <h1>Model view</h1>
+              <p>
+                Every table, column and measure in one place. Drag between columns to create
+                relationships the Agent can use.
+              </p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                </svg>
+                List view
+              </button>
+              <button class="btn primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                New model
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-toolbar">
+            <div class="toolbar-left">
+              <label class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" placeholder="Search tables or fields" aria-label="Search tables or fields" />
+              </label>
+              <button class="filter-chip" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <ellipse cx="12" cy="5" rx="8" ry="3" />
+                  <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+                </svg>
+                Warehouse
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <span class="toolbar-divider"></span>
+              <button class="tool-btn icon-only" type="button" aria-label="Auto-arrange" title="Auto-arrange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M4 7h16M7 12h10M10 17h4" />
+                </svg>
+              </button>
+              <button class="tool-btn icon-only" type="button" aria-label="Fit to view" title="Fit to view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                </svg>
+              </button>
+              <label class="switch-row icon-only" title="Show inactive">
+                <span class="switch is-on" aria-hidden="true"></span>
+                <span class="sr-only">Show inactive</span>
+              </label>
+            </div>
+            <div class="toolbar-right">
+              <button class="tool-btn" type="button" aria-label="Manage relationships" title="Manage relationships">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                  <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+                </svg>
+                <span class="count">3</span>
+              </button>
+              <button class="tool-btn is-primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                New relationship
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-surface" aria-label="Model canvas">
+            <svg class="canvas-edges" aria-hidden="true">
+              <defs>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" />
+                </marker>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" />
+                </marker>
+              </defs>
+              <g data-edges></g>
+            </svg>
+            <div class="canvas-overlay" data-edge-labels aria-hidden="true"></div>
+
+            <!-- orders -->
+            <article class="table-card is-selected" data-model="orders" style="left: 28px; top: 16px">
+              <header class="card-head">
+                <div class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 9h18M9 9v11" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-line">
+                    <h2 class="card-title">orders</h2>
+                    <span class="badge secondary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+                      </svg>
+                      Agent
+                    </span>
+                  </div>
+                  <div class="card-subtitle">warehouse.public.orders · 18 columns</div>
+                </div>
+                <button class="card-menu" type="button" aria-label="Model actions">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="19" cy="12" r="1.5" />
+                  </svg>
+                </button>
+              </header>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Columns
+                  <span class="section-count">18</span>
+                </div>
+                <div class="field-row" data-col="id">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">id</span>
+                  <span class="field-type">Int64</span>
+                  <span class="field-flags">
+                    <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <circle cx="8" cy="15" r="4" />
+                      <path d="m11 12 8-8M16 7l3 3" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="field-row is-related" data-col="customer_id">
+                  <span class="connect-dot left" aria-hidden="true"></span>
+                  <span class="connect-dot right" aria-hidden="true"></span>
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">customer_id</span>
+                  <span class="field-type">Int64</span>
+                  <span class="field-flags">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="field-row is-hover" data-col="product_id">
+                  <span class="connect-dot left" aria-hidden="true"></span>
+                  <span class="connect-dot right" aria-hidden="true"></span>
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">product_id</span>
+                  <span class="field-type">Int64</span>
+                  <span class="field-flags">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+                    </svg>
+                  </span>
+                  <span class="drag-tip">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+                    </svg>
+                    Drag to another column
+                  </span>
+                </div>
+                <div class="field-row" data-col="amount">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">amount</span>
+                  <span class="field-type">Decimal</span>
+                </div>
+              </div>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Measures
+                  <span class="section-count">4</span>
+                </div>
+                <div class="field-row" data-col="revenue">
+                  <span class="measure-icon">Σ</span>
+                  <span class="field-name">revenue</span>
+                  <span class="measure-formula">sum(amount)</span>
+                </div>
+                <div class="field-row" data-col="aov">
+                  <span class="measure-icon">fx</span>
+                  <span class="field-name">aov</span>
+                  <span class="measure-formula">sum(amount) / count(*)</span>
+                </div>
+              </div>
+
+              <footer class="card-footer">
+                <span>4 of 18 columns · 2 of 4 measures</span>
+                <button type="button">Show all</button>
+              </footer>
+            </article>
+
+            <!-- customers -->
+            <article class="table-card" data-model="customers" style="right: 28px; top: 16px">
+              <header class="card-head">
+                <div class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 9h18M9 9v11" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-line">
+                    <h2 class="card-title">customers</h2>
+                    <span class="badge outline">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.5" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                      </svg>
+                      Manual
+                    </span>
+                  </div>
+                  <div class="card-subtitle">warehouse.public.customers · 12 columns</div>
+                </div>
+                <button class="card-menu" type="button" aria-label="Model actions">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="19" cy="12" r="1.5" />
+                  </svg>
+                </button>
+              </header>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Columns
+                  <span class="section-count">12</span>
+                </div>
+                <div class="field-row is-related" data-col="id">
+                  <span class="connect-dot left" aria-hidden="true"></span>
+                  <span class="connect-dot right" aria-hidden="true"></span>
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">id</span>
+                  <span class="field-type">Int64</span>
+                  <span class="field-flags">
+                    <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <circle cx="8" cy="15" r="4" />
+                      <path d="m11 12 8-8M16 7l3 3" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="field-row" data-col="region">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">region</span>
+                  <span class="field-type">String</span>
+                </div>
+                <div class="field-row" data-col="segment">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">segment</span>
+                  <span class="field-type">String</span>
+                </div>
+                <div class="field-row" data-col="name">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">name</span>
+                  <span class="field-type">String</span>
+                </div>
+              </div>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Measures
+                  <span class="section-count">3</span>
+                </div>
+                <div class="field-row" data-col="ltv">
+                  <span class="measure-icon">Σ</span>
+                  <span class="field-name">ltv</span>
+                  <span class="measure-formula">sum(lifetime_value)</span>
+                </div>
+                <div class="field-row" data-col="active_customers">
+                  <span class="measure-icon">fx</span>
+                  <span class="field-name">active_customers</span>
+                  <span class="measure-formula">count_distinct(id)</span>
+                </div>
+              </div>
+
+              <footer class="card-footer">
+                <span>4 of 12 columns · 2 of 3 measures</span>
+                <button type="button">Show all</button>
+              </footer>
+            </article>
+
+            <!-- products -->
+            <article class="table-card" data-model="products" style="right: 28px; bottom: 16px">
+              <header class="card-head">
+                <div class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 9h18M9 9v11" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-line">
+                    <h2 class="card-title">products</h2>
+                    <span class="badge secondary">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+                      </svg>
+                      Agent
+                    </span>
+                  </div>
+                  <div class="card-subtitle">warehouse.public.products · 9 columns</div>
+                </div>
+                <button class="card-menu" type="button" aria-label="Model actions">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="19" cy="12" r="1.5" />
+                  </svg>
+                </button>
+              </header>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Columns
+                  <span class="section-count">9</span>
+                </div>
+                <div class="field-row is-related" data-col="id">
+                  <span class="connect-dot left" aria-hidden="true"></span>
+                  <span class="connect-dot right" aria-hidden="true"></span>
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">id</span>
+                  <span class="field-type">Int64</span>
+                  <span class="field-flags">
+                    <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <circle cx="8" cy="15" r="4" />
+                      <path d="m11 12 8-8M16 7l3 3" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="field-row" data-col="category">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">category</span>
+                  <span class="field-type">String</span>
+                </div>
+                <div class="field-row" data-col="price">
+                  <span class="field-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
+                  </span>
+                  <span class="field-name">price</span>
+                  <span class="field-type">Decimal</span>
+                </div>
+              </div>
+
+              <div class="card-section">
+                <div class="section-label">
+                  Measures
+                  <span class="section-count">2</span>
+                </div>
+                <div class="field-row" data-col="units_sold">
+                  <span class="measure-icon">Σ</span>
+                  <span class="field-name">units_sold</span>
+                  <span class="measure-formula">sum(quantity)</span>
+                </div>
+                <div class="field-row" data-col="gross_margin">
+                  <span class="measure-icon">fx</span>
+                  <span class="field-name">gross_margin</span>
+                  <span class="measure-formula">(sum(amount) - sum(cost)) / sum(amount)</span>
+                </div>
+              </div>
+
+              <footer class="card-footer">
+                <span>3 of 9 columns · 2 of 2 measures</span>
+                <button type="button">Show all</button>
+              </footer>
+            </article>
+
+          </div>
+
+          <div class="canvas-status" aria-label="Canvas status">
+            <div class="status-legend">
+              <span class="legend-item"><span class="legend-line"></span> Active</span>
+              <span class="legend-item"><span class="legend-line dashed"></span> Inactive</span>
+              <span class="legend-item"><span class="legend-key">1</span><span class="legend-key">*</span> Cardinality</span>
+            </div>
+            <div class="status-zoom" aria-label="Zoom controls">
+              <button type="button" aria-label="Zoom out">−</button>
+              <span class="zoom-value">100%</span>
+              <button type="button" aria-label="Zoom in">+</button>
+              <button type="button" aria-label="Fit to view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <aside class="properties" aria-label="Relationship properties">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Relationship</div>
+              <h2>orders_customers</h2>
+            </div>
+            <button class="icon-btn" type="button" aria-label="Close properties">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="panel-body">
+            <div class="panel-meta">
+              <span class="badge outline">Manual</span>
+              <span>Created by you · 2h ago</span>
+            </div>
+
+            <div class="field">
+              <label>From</label>
+              <div class="readonly-field">
+                <span class="model-dot"></span>
+                <span class="mono">orders.customer_id</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>To</label>
+              <div class="readonly-field">
+                <span class="model-dot"></span>
+                <span class="mono">customers.id</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Cardinality</label>
+              <div class="select-field">
+                Many to one (*:1)
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+              <p class="hint">Inferred from the target primary key. Each order has one customer.</p>
+            </div>
+
+            <div class="field">
+              <label>Cross-filter direction</label>
+              <div class="select-field">
+                Single
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+              <p class="hint">Stored for documentation; not yet enforced.</p>
+            </div>
+
+            <div class="switch-field">
+              <div>
+                <div class="switch-label">Active</div>
+                <p class="hint">Inactive relationships are hidden from queries.</p>
+              </div>
+              <span class="switch is-on" aria-hidden="true"></span>
+            </div>
+
+            <div class="agent-hint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+              </svg>
+              <span>
+                The Agent can now query <code>customers.region</code> from <code>orders</code>
+                without writing a JOIN.
+              </span>
+            </div>
+
+            <div class="field">
+              <label>Name <span class="optional">Advanced</span></label>
+              <div class="text-input mono">orders_customers</div>
+              <p class="hint">Used to disambiguate parallel relationships between the same tables.</p>
+            </div>
+
+            <div class="field">
+              <label>Description</label>
+              <div class="textarea">Order buyer — the customer who placed the order.</div>
+            </div>
+
+            <div class="panel-actions">
+              <button class="btn danger" type="button">Delete</button>
+              <button class="btn primary" type="button">Save changes</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         Mobile fallback (read-only relationship list)
+         ================================================================== -->
+    <div class="mobile-only mobile-page">
+      <header class="mobile-topbar">
+        <button class="icon-btn" type="button" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <span class="title">Model view</span>
+        <span class="spacer"></span>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.6 6.6 0 0 0 21 12.8Z" />
+          </svg>
+        </button>
+        <div class="avatar" aria-label="Account">MK</div>
+      </header>
+
+      <main class="mobile-main">
+        <div>
+          <div class="mobile-title-row">
+            <h1>Model view</h1>
+            <button class="btn is-compact" type="button">List view</button>
+          </div>
+          <p class="mobile-desc">
+            Tables, columns and measures. Relationships are read-only on this screen.
+          </p>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="View mode">
+          <button type="button" role="tab" aria-selected="false">List</button>
+          <button type="button" role="tab" aria-selected="true" class="is-active">Model</button>
+        </div>
+
+        <label class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input type="search" placeholder="Search tables or fields" aria-label="Search tables or fields" />
+        </label>
+
+        <div class="mobile-section-title">Tables <span class="count">3</span></div>
+
+        <article class="mobile-card">
+          <header class="card-head">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M3 9h18M9 9v11" />
+              </svg>
+            </div>
+            <div class="card-title-wrap">
+              <div class="card-title-line">
+                <h2 class="card-title">orders</h2>
+                <span class="badge secondary">Agent</span>
+              </div>
+              <div class="card-subtitle">warehouse.public.orders · 18 columns</div>
+            </div>
+            <button class="card-menu" type="button" aria-label="Model actions">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="19" cy="12" r="1.5" />
+              </svg>
+            </button>
+          </header>
+          <div class="field-row">
+            <span class="field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10" />
+              </svg>
+            </span>
+            <span class="field-name">id</span>
+            <span class="field-type">Int64</span>
+            <span class="field-flags">
+              <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="8" cy="15" r="4" />
+                <path d="m11 12 8-8M16 7l3 3" />
+              </svg>
+            </span>
+          </div>
+          <div class="field-row">
+            <span class="field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10" />
+              </svg>
+            </span>
+            <span class="field-name">customer_id</span>
+            <span class="field-type">Int64</span>
+            <span class="field-flags">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+              </svg>
+            </span>
+          </div>
+          <div class="field-row">
+            <span class="measure-icon">Σ</span>
+            <span class="field-name">revenue</span>
+            <span class="measure-formula">sum(amount)</span>
+          </div>
+          <footer class="card-footer">
+            <span>3 of 18 columns</span>
+            <button type="button">Show all</button>
+          </footer>
+        </article>
+
+        <article class="mobile-card">
+          <header class="card-head">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M3 9h18M9 9v11" />
+              </svg>
+            </div>
+            <div class="card-title-wrap">
+              <div class="card-title-line">
+                <h2 class="card-title">customers</h2>
+                <span class="badge outline">Manual</span>
+              </div>
+              <div class="card-subtitle">warehouse.public.customers · 12 columns</div>
+            </div>
+            <button class="card-menu" type="button" aria-label="Model actions">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="19" cy="12" r="1.5" />
+              </svg>
+            </button>
+          </header>
+          <div class="field-row">
+            <span class="field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10" />
+              </svg>
+            </span>
+            <span class="field-name">id</span>
+            <span class="field-type">Int64</span>
+            <span class="field-flags">
+              <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="8" cy="15" r="4" />
+                <path d="m11 12 8-8M16 7l3 3" />
+              </svg>
+            </span>
+          </div>
+          <div class="field-row">
+            <span class="field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10" />
+              </svg>
+            </span>
+            <span class="field-name">region</span>
+            <span class="field-type">String</span>
+          </div>
+          <div class="field-row">
+            <span class="measure-icon">Σ</span>
+            <span class="field-name">ltv</span>
+            <span class="measure-formula">sum(lifetime_value)</span>
+          </div>
+          <footer class="card-footer">
+            <span>3 of 12 columns</span>
+            <button type="button">Show all</button>
+          </footer>
+        </article>
+
+        <div class="mobile-section-title">Relationships <span class="count">2</span></div>
+
+        <div class="mobile-rel-card">
+          <div class="rel-top">
+            <div class="rel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+              </svg>
+              orders → customers
+            </div>
+            <span class="badge primary">Active</span>
+          </div>
+          <div class="rel-path">customer_id = id</div>
+          <div class="rel-meta">Many to one (*:1) · Single · Manual</div>
+        </div>
+
+        <div class="mobile-rel-card">
+          <div class="rel-top">
+            <div class="rel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+              </svg>
+              orders → products
+            </div>
+            <span class="badge outline">Inactive</span>
+          </div>
+          <div class="rel-path">product_id = id</div>
+          <div class="rel-meta">Many to one (*:1) · Single · Agent</div>
+        </div>
+
+        <div class="mobile-agent-hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+          </svg>
+          <span>
+            Relationships you draw on desktop are immediately available to the Agent in
+            <code style="font-family: var(--font-mono)">slayer_query</code>.
+          </span>
+        </div>
+      </main>
+
+      <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+        <span class="mobile-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
+          </svg>
+          Home
+        </span>
+        <span class="mobile-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3 13.8 9.2 20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
+          </svg>
+          Agent
+        </span>
+        <span class="mobile-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="m7 9 3 3-3 3M13 15h4" />
+          </svg>
+          SQL
+        </span>
+        <span class="mobile-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          Boards
+        </span>
+        <span class="mobile-nav-item is-active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+            <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+          </svg>
+          Models
+        </span>
+      </nav>
+    </div>
+
+    <!-- ==================================================================
+         State reference (review asset; below the app viewport)
+         ================================================================== -->
+    <section class="gallery">
+      <div class="gallery-head">
+        <span class="mockup-pill">Static mockup · Phase 1</span>
+        <h2>Model view — state reference</h2>
+        <p>
+          The main view above shows selected relationship, hovered column, active/inactive edges
+          and the properties panel. These cards cover the remaining states required before
+          implementation: loading, empty, error and the New relationship dialog.
+        </p>
+      </div>
+      <div class="gallery-grid">
+        <div class="state-card">
+          <h3>Loading</h3>
+          <div class="state-body">
+            <div class="skeleton-card">
+              <div class="skeleton-line w60"></div>
+              <div class="skeleton-line w80"></div>
+              <div class="skeleton-line w40"></div>
+              <div class="skeleton-line w60"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="skeleton-line w40"></div>
+              <div class="skeleton-line w60"></div>
+              <div class="skeleton-line w80"></div>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <h3>Empty — no models</h3>
+          <div class="state-body">
+            <div class="state-empty">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+                  <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+                </svg>
+              </div>
+              <strong>No models yet</strong>
+              <span>Create a model from a table or query, or ask the Agent to define one.</span>
+              <button class="btn primary is-compact" type="button">New model</button>
+            </div>
+          </div>
+        </div>
+        <div class="state-card">
+          <h3>Error</h3>
+          <div class="state-body">
+            <div class="state-error">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5M12 16h.01" />
+              </svg>
+              <span>Relationships could not be loaded. The canvas is showing tables only.</span>
+            </div>
+            <button class="btn is-compact" type="button" style="align-self: flex-start">Retry</button>
+          </div>
+        </div>
+        <div class="state-card">
+          <h3>New relationship</h3>
+          <div class="state-body" style="justify-content: flex-start">
+            <div class="mini-dialog">
+              <div class="mini-head">
+                <strong>New relationship</strong>
+                <span>Define how two models are related.</span>
+              </div>
+              <div class="mini-body">
+                <div class="mini-field"><span>From</span><span class="mono">orders.customer_id</span></div>
+                <div class="mini-field"><span>To</span><span class="mono">customers.id</span></div>
+                <div class="mini-field"><span>Cardinality</span><span>Many to one (*:1)</span></div>
+                <div class="mini-field"><span>Cross-filter</span><span>Single</span></div>
+              </div>
+              <div class="mini-actions">
+                <button class="btn is-compact" type="button">Cancel</button>
+                <button class="btn primary is-compact" type="button">Create relationship</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      // Theme: ?theme=dark or the in-page toggle.
+      (() => {
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get('theme');
+        if (requested === 'dark') document.documentElement.dataset.theme = 'dark';
+        document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+          button.addEventListener('click', () => {
+            document.documentElement.dataset.theme =
+              document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            drawEdges();
+          });
+        });
+      })();
+
+      // Relationship edges are measured from the actual DOM rows so the
+      // mockup stays correct at 1280/768 (and when the theme toggles).
+      const EDGES = [
+        {
+          id: 'rel-orders-customers',
+          from: { model: 'orders', col: 'customer_id', side: 'right' },
+          to: { model: 'customers', col: 'id', side: 'left' },
+          active: true,
+          selected: true,
+          sourceCardinality: '*',
+          targetCardinality: '1',
+          name: 'orders_customers'
+        },
+        {
+          id: 'rel-orders-products',
+          from: { model: 'orders', col: 'product_id', side: 'right' },
+          to: { model: 'products', col: 'id', side: 'left' },
+          active: false,
+          selected: false,
+          sourceCardinality: '*',
+          targetCardinality: '1',
+          name: 'orders_products'
+        }
+      ];
+
+      function edgeAnchor(edge, end) {
+        const spec = edge[end];
+        const row = document.querySelector(
+          `[data-model="${spec.model}"] [data-col="${spec.col}"]`
+        );
+        const surface = document.querySelector('.canvas-surface');
+        if (!row || !surface) return null;
+        const r = row.getBoundingClientRect();
+        const s = surface.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return null;
+        return {
+          x: (spec.side === 'right' ? r.right : r.left) - s.left,
+          y: r.top - s.top + r.height / 2
+        };
+      }
+
+      function label(id, text, className) {
+        let el = document.querySelector(`[data-edge-label="${id}"]`);
+        if (!el) {
+          el = document.createElement('div');
+          el.dataset.edgeLabel = id;
+          el.className = 'edge-label';
+          document.querySelector('[data-edge-labels]').appendChild(el);
+        }
+        el.textContent = text;
+        el.className = `edge-label${className ? ` ${className}` : ''}`;
+        return el;
+      }
+
+      function drawEdges() {
+        const surface = document.querySelector('.canvas-surface');
+        const group = document.querySelector('[data-edges]');
+        const labels = document.querySelector('[data-edge-labels]');
+        if (!surface || !group || !labels) return;
+        const mobile = window.matchMedia('(max-width: 640px)').matches;
+        if (mobile) return;
+
+        group.innerHTML = '';
+        labels.innerHTML = '';
+        const s = surface.getBoundingClientRect();
+
+        for (const edge of EDGES) {
+          const from = edgeAnchor(edge, 'from');
+          const to = edgeAnchor(edge, 'to');
+          if (!from || !to) continue;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          const dx = Math.max(46, Math.abs(to.x - from.x) * 0.42);
+          const direction = to.x >= from.x ? 1 : -1;
+          const c1x = from.x + dx * direction;
+          const c2x = to.x - dx * direction;
+          path.setAttribute(
+            'd',
+            `M ${from.x} ${from.y} C ${c1x} ${from.y}, ${c2x} ${to.y}, ${to.x} ${to.y}`
+          );
+          path.setAttribute('class', [
+            'edge-path',
+            edge.active ? 'is-active' : '',
+            edge.selected ? 'is-selected' : '',
+            edge.active ? '' : 'is-inactive'
+          ].filter(Boolean).join(' '));
+          path.setAttribute(
+            'marker-end',
+            edge.active ? 'url(#arrow-active)' : 'url(#arrow-muted)'
+          );
+          group.appendChild(path);
+
+          const labelClass = [
+            edge.selected ? 'is-selected' : '',
+            edge.active ? '' : 'is-muted'
+          ].filter(Boolean).join(' ');
+          // Stack the cardinality pills vertically when the two cards are
+          // close together; a relationship name on the line would not fit in
+          // the 48px gutter, so it lives in the properties panel instead.
+          const sourceLabel = label(`${edge.id}-source`, edge.sourceCardinality, labelClass);
+          const targetLabel = label(`${edge.id}-target`, edge.targetCardinality, labelClass);
+          sourceLabel.style.left = `${from.x + (direction > 0 ? 10 : -10)}px`;
+          sourceLabel.style.top = `${from.y - 17}px`;
+          targetLabel.style.left = `${to.x - (direction > 0 ? 10 : -10)}px`;
+          targetLabel.style.top = `${to.y + 7}px`;
+        }
+
+        // Keep the hint centered above the legend/zoom controls.
+        const hint = document.querySelector('.canvas-hint');
+        if (hint) {
+          hint.style.bottom = '14px';
+        }
+        void s;
+      }
+
+      window.addEventListener('resize', drawEdges);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(drawEdges, 30));
+      }
+      setTimeout(drawEdges, 60);
+      setTimeout(drawEdges, 300);
+    </script>
+  </body>
+</html>

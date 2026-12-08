@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<!-- Data prep — static mockup (Step 1, pending confirmation). Transitional asset only.
+     Tokens copied literally from src/styles/themes/chainlake.css; no new colors. -->
+<html lang="en" data-theme="chainlake">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data prep — static mockup</title>
+<style>
+  :root, [data-theme="chainlake"]{
+    --background: oklch(0.988 0 0); --foreground: oklch(0.3438 0.016 95);
+    --card: oklch(1 0 0); --card-foreground: oklch(0.1908 0.006 95);
+    --primary: oklch(0.68 0.158 243); --muted: oklch(0.965 0.004 106);
+    --muted-foreground: oklch(0.54 0.009 95);
+    --destructive: oklch(0.55 0.22 27); --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.93 0.006 95); --input: oklch(0.7621 0.008 95);
+    --ring: oklch(0.68 0.158 243); --row-hover: oklch(0.9702 0 0);
+    --sidebar-accent: oklch(0.9551 0 0); --radius: 0.5rem;
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-theme="chainlake"].dark{
+    --background: oklch(0.21 0.008 95); --foreground: oklch(0.92 0.005 95);
+    --card: oklch(0.25 0.008 95); --card-foreground: oklch(0.95 0.005 95);
+    --muted: oklch(0.27 0.01 95); --muted-foreground: oklch(0.756 0.008 95);
+    --border: oklch(1 0 0 / 0.075); --input: oklch(1 0 0 / 0.13);
+    --row-hover: oklch(1 0 0 / 0.06); --sidebar-accent: oklch(1 0 0 / 0.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5}
+  .shell{max-width:1280px;margin:0 auto;padding:24px 24px 64px}
+  .bar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .title{font-size:16px;font-weight:600;margin:0}
+  .desc{color:var(--muted-foreground);font-size:14px;margin:4px 0 0}
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--border);
+    background:var(--card);color:var(--foreground);padding:6px 12px;font-size:12px;cursor:pointer;min-height:36px}
+  .btn-primary{background:oklch(0.2 0 0);color:#fff;border-color:oklch(0.2 0 0)}
+  .dark .btn-primary{background:#fff;color:oklch(0.2 0 0);border-color:#fff}
+  .btn-danger{background:var(--destructive);color:var(--destructive-foreground);border-color:var(--destructive)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .grid2{display:grid;grid-template-columns:320px 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:300px 1fr 420px;gap:16px}
+  @media (max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{font-family:var(--font-mono);font-size:14px;text-transform:uppercase;letter-spacing:.04em;text-align:left;
+    padding:8px;border-bottom:1px solid var(--border)}
+  td{padding:8px;border-bottom:1px solid var(--border)}
+  tbody tr:hover{background:var(--row-hover)}
+  .meta{color:var(--muted-foreground);font-size:12px}
+  .dense{font-size:11px;line-height:16px}
+  .badge{display:inline-block;border:1px solid var(--border);border-radius:6px;padding:1px 8px;font-size:11px}
+  .mono{font-family:var(--font-mono);font-size:12px;background:var(--muted);border-radius:6px;padding:2px 6px}
+  .sql{font-family:var(--font-mono);font-size:12px;background:var(--muted);border:1px solid var(--border);
+    border-radius:8px;padding:12px;white-space:pre-wrap;margin:0}
+  .warn{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
+  .err{color:var(--destructive);border:1px solid var(--destructive);border-radius:8px;padding:12px;font-size:12px}
+  .skel{background:var(--muted);border-radius:12px;animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .empty{border:1px dashed var(--border);border-radius:16px;padding:32px;text-align:center}
+  .steps{display:flex;gap:8px;margin:12px 0}
+  .step{font-size:12px;border:1px solid var(--border);border-radius:999px;padding:2px 10px}
+  .step.on{background:var(--sidebar-accent)}
+  textarea{width:100%;min-height:180px;font-family:var(--font-mono);font-size:12px;color:var(--foreground);
+    background:var(--card);border:1px solid var(--input);border-radius:8px;padding:12px}
+  input[type=text]{height:36px;border:1px solid var(--input);border-radius:8px;padding:0 12px;width:100%;
+    background:var(--card);color:var(--foreground);font-size:12px}
+  label{font-size:12px;display:block;margin:12px 0 4px}
+  .dialog{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:oklch(0 0 0 / .45)}
+  .dialog.open{display:flex}
+  .dialog .box{background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:480px;width:calc(100vw - 48px);padding:20px}
+  section{margin:40px 0}
+  h2{font-size:14px;margin:0 0 8px}
+  .note{font-size:12px;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="bar">
+    <div>
+      <p class="title">Data prep — static mockup (pending confirmation)</p>
+      <p class="desc">Sources → Preview → Publish. Private uploads stay private; published datasets are Workspace-visible. Purge via shared confirm dialog.</p>
+    </div>
+    <span style="flex:1"></span>
+    <button class="btn" onclick="document.documentElement.classList.toggle('dark');document.body.classList.toggle('dark')">Toggle dark</button>
+  </div>
+  <p class="note">States below are static panels. “Publish” never fires from preview-only intent; purge dialog demonstrates L2 requireText for whole-dataset delete.</p>
+
+  <section>
+    <h2>1 · Datasets list — default</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="bar"><strong style="font-size:12px">Workspace datasets</strong><span style="flex:1"></span><button class="btn btn-primary">New preparation</button></div>
+        <table><thead><tr><th>Name</th><th>Version</th><th>Rows</th></tr></thead><tbody>
+          <tr style="background:var(--sidebar-accent)"><td>Clean orders<br><span class="meta dense">owner maya · updated Nov 4</span> <span class="badge">Workspace</span></td><td class="mono">v3 current</td><td>12,480</td></tr>
+          <tr><td>Refunds mapped<br><span class="meta dense">owner leo · updated Oct 30</span> <span class="badge">Workspace</span></td><td class="mono">v1 current</td><td>842</td></tr>
+        </tbody></table>
+        <p class="meta dense" style="margin-top:8px">Search lives in ?q= (shareable, like Models).</p>
+      </div>
+      <div class="card">
+        <div class="bar"><strong style="font-size:12px">Clean orders — versions</strong><span style="flex:1"></span><button class="btn btn-danger" onclick="document.getElementById('purge-dataset').classList.add('open')">Delete dataset…</button></div>
+        <table><thead><tr><th>Version</th><th>Rows</th><th>Schema</th><th></th></tr></thead><tbody>
+          <tr><td class="mono">v3 current</td><td>12,480</td><td class="meta">order_id, region, total…</td><td><button class="btn" disabled title="Gateway 409: referenced by model orders_model">Delete</button></td></tr>
+          <tr><td class="mono">v2</td><td>12,102</td><td class="meta">order_id, region, total…</td><td><button class="btn" onclick="document.getElementById('purge-version').classList.add('open')">Delete…</button></td></tr>
+        </tbody></table>
+        <p class="meta" style="margin-top:8px">v3 is referenced by model <span class="mono">orders_model</span> — purge is disabled with the Gateway 409 message instead of cascading.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · Datasets list — loading / empty / error</h2>
+    <div class="grid3">
+      <div class="card"><p class="dense meta">LOADING</p><div class="skel" style="height:180px"></div></div>
+      <div class="card"><p class="dense meta">EMPTY</p><div class="empty"><strong>No datasets yet</strong><p class="meta">Prepare a table to publish the first Workspace dataset.</p><button class="btn btn-primary">New preparation</button></div></div>
+      <div class="card"><p class="dense meta">ERROR</p><div class="err">Could not load datasets. Check the connection and <button class="btn" style="margin-left:8px">Retry</button></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · Preparation workspace — sources → preview → publish</h2>
+    <div class="steps"><span class="step on">1 Sources</span><span class="step on">2 Transform</span><span class="step">3 Preview &amp; publish</span></div>
+    <div class="grid3">
+      <div class="card">
+        <strong style="font-size:12px">Sources (private until published)</strong>
+        <table><thead><tr><th></th><th>File</th></tr></thead><tbody>
+          <tr><td><input type="checkbox" checked></td><td>orders.csv <span class="badge">Private · only you</span><br><span class="meta dense mono">upload_1 → orders</span></td></tr>
+          <tr><td><input type="checkbox" checked></td><td>customers.xlsx · Sheet “Customers” <span class="badge">Private · only you</span><br><span class="meta dense mono">upload_2_sheet_1 → customers</span></td></tr>
+          <tr><td><input type="checkbox"></td><td>Clean orders <span class="badge">Workspace · v3</span><br><span class="meta dense mono">dataset_1_v3</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card">
+        <strong style="font-size:12px">Transform SQL</strong>
+        <p class="meta dense">Draft text stays local until Publish. Preview failures keep this text.</p>
+        <textarea>SELECT o.order_id, o.total, c.region
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE o.total &gt; 0</textarea>
+        <div class="bar" style="margin-top:8px"><button class="btn btn-primary">Run preview</button><button class="btn">Profile sources</button></div>
+        <p class="sql">-- profile: orders 12,480 rows · customers 3,012 rows · warnings: 2 null regions</p>
+      </div>
+      <div class="card">
+        <strong style="font-size:12px">Preview (first 25 rows, read-only)</strong>
+        <table><thead><tr><th>order_id</th><th>total</th><th>region</th></tr></thead><tbody>
+          <tr><td class="mono">1001</td><td class="mono">88.20</td><td>EU</td></tr>
+          <tr><td class="mono">1002</td><td class="mono">41.00</td><td>null ⚠</td></tr>
+        </tbody></table>
+        <div class="warn">2 rows have null region (kept, flagged). Types: total → DECIMAL. <span class="badge">preview-only · not saved</span></div>
+        <label for="dsname">Dataset name (exact output name)</label>
+        <input id="dsname" type="text" value="Clean orders v4">
+        <div class="warn">Publishing makes <strong>Clean orders v4</strong> visible to <strong>all Workspace members</strong>. Private sources stay private.</div>
+        <div class="bar"><button class="btn btn-primary">Publish to Workspace</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4 · Preview / publish states</h2>
+    <div class="grid3">
+      <div class="card"><p class="dense meta">PREVIEW FAILED — draft kept</p><div class="err">Preview failed: unknown column “totel”. Fix the SQL and run preview again — nothing was published.</div></div>
+      <div class="card"><p class="dense meta">PUBLISHING</p><button class="btn btn-primary" disabled>Publishing…</button><div class="skel" style="height:64px;margin-top:8px"></div></div>
+      <div class="card"><p class="dense meta">PUBLISHED</p><div class="warn">Published “Clean orders v4” (version 4, 12,480 rows). Available to Workspace members.</div><button class="btn">Open dataset</button></div>
+    </div>
+  </section>
+
+  <div class="dialog" id="purge-version">
+    <div class="box">
+      <p class="title">Delete “Clean orders v2”?</p>
+      <p class="desc">This deletes version v2 only. Current version v3 and source uploads are untouched. This cannot be undone.</p>
+      <div class="bar" style="margin-top:12px"><span style="flex:1"></span><button class="btn" onclick="document.getElementById('purge-version').classList.remove('open')">Cancel</button><button class="btn btn-danger">Delete version</button></div>
+    </div>
+  </div>
+  <div class="dialog" id="purge-dataset">
+    <div class="box">
+      <p class="title">Delete “Clean orders” and all versions?</p>
+      <p class="desc">Type the dataset name to confirm. Source uploads are kept. Referenced current versions are blocked by the Gateway.</p>
+      <label for="req">Dataset name</label><input id="req" type="text" placeholder="Clean orders">
+      <div class="bar" style="margin-top:12px"><span style="flex:1"></span><button class="btn" onclick="document.getElementById('purge-dataset').classList.remove('open')">Cancel</button><button class="btn btn-danger" disabled>Delete dataset</button></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>5 · Responsive / a11y notes (static)</h2>
+    <p class="note">1280: three columns. 768/390: sections stack Sources → Transform → Preview; tables scroll horizontally, page never scrolls sideways. All controls are native buttons/inputs with labels; dialogs trap focus and keep errors inside. Dark mode mirrors via the toggle (?theme=dark equivalent).</p>
+  </section>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'dark') {
+    document.documentElement.classList.add('dark'); document.body.classList.add('dark');
+  }
+</script>
+</body>
+</html>

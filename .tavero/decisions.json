@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "comment": "Human triage (2026-11-18, stub-backed scan). accepted = intended variation, hidden until evidence grows (then reopens). Genuine fixes ship as code changes and are verified via tavero diff.",
+  "findings": {
+    "f_5b14163b67": {
+      "status": "accepted",
+      "places": 10,
+      "reason": "Icon-button variants are the shared Button ghost/icon sizes plus documented one-offs (notification-card actions, model-form remove, sonner/toaster internals, catalog scrim false-positive). No page-local drift.",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_c75ac3d6a2": {
+      "status": "accepted",
+      "places": 15,
+      "reason": "Text-button variants are the shared Button variant/size system (default/outline/ghost/destructive) plus documented exceptions: skip link (a11y), organization-card (div+role=button for text selection), workspace dropzone (upload target), aui model-selector trigger (assistant-ui fork), logs segmented tabs (radius fixed to rounded-sm in code). 2026-11-18 rescan: 15th style is the shared Button destructive-outline (red text) used for table row deletes \u2014 same system, no new component.",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_c927037a32": {
+      "status": "accepted",
+      "places": 9,
+      "reason": "Card variants are intentional: composer resting vs focus border (state, not drift), danger-zone tint (L3 semantics), empty-state/placeholder panels (DESIGN rounded-2xl exemption family), sonner internals. 2026-11-18 rescan: 9th style is DashboardGridSkeleton (loading skeleton, same intentional family).",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_057122e1f9": {
+      "status": "accepted",
+      "places": 10,
+      "reason": "Non-Button <button> elements are intentional: skip link, aui fork trigger, aria-labelled icon buttons, upload dropzone, documented role=button card, overlay scrim, segmented tabs.",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_9a49628e1e": {
+      "status": "accepted",
+      "places": 8,
+      "reason": "Inline card-like containers are the composer (state border variance) and empty-state/placeholder panels covered by DESIGN exemptions. 2026-11-18 rescan: 8th place is DashboardGridSkeleton (loading state, same family).",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_4898b8fdd6": {
+      "status": "accepted",
+      "places": 1,
+      "reason": "Hardcoded #fff is a pie-slice canvas border in the echarts adapter (DESIGN Appendix A2: zrender only parses hex; dark token read at runtime).",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_13b0797e14": {
+      "status": "accepted",
+      "places": 3,
+      "reason": "OrgAvatar background is computed at runtime from data (oklch hue interpolation, DESIGN Appendix A3 exempt \u2014 cannot be tokenized).",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_3340b80d87": {
+      "status": "accepted",
+      "places": 3,
+      "reason": "Same OrgAvatar runtime-hue exemption as f_13b0797e14 (DESIGN Appendix A3).",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_d9b093fdd4": {
+      "status": "accepted",
+      "places": 2,
+      "reason": "Fractional weights 440/450 are the confirmed Inter variable-font tuning (DESIGN D6 / section 2.2), not drift.",
+      "at": "2026-11-18T10:30:00Z"
+    },
+    "f_110171bcf4": {
+      "status": "accepted",
+      "places": 4,
+      "reason": "Off-scale shadows are third-party internals (sonner, xyflow canvas controls) and a computed input ring with no source literal (token classes only). 2026-11-19 rescan: 4th value is the composer focus-ring + shadow-md composite (opencode-parity composer); no source literal, all parts token-driven.",
+      "at": "2026-11-19T07:30:00Z"
+    },
+    "f_1b03efbb3e": {
+      "status": "accepted",
+      "places": 10,
+      "reason": "Code-wide literal inventory, 0 rendered on scanned pages; known set covered by DESIGN Appendix A exemptions and the token-baseline ratchet.",
+      "at": "2026-11-18T10:30:00Z"
+    }
+  }
+}

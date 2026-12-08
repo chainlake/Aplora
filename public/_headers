@@ -1,0 +1,15 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.ico
+  Cache-Control: public, max-age=31536000, immutable
+
+# Entry document: always revalidate. Hashed assets above are immutable and
+# rotate out every deploy, so a cached index.html pointing at a previous
+# deployment's chunks 404s into an HTML error page and kills module loading
+# ("text/html" MIME error, blank page). no-cache keeps it fresh with cheap
+# 304s while leaving the long-lived assets untouched.
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache

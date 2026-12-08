@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shell mockup — no app header, MotherDuck-style (proposal)</title>
+<style>
+/* ---- Chainlake tokens, copied verbatim from src/styles/themes/chainlake.css ---- */
+:root, [data-theme="light"] {
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.3438 0.016 95);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.1908 0.006 95);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2671 0.012 95);
+  --primary: oklch(0.68 0.158 243);
+  --primary-strong: oklch(0.52 0.16 243);
+  --muted: oklch(0.965 0.004 106);
+  --muted-foreground: oklch(0.45 0.009 95);
+  --accent: oklch(0.965 0.004 106);
+  --accent-foreground: oklch(0.2671 0.012 95);
+  --destructive: oklch(0.55 0.22 27);
+  --border: oklch(0.93 0.006 95);
+  --input: oklch(0.7621 0.008 95);
+  --ring: oklch(0.52 0.16 243);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.43 0.01 95);
+  --sidebar-accent: oklch(0.9551 0 0);
+  --sidebar-accent-foreground: oklch(0.24 0.01 95);
+  --sidebar-hover: oklch(0.9702 0 0);
+  --sidebar-active: oklch(0.93 0.035 243);
+  --sidebar-active-foreground: oklch(0.45 0.16 243);
+  --sidebar-active-border: oklch(0.52 0.16 243);
+  --sidebar-border: oklch(0.9401 0.005 95);
+  --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 2px 4px -1px oklch(0 0 0 / 0.1);
+  --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.1), 0 4px 6px -1px oklch(0 0 0 / 0.1);
+  --badge-tint: oklch(0.93 0.035 243);
+}
+[data-theme="dark"] {
+  --background: oklch(0.205 0.007 95);
+  --foreground: oklch(0.85 0.0077 95);
+  --card: oklch(0.2356 0.007 95);
+  --card-foreground: oklch(0.85 0.0077 95);
+  --popover: oklch(0.2509 0.007 95);
+  --popover-foreground: oklch(0.85 0.0077 95);
+  --primary-strong: oklch(0.78 0.13 243);
+  --muted: oklch(0.97 0.0077 95 / 0.06);
+  --muted-foreground: oklch(0.756 0.0077 95);
+  --accent: oklch(0.97 0.0077 95 / 0.1);
+  --accent-foreground: oklch(0.85 0.0077 95);
+  --destructive: oklch(0.68 0.2 25.33);
+  --border: oklch(0.97 0.004 95 / 0.075);
+  --ring: oklch(0.78 0.13 243);
+  --sidebar: oklch(0.175 0.007 95);
+  --sidebar-foreground: oklch(0.8 0.0077 95);
+  --sidebar-accent: oklch(0.325 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0.0077 95);
+  --sidebar-hover: oklch(0.2562 0 0);
+  --sidebar-active: oklch(0.24 0.03 243);
+  --sidebar-active-foreground: oklch(0.85 0.06 243);
+  --sidebar-active-border: oklch(0.78 0.13 243);
+  --sidebar-border: oklch(0.97 0.004 95 / 0.075);
+  --shadow-md: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 2px 8px -1px oklch(0 0 0 / 0.3);
+  --shadow-lg: 0 1px 3px 0px oklch(0 0 0 / 0.25), 0 8px 24px -4px oklch(0 0 0 / 0.4);
+  --badge-tint: oklch(0.24 0.03 243);
+}
+/* ---- mockup base ---- */
+* { box-sizing: border-box; }
+body {
+  font-family: 'Inter', 'Inter var', ui-sans-serif, system-ui, sans-serif;
+  background: var(--background); color: var(--foreground);
+  margin: 0; font-size: 13px; line-height: 20px;
+  font-variation-settings: 'slnt' 0;
+}
+.mockbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  background: var(--card); color: var(--card-foreground);
+  position: sticky; top: 0; z-index: 50;
+}
+.mockbar h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.04px; }
+.mockbar .sub { font-size: 12px; color: var(--muted-foreground); }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+.ctl button {
+  font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--card);
+  color: var(--card-foreground); border-radius: 6px; padding: 3px 10px; font-size: 12px;
+}
+.ctl button[aria-pressed="true"] { background: var(--sidebar-accent); border-color: var(--sidebar-active-border); color: var(--sidebar-accent-foreground); font-weight: 500; }
+/* ---- app shell (the proposal) ---- */
+.stage { padding: 12px; }
+.app {
+  display: flex; gap: 4px; height: 780px; min-width: 1000px;
+  background: var(--background); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; padding: 4px;
+}
+/* Sidebar (Tier 1). Expanded 200px / collapsed 48px, own 12px gutters. */
+.sidebar {
+  width: 200px; flex-shrink: 0; background: var(--sidebar); color: var(--sidebar-foreground);
+  display: flex; flex-direction: column; border-radius: 8px; position: relative;
+  transition: width 200ms ease-out;
+}
+.app[data-nav="collapsed"] .sidebar { width: 48px; }
+.side-top { display: flex; align-items: center; gap: 2px; padding: 8px 12px 4px; min-height: 44px; }
+/* Collapsed: row layout is kept — brand hides, search hides (Ctrl+K + popup
+   row remain), and the collapse toggle stays top-right in the same corner. */
+.app[data-nav="collapsed"] .side-top { padding: 8px 6px 4px; justify-content: flex-end; }
+.app[data-nav="collapsed"] .side-top .searchbtn { display: none; }
+.brand { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.app[data-nav="collapsed"] .brand { display: none; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--sidebar-active); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--sidebar-active-foreground); flex-shrink: 0; }
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.04px; color: var(--card-foreground); white-space: nowrap; }
+.iconbtn {
+  width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 6px; background: transparent; color: var(--sidebar-foreground); cursor: pointer;
+}
+.iconbtn:hover { background: var(--sidebar-hover); }
+.iconbtn svg { width: 16px; height: 16px; }
+.navscroll { flex: 1; overflow-y: auto; padding: 0 12px; display: flex; flex-direction: column; }
+.app[data-nav="collapsed"] .navscroll { padding: 0 6px; align-items: center; }
+.navlabel {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted-foreground); padding: 12px 8px 2px; white-space: nowrap;
+}
+.app[data-nav="collapsed"] .navlabel { display: none; }
+.navitem {
+  display: flex; align-items: center; gap: 8px; height: 32px; border-radius: 6px;
+  color: var(--sidebar-foreground); font-size: 13px; padding: 0 8px; cursor: pointer;
+  white-space: nowrap; position: relative; border: 0; background: transparent; width: 100%; text-align: left;
+  font-family: inherit;
+}
+.navitem:hover { background: var(--sidebar-hover); }
+.navitem svg { width: 16px; height: 16px; flex-shrink: 0; }
+.navitem.active { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); font-weight: 500; }
+.navitem .lbl { overflow: hidden; text-overflow: ellipsis; }
+.app[data-nav="collapsed"] .navitem { width: 36px; padding: 0; justify-content: center; }
+.app[data-nav="collapsed"] .navitem .lbl { display: none; }
+.app[data-nav="collapsed"] .navgroup-label-spacer { height: 8px; }
+.askai-row { border-top: 1px solid var(--sidebar-border); margin-top: 8px; padding-top: 8px; }
+.app[data-page="agent"] .askai-row { display: none; } /* Ask AI lives nowhere on the agent page */
+/* bottom block */
+.side-bottom { padding: 4px 12px 8px; display: flex; flex-direction: column; gap: 4px; }
+.app[data-nav="collapsed"] .side-bottom { padding: 4px 6px 8px; align-items: center; }
+.acctbtn {
+  display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent;
+  border-radius: 6px; padding: 6px 8px; cursor: pointer; color: var(--sidebar-foreground);
+  font-family: inherit; font-size: 13px; position: relative;
+}
+.acctbtn:hover { background: var(--sidebar-hover); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--sidebar-active); color: var(--sidebar-active-foreground); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
+.avatar .dot { position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--destructive); border: 2px solid var(--sidebar); }
+.acctbtn .who { flex: 1; min-width: 0; text-align: left; }
+.acctbtn .who .n { font-size: 13px; color: var(--card-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.planbadge.sm { margin: 0; }
+.app[data-nav="collapsed"] .acctbtn .who, .app[data-nav="collapsed"] .acctbtn .chev { display: none; }
+.app[data-nav="collapsed"] .acctbtn { width: 36px; padding: 4px 0; justify-content: center; }
+.orgrow { display: flex; align-items: center; gap: 4px; }
+.orgswitch {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--sidebar-border);
+  background: transparent; border-radius: 6px; padding: 5px 8px; font-size: 12px; color: var(--sidebar-foreground);
+  cursor: pointer; font-family: inherit;
+}
+.orgswitch:hover { background: var(--sidebar-hover); }
+.orgswitch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app[data-nav="collapsed"] .orgswitch span, .app[data-nav="collapsed"] .orgswitch .chev { display: none; }
+.app[data-nav="collapsed"] .orgswitch { padding: 5px 0; justify-content: center; }
+/* account popup (opens upward, MotherDuck-style) */
+.acctpop {
+  position: absolute; left: 8px; bottom: 96px; width: 288px; z-index: 40;
+  background: var(--popover); color: var(--popover-foreground);
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg);
+  padding: 6px; display: none;
+}
+.app[data-acct="open"] .acctpop { display: block; }
+.app[data-nav="collapsed"] .acctpop { left: 52px; bottom: 8px; }
+.pop-profile { display: flex; flex-direction: column; align-items: center; padding: 12px 8px 8px; text-align: center; }
+.pop-profile .avatar { width: 44px; height: 44px; font-size: 18px; margin-bottom: 8px; }
+.pop-profile .nm { font-size: 13px; font-weight: 600; }
+.pop-profile .nm .un { font-weight: 400; color: var(--muted-foreground); }
+.pop-email { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.pop-email button { border: 0; background: none; color: inherit; cursor: pointer; display: inline-flex; padding: 2px; border-radius: 4px; }
+.pop-email button:hover { background: var(--accent); color: var(--accent-foreground); }
+.planbadge { margin-top: 6px; font-size: 11px; font-weight: 500; background: var(--badge-tint); color: var(--sidebar-active-foreground); border-radius: 4px; padding: 1px 8px; }
+.pop-sec-label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); padding: 8px 8px 2px; display: flex; align-items: center; }
+.pop-sec-label .sp { flex: 1; }
+.pop-sec-label button { border: 0; background: none; color: var(--primary-strong); font: inherit; font-size: 11px; cursor: pointer; text-transform: none; letter-spacing: 0; padding: 2px 4px; border-radius: 4px; }
+.pop-sec-label button:hover { text-decoration: underline; }
+.popitem {
+  display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent;
+  border-radius: 4px; padding: 6px 8px; font-size: 12px; color: var(--popover-foreground);
+  cursor: pointer; font-family: inherit; text-align: left;
+}
+.popitem:hover { background: var(--accent); }
+.popitem svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted-foreground); }
+.popitem kbd {
+  margin-left: auto; font-family: inherit; font-size: 11px; color: var(--muted-foreground);
+  background: var(--muted); border-radius: 4px; padding: 0 6px;
+}
+.notif { display: flex; gap: 8px; padding: 7px 8px; border-radius: 4px; align-items: flex-start; }
+.notif:hover { background: var(--accent); }
+.notif .ndot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary-strong); margin-top: 6px; flex-shrink: 0; }
+.notif.read .ndot { background: transparent; border: 1px solid var(--border); }
+.notif .nt { font-size: 12px; font-weight: 500; }
+.notif.read .nt { font-weight: 400; }
+.notif .nb { font-size: 11px; color: var(--muted-foreground); }
+.pop-sep { height: 1px; background: var(--border); opacity: 0.6; margin: 6px 4px; }
+/* content card */
+.contentcol { flex: 1; min-width: 0; display: flex; }
+.contentcard {
+  flex: 1; min-width: 0; background: var(--card); color: var(--card-foreground);
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden auto; padding: 20px 24px;
+}
+.pagehead { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.pagehead .tt { flex: 1; min-width: 0; }
+.pagehead h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.04px; }
+.pagehead p { font-size: 12px; color: var(--muted-foreground); margin: 0; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; font-family: inherit; cursor: pointer;
+  border-radius: 6px; font-size: 12px; font-weight: 500; padding: 0 12px; height: 32px;
+  border: 1px solid var(--border); background: var(--card); color: var(--card-foreground);
+}
+.btn:hover { background: var(--accent); }
+.btn.primary { background: var(--foreground); color: var(--background); border-color: transparent; }
+.btn svg { width: 14px; height: 14px; }
+.table { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.trow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.trow:last-child { border-bottom: 0; }
+.trow:hover { background: var(--accent); }
+.trow .meta { margin-left: auto; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.thead { display: flex; gap: 12px; padding: 8px 14px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); background: var(--muted); }
+/* agent landing (MotherDuck middle column) */
+.hero { max-width: 640px; margin: 9vh auto 0; text-align: center; }
+.hero h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.04px; margin: 0 0 16px; }
+.composer { border: 1px solid var(--input); border-radius: 8px; background: var(--card); padding: 12px 12px 8px; text-align: left; box-shadow: var(--shadow-md); }
+.composer .ph { font-size: 13px; color: var(--muted-foreground); min-height: 44px; }
+.composer .bar { display: flex; justify-content: flex-end; padding-top: 8px; }
+.sendbtn { width: 28px; height: 28px; border-radius: 6px; border: 0; background: var(--muted); color: var(--muted-foreground); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.recent { margin-top: 20px; text-align: left; }
+.recent .rrow { display: flex; align-items: center; padding: 8px 4px; font-size: 13px; border-radius: 6px; cursor: pointer; }
+.recent .rrow:hover { background: var(--accent); }
+.recent .rrow .ago { margin-left: auto; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+/* AI drawer (right floating card) */
+.drawer {
+  width: 400px; flex-shrink: 0; background: var(--card); color: var(--card-foreground);
+  border: 1px solid var(--border); border-radius: 8px; display: none; flex-direction: column; overflow: hidden;
+}
+.app[data-ai="open"] .drawer { display: flex; }
+.drawer header { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); }
+.drawer header .t { flex: 1; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.bubble { max-width: 85%; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.bubble.user { align-self: flex-end; background: var(--muted); }
+.bubble.ai { align-self: flex-start; background: transparent; border: 1px solid var(--border); }
+.dcomposer { border-top: 1px solid var(--border); padding: 8px; }
+.dcomposer .box { border: 1px solid var(--input); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--muted-foreground); }
+.legend { padding: 8px 12px; font-size: 12px; color: var(--muted-foreground); }
+.note { font-size: 12px; color: var(--muted-foreground); padding: 0 12px 12px; }
+code.k { font-family: ui-monospace, monospace; font-size: 11px; background: var(--muted); border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+
+<div class="mockbar">
+  <div>
+    <h1>Shell mockup — no app header (MotherDuck-style)</h1>
+    <div class="sub">Single-file proposal · tokens copied from <code class="k">chainlake.css</code> · toggles below re-render the same shell</div>
+  </div>
+  <div class="ctl">Theme:
+    <button id="t-light" aria-pressed="true">Light</button><button id="t-dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="ctl">Sidebar:
+    <button id="n-exp" aria-pressed="true">Expanded</button><button id="n-col" aria-pressed="false">Collapsed</button>
+  </div>
+  <div class="ctl">Page:
+    <button id="p-data" aria-pressed="true">Data page</button><button id="p-agent" aria-pressed="false">AI Agent</button>
+  </div>
+  <div class="ctl">Account popup:
+    <button id="a-open" aria-pressed="true">Open</button><button id="a-close" aria-pressed="false">Closed</button>
+  </div>
+  <div class="ctl">AI drawer:
+    <button id="d-open" aria-pressed="false">Open</button><button id="d-close" aria-pressed="true">Closed</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="app" id="app" data-theme-x="x" data-nav="expanded" data-page="data" data-acct="open" data-ai="closed">
+
+  <!-- ============ SIDEBAR (replaces PrimaryRail; no top header exists anymore) ============ -->
+  <aside class="sidebar" aria-label="Primary">
+    <div class="side-top">
+      <div class="brand"><span class="brand-mark">C</span><span class="brand-name">Chainlake</span></div>
+      <button class="iconbtn searchbtn" title="Search (Ctrl+K) — opens command menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="iconbtn" id="collapseBtn" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+    </div>
+
+    <div class="navscroll">
+      <div>
+        <button class="navitem active" data-page-link="agent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span class="lbl">AI Agent</span>
+        </button>
+      </div>
+      <div class="navlabel">Data engineering</div>
+      <div>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-13"/><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/></svg><span class="lbl">Data Sources</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18"/></svg><span class="lbl">Data Prep</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4h14v12H5z"/><path d="M5 20h14M8 16v-4M12 16V8M16 16v-6"/></svg><span class="lbl">Notebooks</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Knowledge</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-13"/></svg><span class="lbl">Catalog</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="lbl">Semantic Models</span></button>
+      </div>
+      <div class="navlabel">Data consumption</div>
+      <div>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span class="lbl">Dashboards</span></button>
+        <button class="navitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg><span class="lbl">Data Apps</span></button>
+      </div>
+      <!-- Ask AI: opens the right drawer. Hidden on the agent page (you are already there). -->
+      <div class="askai-row">
+        <button class="navitem" id="sideAskAi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+          <span class="lbl">Ask AI</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="side-bottom">
+      <button class="acctbtn" id="acctBtn" aria-haspopup="true">
+        <span class="avatar">M<span class="dot" title="2 unread notifications"></span></span>
+        <span class="who"><span class="n">Mike</span></span>
+        <span class="planbadge sm">Free Trial</span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m7 14 5-5 5 5"/></svg>
+      </button>
+    </div>
+
+    <!-- ============ ACCOUNT POPUP (MotherDuck-style, opens upward) ============ -->
+    <div class="acctpop" role="menu" aria-label="Account">
+      <div class="pop-profile">
+        <span class="avatar">M</span>
+        <div class="nm">Mike <span class="un">(mike)</span></div>
+        <div class="pop-email">mike@example.com
+          <button title="Copy email"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        </div>
+        <span class="planbadge">Free Trial</span>
+      </div>
+      <div class="pop-sep"></div>
+      <div class="pop-sec-label"><span class="sp">Workspace</span></div>
+      <div class="popitem"><span class="avatar" style="width:22px;height:22px;font-size:10px">A</span><span style="flex:1">Acme workspace</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg></div>
+      <div class="popitem"><span class="avatar" style="width:22px;height:22px;font-size:10px">B</span><span style="flex:1">Beta org</span></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>All workspaces</button>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>New workspace</button>
+      <div class="pop-sep"></div>
+      <!-- Notifications live one level down (flyout) so the popup height never changes -->
+      <button class="popitem" id="notifRow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Notifications<span class="planbadge sm">2 new</span><svg style="margin-left:auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m9 7 5 5-5 5"/></svg></button>
+      <div class="pop-sep"></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2"/></svg>Settings</button>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Billing</button>
+      <div class="pop-sep"></div>
+      <div class="pop-sec-label"><span class="sp">Theme</span></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>System</button>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Dark</button>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button>
+      <div class="pop-sec-label"><span class="sp">Language</span></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>English</button>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>中文</button>
+      <div class="pop-sep"></div>
+      <div class="pop-sep"></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+    </div>
+    <!-- Notifications 2nd-level flyout (quick view; main popup height stays fixed) -->
+    <div class="acctpop" id="notifFlyout" style="display:none;left:300px;bottom:180px;width:300px">
+      <div class="pop-sec-label"><span class="sp">Notifications</span><button>Mark all read</button></div>
+      <div class="notif"><span class="ndot"></span><div><div class="nt">Refresh failed: nightly_orders</div><div class="nb">Dataset refresh &middot; 12 min ago</div></div></div>
+      <div class="notif"><span class="ndot"></span><div><div class="nt">Mia shared a forecast with you</div><div class="nb">Dashboard &middot; 1 h ago</div></div></div>
+      <div class="notif read"><span class="ndot"></span><div><div class="nt">Weekly digest ready</div><div class="nb">Report &middot; 2 d ago</div></div></div>
+      <button class="popitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>View all notifications</button>
+    </div>
+  </aside>
+
+  <!-- ============ CONTENT (no header above this card — it was deleted) ============ -->
+  <div class="contentcol">
+    <!-- DATA PAGE -->
+    <div class="contentcard" id="page-data">
+      <div class="pagehead">
+        <div class="tt">
+          <h2>Data Sources</h2>
+          <p>Connect warehouses, lakes and files — Ask AI can query them all.</p>
+        </div>
+        <button class="btn" data-askai>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7z"/></svg>
+          Ask AI
+        </button>
+        <button class="btn primary">+ New source</button>
+      </div>
+      <div class="table">
+        <div class="thead"><span style="flex:1">Name</span><span>Type</span><span style="width:120px;text-align:right">Updated</span></div>
+        <div class="trow"><span style="flex:1">analytics_prod (Snowflake)</span><span class="meta">Warehouse</span><span class="meta" style="width:120px;text-align:right">2 h ago</span></div>
+        <div class="trow"><span style="flex:1">lakehouse_s3</span><span class="meta">Object store</span><span class="meta" style="width:120px;text-align:right">1 d ago</span></div>
+        <div class="trow"><span style="flex:1">orders_2026.csv</span><span class="meta">Upload</span><span class="meta" style="width:120px;text-align:right">3 d ago</span></div>
+      </div>
+      <p class="legend">Per-page <code class="k">Ask AI</code> opens the same right drawer as the sidebar row — one assistant, two doors. One primary CTA per page is preserved (New source).</p>
+    </div>
+
+    <!-- AGENT PAGE (no Ask AI anywhere — you are already there) -->
+    <div class="contentcard" id="page-agent" style="display:none">
+      <div class="hero">
+        <h2>What should we analyze today?</h2>
+        <div class="composer">
+          <div class="ph">Ask about your data, or tell the agent what to build</div>
+          <div class="bar"><button class="sendbtn" title="Send"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+        </div>
+        <div class="recent">
+          <div class="rrow"><span>Data Analysis Request</span><span class="ago">1d</span></div>
+          <div class="rrow"><span>Example Data Dashboard</span><span class="ago">1d</span></div>
+          <div class="rrow"><span>Interactive Demo Data App</span><span class="ago">2d</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI DRAWER -->
+    <div class="drawer" aria-label="AI assistant">
+      <header>
+        <span class="t">New conversation</span>
+        <button class="iconbtn" title="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7v5l3 3"/></svg></button>
+        <button class="iconbtn" data-askai title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="thread">
+        <div class="bubble user">Why did revenue dip in March?</div>
+        <div class="bubble ai">Revenue dipped 8% MoM, driven by the EU segment (−14%). The full breakdown with sources is attached below.</div>
+      </div>
+      <div class="dcomposer"><div class="box">Ask a follow-up…</div></div>
+    </div>
+  </div>
+</div>
+<p class="note">Mockup notes — <b>deleted:</b> the 48px app header (brand, org switcher, breadcrumbs, search, Ask AI, bell, avatar all move). <b>Moved:</b> search → sidebar top icon (+ popup “command menu” row); notifications → account popup section with “View all” → <code class="k">/notifications</code>; account → bottom-left button + upward popup; workspace switcher → section inside the account popup; rail bottom is a single account row (name + plan, no email). <b>Collapse toggle:</b> fixed top-right corner in both states; collapsed rail shows only that toggle (search stays one <code class="k">Ctrl+K</code> away). <b>Ask AI:</b> sidebar row + per-page toolbar button (both open the same drawer); hidden on the agent page via the existing trigger rule. Collapsed rail keeps icon buttons with tooltips; popup anchors to the rail edge. Stage top gutter becomes 4px (was flush under header).</p>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const html = document.documentElement;
+function press(btns, fn) { btns.forEach(b => b.addEventListener('click', () => fn(b))); }
+function setPressed(pair, on) { pair[0].setAttribute('aria-pressed', on); pair[1].setAttribute('aria-pressed', !on); }
+const tL = [document.getElementById('t-light'), document.getElementById('t-dark')];
+press(tL, b => { html.dataset.theme = b.id === 't-dark' ? 'dark' : 'light'; setPressed([tL[0], tL[1]], b === tL[0] ? 'true' : 'false'); });
+const nB = [document.getElementById('n-exp'), document.getElementById('n-col')];
+press(nB, b => { app.dataset.nav = b.id === 'n-col' ? 'collapsed' : 'expanded'; setPressed([nB[0], nB[1]], b === nB[0] ? 'true' : 'false'); });
+const pB = [document.getElementById('p-data'), document.getElementById('p-agent')];
+press(pB, b => {
+  const agent = b.id === 'p-agent';
+  app.dataset.page = agent ? 'agent' : 'data';
+  document.getElementById('page-data').style.display = agent ? 'none' : '';
+  document.getElementById('page-agent').style.display = agent ? '' : 'none';
+  document.querySelectorAll('[data-page-link]').forEach(el => el.classList.toggle('active', agent ? el.dataset.pageLink === 'agent' : false));
+  setPressed([pB[0], pB[1]], !agent ? 'true' : 'false');
+});
+const aB = [document.getElementById('a-open'), document.getElementById('a-close')];
+press(aB, b => { app.dataset.acct = b.id === 'a-open' ? 'open' : 'closed'; setPressed([aB[0], aB[1]], b === aB[0] ? 'true' : 'false'); });
+const dB = [document.getElementById('d-open'), document.getElementById('d-close')];
+press(dB, b => { app.dataset.ai = b.id === 'd-open' ? 'open' : 'closed'; setPressed([dB[0], dB[1]], b === dB[0] ? 'true' : 'false'); });
+document.getElementById('acctBtn').addEventListener('click', () => {
+  const open = app.dataset.acct !== 'open';
+  app.dataset.acct = open ? 'open' : 'closed';
+  setPressed([aB[0], aB[1]], open ? 'true' : 'false');
+});
+document.getElementById('notifRow').addEventListener('click', () => {
+  const f = document.getElementById('notifFlyout');
+  f.style.display = f.style.display === 'block' ? 'none' : 'block';
+});
+document.getElementById('sideAskAi').addEventListener('click', () => {
+  const open = app.dataset.ai !== 'open';
+  app.dataset.ai = open ? 'open' : 'closed';
+  setPressed([dB[0], dB[1]], open ? 'true' : 'false');
+});
+document.querySelectorAll('[data-askai]').forEach(el => el.addEventListener('click', () => {
+  const open = app.dataset.ai !== 'open';
+  app.dataset.ai = open ? 'open' : 'closed';
+  setPressed([dB[0], dB[1]], open ? 'true' : 'false');
+}));
+document.getElementById('collapseBtn').addEventListener('click', () => {
+  const col = app.dataset.nav !== 'collapsed';
+  app.dataset.nav = col ? 'collapsed' : 'expanded';
+  setPressed([nB[0], nB[1]], !col ? 'true' : 'false');
+});
+</script>
+</body>
+</html>

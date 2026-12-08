@@ -1,0 +1,9 @@
+order_id,region,product,amount,ordered_on
+1001,north,widget,120.50,2026-01-04
+1002,south,gadget, 89.99,2026-01-05
+1003,north,widget, 45.00,2026-01-06
+1004,east,sprocket,210.00,2026-01-07
+1005,west,gadget, 15.75,2026-01-08
+1006,south,widget, 55.50,2026-01-09
+1007,east,gadget, 75.25,2026-01-10
+1008,north,widget, 99.95,2026-01-11

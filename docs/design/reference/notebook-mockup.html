@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Notebook mockup (015)</title>
+<style>
+:root{--bg:#fafafa;--card:#fff;--border:#e5e5e5;--muted:#737373;--ink:#171717;--accent:#2563eb}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0;font-size:13px}
+.page{display:grid;grid-template-columns:300px minmax(0,1fr) minmax(0,420px);gap:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px}
+.cell{border:1px solid var(--border);border-radius:8px;margin-top:12px}
+.cellbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:12px}
+.btn{background:#171717;color:#fff;border-radius:6px;padding:6px 12px;font-size:12px;border:0}
+.btn2{background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-family:ui-monospace,monospace}
+td,th{border-bottom:1px solid var(--border);padding:4px 8px;text-align:left}
+.err{color:#b91c1c;font-size:12px}.ok{color:#15803d;font-size:12px}
+h2{font-size:14px;margin:0 0 4px}.muted{color:var(--muted);font-size:12px}
+</style></head><body>
+<div class="page">
+<div class="card"><h2>Sources</h2><p class="muted">upload_1 orders.csv · dataset_1_current</p></div>
+<div class="card"><h2>Transform — notebook</h2>
+<p class="muted">Run all executes top-down. Publish needs every cell fresh.</p>
+<div style="margin-top:8px"><button class="btn">Run all</button> <button class="btn2">+ SQL cell</button> <button class="btn2">+ Note</button></div>
+<div class="cell"><div style="padding:12px"><b>Design</b><p class="muted">Goal: clean orders. Grain: one row per order. Gold: gold_orders.</p></div></div>
+<div class="cell"><textarea rows="4">SELECT * FROM upload_1 WHERE order_id IS NOT NULL;</textarea>
+<div class="cellbar"><button class="btn2">Run cell</button><span class="ok">ok · 1.2s · 1,240 rows</span></div>
+<table><tr><th>order_id</th><th>region</th></tr><tr><td>1</td><td>EU</td></tr></table></div>
+<div class="cell"><textarea rows="3">SELECT region, COUNT(*) AS n FROM upload_1 GROUP BY region;</textarea>
+<div class="cellbar"><button class="btn2">Run cell</button><span class="err">error: column "region" does not exist — draft kept</span></div></div>
+</div>
+<div class="card"><h2>Publish</h2><p class="muted">Checklist: profile passed · cell 1 fresh · cell 2 failed → Publish disabled.</p>
+<button class="btn" disabled>Publish</button></div>
+</div></body></html>

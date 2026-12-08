@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="chainlake">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus variant comparison</title>
+    <style>
+      :root {
+        --brand-hue: 243;
+        --background: oklch(0.988 0 0);
+        --foreground: oklch(0.3438 0.016 95);
+        --border: oklch(0.8847 0.007 95);
+        --input: oklch(0.7621 0.008 95);
+        --ring: oklch(0.68 0.158 var(--brand-hue));
+        --destructive: oklch(0.6368 0.2078 25.3313);
+        --ring-soft-15: oklch(0.68 0.158 var(--brand-hue) / 0.15);
+        --ring-soft-20: oklch(0.68 0.158 var(--brand-hue) / 0.2);
+        --ring-soft-25: oklch(0.68 0.158 var(--brand-hue) / 0.25);
+      }
+      body {
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        background: var(--background);
+        color: var(--foreground);
+        margin: 0;
+        padding: 32px;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        max-width: 900px;
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .label {
+        font-size: 11px;
+        color: #888;
+        font-family: ui-monospace, monospace;
+      }
+      input.text,
+      input.dark-text {
+        height: 36px;
+        width: 100%;
+        border-radius: 6px;
+        border: 1px solid var(--input);
+        background: transparent;
+        padding: 0 12px;
+        font-size: 14px;
+        outline: none;
+        transition:
+          box-shadow 120ms,
+          border-color 120ms;
+      }
+
+      /* Variant A: blur 6, spread 1, opacity 15% */
+      .a:focus-visible,
+      .a.is-focused {
+        border-color: var(--ring);
+        box-shadow: 0 0 6px 1px var(--ring-soft-15);
+      }
+      /* Variant B: blur 8, spread 2, opacity 20% */
+      .b:focus-visible,
+      .b.is-focused {
+        border-color: var(--ring);
+        box-shadow: 0 0 8px 2px var(--ring-soft-20);
+      }
+      /* Variant C: blur 10, spread 3, opacity 25% */
+      .c:focus-visible,
+      .c.is-focused {
+        border-color: var(--ring);
+        box-shadow: 0 0 10px 3px var(--ring-soft-25);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Focus variant comparison — light theme</h1>
+    <p style="font-size: 12px; color: #888; margin: 0 0 24px">
+      All three show border-color → --ring + a single soft box-shadow with different blur / spread /
+      opacity.
+    </p>
+    <div class="grid">
+      <div class="cell">
+        <h2>A — blur 6 / spread 1 / 15%</h2>
+        <div class="label">box-shadow: 0 0 6px 1px ring/15%</div>
+        <input id="a" class="text a" type="text" value="Focused input" />
+      </div>
+      <div class="cell">
+        <h2>B — blur 8 / spread 2 / 20%</h2>
+        <div class="label">box-shadow: 0 0 8px 2px ring/20%</div>
+        <input id="b" class="text b" type="text" value="Focused input" />
+      </div>
+      <div class="cell">
+        <h2>C — blur 10 / spread 3 / 25%</h2>
+        <div class="label">box-shadow: 0 0 10px 3px ring/25%</div>
+        <input id="c" class="text c" type="text" value="Focused input" />
+      </div>
+    </div>
+
+    <script>
+      // Force all three to render as if focused so the screenshot
+      // shows the active focus style without needing real focus.
+      const ids = ['a', 'b', 'c'];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        el.classList.add('is-focused');
+        el.setAttribute('data-focused', 'true');
+      }
+    </script>
+  </body>
+</html>

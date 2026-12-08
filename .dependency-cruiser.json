@@ -1,0 +1,23 @@
+{
+  "$schema": "https://api.dependency-cruiser.dev/schema.json",
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsPreCompilationDeps": true
+  },
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "severity": "warn",
+      "comment": "Phase D-5.8 baseline: report only. Promote to error after the backlog is triaged.",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "no-features-cross-import",
+      "severity": "info",
+      "comment": "Visibility rule: features/* must not import from another features/* (share via components/lib). Info-level until triaged.",
+      "from": { "path": "src/features/([^/]+)/" },
+      "to": { "path": "src/features/(?![^/]+$)[^/]+/", "pathNot": "src/features/$1/" }
+    }
+  ]
+}

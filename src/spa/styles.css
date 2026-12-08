@@ -1,0 +1,805 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'react-grid-layout/css/styles.css';
+@import 'react-resizable/css/styles.css';
+@import './fonts.css';
+@import '../styles/theme.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Native UA widgets (select popups, autofill, inner scrollbars, form
+   controls) must follow the theme: without this they render light-styled
+   inside dark mode no matter what our tokens do. */
+.dark {
+  color-scheme: dark;
+}
+
+/* Keep the utility token contract identical to the existing Console while
+   avoiding Next's CSS pipeline-specific @apply ordering in Vite. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-hover: var(--sidebar-hover, var(--sidebar-accent));
+  --color-sidebar-hover-foreground: var(
+    --sidebar-hover-foreground,
+    var(--sidebar-accent-foreground)
+  );
+  --color-sidebar-active: var(--sidebar-active, var(--sidebar-accent));
+  --color-sidebar-active-foreground: var(
+    --sidebar-active-foreground,
+    var(--sidebar-accent-foreground)
+  );
+  --color-sidebar-active-border: var(--sidebar-active-border, var(--primary));
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-rail-hover: var(--rail-hover, var(--sidebar-hover, var(--sidebar-accent)));
+  --color-rail-hover-foreground: var(
+    --rail-hover-foreground,
+    var(--sidebar-hover-foreground, var(--sidebar-accent-foreground))
+  );
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  html {
+    /* Avoid one-word last lines in wrapped text (opencode parity). */
+    text-wrap-style: pretty;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    /* Lock the variable font upright: browsers must never synthesize an
+       oblique from Inter var (opencode pins "slnt" 0 the same way).
+       Inherited everywhere unless explicitly overridden. */
+    font-variation-settings: 'slnt' 0;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb, var(--border)) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb, var(--border));
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+  /* Text selection matches the primary Button's own fill color
+     (--primary-subtle) rather than a translucent tint — Mike found this
+     inconsistent against Supabase, whose selection color and button
+     background are the exact same green (screenshot comparison: our
+     selection was a soft translucent tint, a visibly different color
+     from the button next to it, not just a lighter version of it).
+     Originally this was --ring-soft (a 20%-opacity brand tint used for
+     focus rings) per the very first design mockup
+     (chainlake-nav-mockup.html), which was a reasonable choice before
+     --primary-subtle existed — now that the button has its own solid
+     "light brand" token, reusing it here instead is the closer match. */
+  ::selection {
+    background: var(--primary-subtle);
+  }
+}
+
+@layer components {
+  /* Crisp UI text contract (opencode parity, variable Inter required):
+     fractional weights sit between the old 400/500 jump, -0.04px tracking
+     pulls 12-13px chrome together, and tabular numerals keep counts from
+     jittering. Weights live here (not per-component) so every surface
+     matches; an explicit `font-medium/semibold/bold` utility still wins
+     (utilities layer beats components layer for the same property). */
+  .text-xs {
+    font-weight: 440;
+    letter-spacing: -0.04px;
+  }
+  .text-body {
+    font-weight: 450;
+    letter-spacing: -0.04px;
+  }
+  /* Assistant chat body (opencode parity, 2026-11-20): the agent reply
+     reads at the Inter variable regular 440 on the card ink
+     (opencode `--font-weight-regular` on `--v2-text-text-base` #161616;
+     our `--card-foreground` round-trips to the same lightness, and equals
+     `--foreground` in dark so dark mode is untouched). Scoped to the
+     markdown container (not the thread root) so thread chrome, tool rows
+     and explicit utilities (muted metas, links, code) keep their tokens —
+     an element's own color/weight rule always beats this inherited one. */
+  .aui-md {
+    color: var(--card-foreground);
+    font-weight: 440;
+  }
+  /* Chat table dialect, second half (opencode `markdown-table`, values in
+     `markdown-text.tsx` comments): 13px/440/tabular with 16px compact rows
+     and a 530 header. The descendant selectors beat `text-body` (same
+     components layer, higher specificity); tracking still comes from
+     `text-body`. Dividers are row-only 0.5px hairlines, never a grid. */
+  .aui-md .aui-md-table {
+    font-weight: 440;
+  }
+  .aui-md .aui-md-th {
+    font-weight: 530;
+  }
+  /* Full heading scale (opencode markdown h1/h3-h6): sizes, 150% rhythm
+     and 670/530 weights live here, never as utilities (utilities layer
+     would beat these rules regardless of specificity). h4-h6 muted ink
+     keeps the text-muted-foreground utility — this block sets no color.
+     h2 (15px subtitle) is covered by the rule above. */
+  .aui-md .aui-md-h1 {
+    font-size: 17px;
+    line-height: 150%;
+  }
+  .aui-md .aui-md-h2 {
+    font-size: 15px;
+    line-height: 150%;
+  }
+  .aui-md .aui-md-h3 {
+    font-size: 14px;
+    font-weight: 670;
+    line-height: 150%;
+  }
+  .aui-md .aui-md-h4,
+  .aui-md .aui-md-h5,
+  .aui-md .aui-md-h6 {
+    font-size: 14px;
+    font-weight: 530;
+    line-height: 150%;
+  }
+  /* Markdown strong (opencode `--font-weight-bold` 670, not the 600
+     `font-semibold` utility: utilities layer would beat this rule, so
+     `markdown-text.tsx` carries no weight utility on strong). */
+  .aui-md .aui-md-strong {
+    font-weight: 670;
+  }
+  /* Composer input (opencode editor parity): 13px at regular 440, not the
+     `text-body` 450. Same-layer source-order win over `.text-body` above;
+     do not add a font-weight utility to the input — utilities layer would
+     beat this rule. */
+  .aui-composer-input {
+    font-weight: 440;
+  }
+  .aui-md-tbody > tr:not(:last-child) > td {
+    border-bottom: 0.5px solid var(--border);
+  }
+  /* `.app-sidebar-item` is the single source of truth for the project's
+     left-sidebar row visual contract. Used by Primary Rail (the leftmost
+     global nav), AppSidebar Tier2 tree rows (Dashboard / Explorer / Model /
+     AI Agent), and AccountSettingsLayout (the new /account/* sidebar). All
+     three pick up the same hover/active background by reading these rules
+     -- one place to change, every consumer follows. Font sizes live with
+     the consumers (level-1/2 nav labels + chat history rows are text-sm);
+     weight is FIXED at 450 for every state -- do NOT add a conditional
+     `font-medium` (or any active-state weight) on rows: 450 -> 500
+     changes glyph widths and makes the label visibly jitter/shift on
+     select. Active vs resting is background + text color ONLY.
+
+     Visual contract (modeled on Supabase Studio's /account/* Menu.Item at
+     apps/studio/packages/ui/src/components/Menu/Menu.tsx with type="pills",
+     validated against actual browser rendering):
+
+        default:  TEXT = --sidebar-hover-foreground (dark, natural
+                  resting state -- matches the plain body text the old
+                  shadcn SidebarMenuButton rows inherited, not the muted
+                  80% --sidebar-foreground this contract used before);
+                  ICON = 80% --sidebar-foreground (reads slightly softer
+                  than the label in resting state);
+                  font-weight 450 (variable-Inter fractional weight; the
+                  value lives here so every consumer inherits it);
+                  1px border at --border (subtle container outline);
+                  transparent background.
+
+        hover:    TEXT = --sidebar-accent-foreground (deepens to near-black
+                  on hover -- same token the old SidebarMenuButton rows
+                  used, so hovered rows read as dark as they used to);
+                  ICON = --sidebar-accent-foreground (text and icon
+                  progress in lockstep);
+                 background = --sidebar-hover (oklch(0.979 0 0) in light
+                 mode, the OKLCH round-trip of #F8F8F8 -- pinned to an
+                 exact neutral gray per the 2026-08-24 design call,
+                 instead of the previous 50% --sidebar-accent mix which
+                 was almost invisible against the FDFDFD page);
+                 same background for the mousedown pseudo-class so a fast
+                 click doesn't visually flicker.
+
+        active:   background = --sidebar-accent (committed, "you are
+                  here"; oklch(0.964 0 0) in light mode, the OKLCH
+                  round-trip of #F3F3F3 -- pinned to the same exact
+                  neutral gray as --row-hover so hovered table rows and
+                  active sidebar items read as one interaction family);
+                   TEXT = --sidebar-accent-foreground (SAME near-black as hover
+                  -- only the background changes, NOT the text color or
+                  weight. The earlier muted draft had active text at
+                  100% --sidebar-foreground, but that medium gray read as
+                  washed out next to the pre-unification dark rows);
+                  ICON = --sidebar-accent-foreground (icon and text are both
+                  full dark -- the strong accent bg is the only "I am here"
+                  signal).
+                  Weight deliberately stays at the resting 450: bumping to
+                  500 on active changes glyph widths and makes labels
+                  jitter on selection, so active is background + color ONLY.
+                  The border is hidden under the 100% accent background so
+                  no separate override is needed.
+
+      Hover and active backgrounds are two adjacent neutral grays
+      (--sidebar-hover #F8F8F8 / --sidebar-accent #F3F3F3) so the two
+      states read as distinct but related. The data-active attribute
+      gates the hover state: an already-active row does NOT get the
+      hover bg, it stays on accent. Text deepens from
+      --sidebar-hover-foreground (resting) to
+      --sidebar-accent-foreground (hover/active) in the same step. */
+  .app-sidebar-item {
+    color: var(--sidebar-hover-foreground);
+    /* 450, not 400: the variable Inter renders fractional weights, and 450
+       reads a touch richer at 12-13px (opencode parity) while staying one
+       step below any active-state treatment. Weight NEVER changes with
+       state (see below), so there is no jitter on selection. */
+    font-weight: 450;
+  }
+  .app-sidebar-item svg {
+    color: color-mix(in oklab, var(--sidebar-foreground) 80%, transparent);
+  }
+  .app-sidebar-item:not([data-active='true']):hover,
+  .app-sidebar-item:not([data-active='true']):active {
+    background: var(--sidebar-hover);
+    color: var(--sidebar-accent-foreground);
+  }
+  .app-sidebar-item:not([data-active='true']):hover svg,
+  .app-sidebar-item:not([data-active='true']):active svg {
+    color: var(--sidebar-accent-foreground);
+  }
+  .app-sidebar-item[data-active='true'] {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .app-sidebar-item[data-active='true'] svg {
+    color: var(--sidebar-accent-foreground);
+  }
+  /* Focus ring for ALL consumers of `.app-sidebar-item` -- Primary Rail,
+     Account, Tier2 tree rows. Used to use `border-color: var(--ring)`
+     but the row has no border in this contract, so the ring now lives
+     on a 2px outline (outline-offset -2px keeps it inside the row so
+     it doesn't push the layout when focus moves). The Account page
+     ALSO adds a Tailwind `focus-visible:border-ring` class on its own
+     -- that class is harmless here because no `border` width is set,
+     so the color override is a no-op; this CSS rule is the one that
+     actually shows. */
+  .app-sidebar-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
+
+:root {
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-top: env(safe-area-inset-top, 0px);
+}
+
+@layer utilities {
+  /* Composer controls whose HOVER shape differs from their resting shape
+     (pill/circle resting, rounded-rect highlight). Colors fade 150ms both
+     ways; border-radius snaps instantly on enter, but on leave it waits
+     until the background has fully faded (150ms delay) before snapping
+     back — so the highlight vanishes as a rounded rect and never shows a
+     half-faded round phase. Plain `transition-colors` can't express the
+     delayed snap, hence explicit CSS instead of utilities.
+     NOTE: this lives here (not in components): our Button base carries
+     `transition-all` from Tailwind's own utilities layer, and cascade
+     layers beat specificity — a components-layer rule loses to it no
+     matter how specific. Same-layer + later source order wins. */
+  .composer-ctl-fade {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      border-radius 0s 150ms;
+  }
+  .composer-ctl-fade:hover {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .composer-ctl-fade,
+    .composer-ctl-fade:hover {
+      transition: none;
+    }
+  }
+  .pb-safe {
+    padding-bottom: var(--safe-area-bottom);
+  }
+  .pt-safe {
+    padding-top: var(--safe-area-top);
+  }
+  .min-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  /* NOTE: the `shimmer` text sweep now lives at the bottom of this file as
+     a verbatim port of assistant-ui's `@assistant-ui/tw-shimmer` package
+     (keyframes hoisted out of `@theme inline` so they are always emitted).
+     It must stay top-level: `@utility` cannot be nested inside `@layer`. */
+}
+
+/* Touch-first devices: hide drag-resize handles (Tier2 + push panels).
+   Resizing is a fine-pointer affordance; on coarse pointers the handles
+   only steal touch gestures. JS in `useResizablePanel` also no-ops. */
+@media (pointer: coarse) {
+  .resize-handle-hotzone {
+    display: none;
+  }
+}
+
+/* Composer attachment tile exit: quick fade sliding left (runs ~180ms while
+   the tile is still mounted; the runtime drops the row after, and siblings
+   glide into place via a FLIP pass in AttachmentUI). Skipped for
+   reduced-motion — removal is instant there. */
+@keyframes aui-attachment-leave {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+/* Tablet Tier2 overlay backdrop fade. */
+@keyframes tablet-overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.tablet-overlay-backdrop {
+  animation: tablet-overlay-fade-in 200ms ease-out;
+}
+
+/* Conversation fades (opencode parity). The sticky/fixed chrome never
+   scrolls, so content passes UNDER these gradient strips:
+   - .thread-header-fade sits under the agent thread title row; scrolled
+     turns fade out as they reach the bar (mirrors opencode's
+     session-header-fade).
+   - .thread-composer-fade is absolutely positioned above the composer box
+     (zero layout footprint, anchored to the composer's relative wrapper
+     so it tracks composer height automatically); turns grow "almost
+     invisible" near the composer border, like opencode's timeline mask.
+     Gated on !isEmpty: over an empty transcript it would read as a stray
+     bar. Both are aria-hidden and pointer-events-none at the call site. */
+.thread-header-fade {
+  background: linear-gradient(to bottom, var(--card), transparent);
+}
+
+.thread-composer-fade {
+  background: linear-gradient(to top, var(--composer-bg, var(--card)), transparent);
+}
+
+[data-theme] body {
+  /* Theme typography is defined on the document element and inherited by the
+     static shell. */
+  --font-sans: inherit;
+  --font-mono: inherit;
+  --font-serif: inherit;
+  font-family: var(--font-sans);
+}
+
+/* UnifiedResizeHandle drag state — kept in plain CSS so the color swap is robust
+   regardless of Tailwind's JIT scanning. Only background-color/color change;
+   the element's layout size (1px in the resize direction) never changes, so the
+   handle stays perfectly stable while hovering or dragging. */
+[data-slot='resizable-handle'][data-resize-handle-state='drag'] {
+  background-color: var(--primary);
+}
+[data-slot='resizable-handle'][data-resize-handle-state='drag'] [data-slot='resize-handle-icon'] {
+  color: var(--primary);
+}
+
+/* Base UI Collapsible.Panel drives sizing through the inline
+   `--collapsible-panel-height` variable and toggles `data-starting-style` /
+   `data-ending-style` while animating. A height transition (instead of
+   tw-animate-css's radix-only keyframes) gives a smooth expand/collapse; the
+   data-attribute rules (higher specificity than `height: var(...)`) zero the
+   height so the transition has real start/end points instead of snapping to
+   `auto`. Keep `overflow: hidden` here — the element must clip during the
+   height animation. */
+[data-slot='collapsible-content'] {
+  overflow: hidden;
+  height: var(--collapsible-panel-height);
+  transition: height 200ms ease-out;
+}
+
+[data-slot='collapsible-content'][data-starting-style],
+[data-slot='collapsible-content'][data-ending-style] {
+  height: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Lineage graph (React Flow) — override the default light chrome so the
+   canvas, controls and minimap read like the rest of the console's
+   card / panel surfaces instead of React Flow's out-of-the-box light grey.
+   --------------------------------------------------------------------------- */
+
+.lineage-flow {
+  background-color: transparent;
+}
+
+.lineage-controls.react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+}
+.lineage-controls .react-flow__controls-button {
+  background-color: var(--card);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  width: 28px;
+  height: 28px;
+}
+.lineage-controls .react-flow__controls-button:hover {
+  background-color: var(--muted);
+}
+.lineage-controls .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.lineage-edge-dimmed {
+  opacity: 0.12;
+}
+.lineage-dimmed {
+  opacity: 0.25;
+}
+
+.lineage-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06);
+}
+
+.lineage-metric-chip {
+  letter-spacing: 0.04em;
+}
+
+.lineage-controls .react-flow__controls-button.lineage-control-active {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* ---------------------------------------------------------------------------
+   Dashboard edit mode (react-grid-layout) — the library ships mode-unaware
+   defaults: a red drag placeholder and rgba(0,0,0,.4) resize grips (the
+   grips vanish on dark chrome). Repaint both with theme tokens. Scope: the
+   classes applied at src/features/dashboards/components/dashboard-detail.tsx.
+   --------------------------------------------------------------------------- */
+.dashboard-chart-grid .react-grid-item.react-grid-placeholder {
+  background: var(--primary);
+  opacity: 0.15;
+  border-radius: var(--radius);
+}
+.dashboard-chart-grid .react-grid-item > .react-resizable-handle::after {
+  border-right-color: var(--muted-foreground);
+  border-bottom-color: var(--muted-foreground);
+}
+
+/* Editing-state dot-grid background (Metabase `generateGridBackground`
+   pattern): only while `dashboard-chart-grid-editing` is present, paint a
+   subtle dot per grid cell so drop targets read as a canvas. Dots use the
+   border token at low alpha so they work in both appearances. The size math
+   (cell = col width + margin) is approximate — RGL measures the real cells,
+   this is a visual aid only. */
+.dashboard-chart-grid-editing {
+  --dashboard-grid-dot: color-mix(in oklab, var(--muted-foreground) 38%, transparent);
+  background-image: radial-gradient(circle, var(--dashboard-grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border-radius: var(--radius);
+  /* Extra bottom room while editing so cards can be dragged downward. */
+  padding-bottom: 25vh;
+}
+
+/* Suppress RGL's position transition until the grid has painted once —
+   otherwise every card animates in from the top-left on first load. The
+   `dashboard-chart-grid-painted` class is added by dashboard-detail after
+   mount (mirrors Metabase `hasPaintedSinceMount`). Resizing keeps its own
+   transition; only the item transform is gated. */
+.dashboard-chart-grid:not(.dashboard-chart-grid-painted) .react-grid-item {
+  transition: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Text shimmer sweep — verbatim port of assistant-ui's
+   `@assistant-ui/tw-shimmer` package
+   (~/repos/assistant-ui/packages/tw-shimmer/src/index.css), used by
+   ThinkingIndicator / Reasoning / ToolGroup / ToolFallback labels.
+   Only adaptation: the two `@keyframes` are hoisted out of
+   `@theme inline` to plain top-level rules so they are always emitted
+   (identical behavior — they reference no theme variables). */
+@property --shimmer-track-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 200px;
+}
+
+@property --shimmer-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 15deg;
+}
+
+@keyframes tw-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes tw-shimmer-translate {
+  to {
+    translate: var(--_travel) 0;
+  }
+}
+
+@utility shimmer {
+  --_gradient-width: calc(var(--_spread) + var(--shimmer-track-height) * tan(var(--shimmer-angle)));
+  --_active-distance: calc(var(--shimmer-track-width, 200px) + var(--_gradient-width));
+  --_duration: var(--shimmer-duration, calc(var(--_active-distance) / var(--_speed) / 1px * 1000));
+  --_repeat-delay: var(--shimmer-repeat-delay, calc(20000 / var(--_speed)));
+  --_repeat-delay-px: calc(var(--_repeat-delay) * var(--_active-distance) / var(--_duration));
+  --_xy-offset-px: calc(
+    (var(--shimmer-x, 0) + var(--shimmer-y, 0) * tan(var(--shimmer-angle))) * 1px
+  );
+
+  --_bg-width: calc(
+    100% + var(--shimmer-track-width, 100%) + var(--_gradient-width) + var(--_repeat-delay-px)
+  );
+
+  --_travel: calc(
+    var(--shimmer-track-width, 100%) + var(--_gradient-width) + var(--_repeat-delay-px)
+  );
+
+  --_position: calc(
+    var(--shimmer-track-width, (100% - var(--_gradient-width) - var(--_repeat-delay-px)) / 2) +
+      var(--_gradient-width) / 2 + var(--_repeat-delay-px) - var(--_xy-offset-px)
+  );
+
+  &:not(.shimmer-bg) {
+    --_speed: var(--shimmer-speed, 200);
+    --_spread: var(--shimmer-spread, calc(4ch + 80px));
+    --_bg: currentColor;
+    --_overlay: var(--shimmer-color, white);
+    --_fg: var(--shimmer-color, oklch(from currentColor l c h / calc(alpha* 0.2)));
+
+    /* Clip only where both the clip and the gradient work; blanking the fill
+     * below that floor would leave the text invisible. */
+    @supports (background-clip: text) and (color: oklch(from red l c h)) {
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  @variant dark {
+    &:not(.shimmer-bg) {
+      --_fg: var(
+        --shimmer-color,
+        oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4))
+      );
+    }
+  }
+
+  @-moz-document url-prefix() {
+    &:not(.shimmer-bg) {
+      --_duration: var(--shimmer-duration, calc(375000 / var(--_speed)));
+    }
+  }
+
+  /* Use a sine ease-in-out curve (17 stops) for smooth falloff */
+  --_mix-96: color-mix(in oklch, var(--_fg), var(--_bg) 96%);
+  --_mix-83: color-mix(in oklch, var(--_fg), var(--_bg) 83%);
+  --_mix-67: color-mix(in oklch, var(--_fg), var(--_bg) 67%);
+  --_mix-50: color-mix(in oklch, var(--_fg), var(--_bg) 50%);
+  --_mix-33: color-mix(in oklch, var(--_fg), var(--_bg) 33%);
+  --_mix-17: color-mix(in oklch, var(--_fg), var(--_bg) 17%);
+  --_mix-4: color-mix(in oklch, var(--_fg), var(--_bg) 4%);
+
+  background: linear-gradient(
+      calc(90deg + var(--shimmer-angle)),
+      var(--_bg) calc(var(--_position) - var(--_spread) * 0.5),
+      var(--_mix-96) calc(var(--_position) - var(--_spread) * 0.44),
+      var(--_mix-83) calc(var(--_position) - var(--_spread) * 0.37),
+      var(--_mix-67) calc(var(--_position) - var(--_spread) * 0.31),
+      var(--_mix-50) calc(var(--_position) - var(--_spread) * 0.25),
+      var(--_mix-33) calc(var(--_position) - var(--_spread) * 0.19),
+      var(--_mix-17) calc(var(--_position) - var(--_spread) * 0.12),
+      var(--_mix-4) calc(var(--_position) - var(--_spread) * 0.06),
+      var(--_fg) var(--_position),
+      var(--_mix-4) calc(var(--_position) + var(--_spread) * 0.06),
+      var(--_mix-17) calc(var(--_position) + var(--_spread) * 0.12),
+      var(--_mix-33) calc(var(--_position) + var(--_spread) * 0.19),
+      var(--_mix-50) calc(var(--_position) + var(--_spread) * 0.25),
+      var(--_mix-67) calc(var(--_position) + var(--_spread) * 0.31),
+      var(--_mix-83) calc(var(--_position) + var(--_spread) * 0.37),
+      var(--_mix-96) calc(var(--_position) + var(--_spread) * 0.44),
+      var(--_bg) calc(var(--_position) + var(--_spread) * 0.5)
+    )
+    0 0 / var(--_bg-width) 100% no-repeat;
+
+  animation: tw-shimmer 1s linear 0s infinite backwards;
+  animation-duration: calc((var(--_duration) + var(--_repeat-delay)) * 1ms);
+
+  @supports (-webkit-mask-clip: text) {
+    &:where(:not(.shimmer-bg)) {
+      position: relative;
+    }
+  }
+
+  &:not(.shimmer-bg) {
+    /* Below the clip gate the gradient would paint across the whole box with
+     * unclipped text on top, so drop it and land on plain, static text. */
+    @supports not ((background-clip: text) and (color: oklch(from red l c h))) {
+      background: none;
+      animation: none;
+    }
+
+    @supports (-webkit-mask-clip: text) {
+      animation: none;
+      /* A text-clipped background makes Chrome re-record the text mask when the
+       * text changes. */
+      background: linear-gradient(transparent, transparent);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: currentColor;
+      -webkit-mask-image: linear-gradient(#000, #000);
+      -webkit-mask-clip: text;
+      --_shimmer-play-state: running;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        left: calc(-1 * (var(--_gradient-width) + var(--_xy-offset-px)));
+        width: 100%;
+        pointer-events: none;
+        background: linear-gradient(
+            calc(90deg + var(--shimmer-angle)),
+            transparent calc(50% - var(--_spread) * 0.5),
+            color-mix(in oklch, var(--_overlay), transparent 96%) calc(50% - var(--_spread) * 0.44),
+            color-mix(in oklch, var(--_overlay), transparent 83%) calc(50% - var(--_spread) * 0.37),
+            color-mix(in oklch, var(--_overlay), transparent 67%) calc(50% - var(--_spread) * 0.31),
+            color-mix(in oklch, var(--_overlay), transparent 50%) calc(50% - var(--_spread) * 0.25),
+            color-mix(in oklch, var(--_overlay), transparent 33%) calc(50% - var(--_spread) * 0.19),
+            color-mix(in oklch, var(--_overlay), transparent 17%) calc(50% - var(--_spread) * 0.12),
+            color-mix(in oklch, var(--_overlay), transparent 4%) calc(50% - var(--_spread) * 0.06),
+            var(--_overlay) 50%,
+            color-mix(in oklch, var(--_overlay), transparent 4%) calc(50% + var(--_spread) * 0.06),
+            color-mix(in oklch, var(--_overlay), transparent 17%) calc(50% + var(--_spread) * 0.12),
+            color-mix(in oklch, var(--_overlay), transparent 33%) calc(50% + var(--_spread) * 0.19),
+            color-mix(in oklch, var(--_overlay), transparent 50%) calc(50% + var(--_spread) * 0.25),
+            color-mix(in oklch, var(--_overlay), transparent 67%) calc(50% + var(--_spread) * 0.31),
+            color-mix(in oklch, var(--_overlay), transparent 83%) calc(50% + var(--_spread) * 0.37),
+            color-mix(in oklch, var(--_overlay), transparent 96%) calc(50% + var(--_spread) * 0.44),
+            transparent calc(50% + var(--_spread) * 0.5)
+          )
+          0 0 / var(--_gradient-width) 100% no-repeat;
+
+        @media (prefers-reduced-motion: no-preference) {
+          will-change: translate;
+        }
+
+        animation: tw-shimmer-translate calc((var(--_duration) + var(--_repeat-delay)) * 1ms) linear
+          infinite;
+        animation-play-state: var(--_shimmer-play-state);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-play-state: paused;
+      --_shimmer-play-state: paused;
+    }
+  }
+}
+
+@utility shimmer-bg {
+  --_speed: var(--shimmer-speed, 1000);
+  --_spread: var(--shimmer-spread, 480px);
+  --_bg: transparent;
+  --_fg: var(--shimmer-color, oklch(from currentColor 0 c h / 0.06));
+
+  @-moz-document url-prefix() {
+    &.shimmer {
+      --_duration: var(--shimmer-duration, calc(1500000 / var(--_speed)));
+    }
+  }
+
+  @variant dark {
+    --_fg: var(--shimmer-color, oklch(from currentColor 0 c h / 0.3));
+  }
+}
+
+@utility shimmer-speed-* {
+  --shimmer-speed: --value(number);
+}
+
+@utility shimmer-duration-* {
+  --shimmer-duration: --value(integer);
+}
+
+@utility shimmer-repeat-delay-* {
+  --shimmer-repeat-delay: --value(integer);
+}
+
+@utility shimmer-invert {
+  &:not(.shimmer-bg) {
+    --_overlay: black;
+    --shimmer-color: oklch(from currentColor min(calc(l - 0.4), 0.2) c h / calc(alpha + 0.4));
+
+    @variant dark {
+      --shimmer-color: oklch(from currentColor l c h / calc(alpha * 0.2));
+    }
+  }
+}
+
+@utility shimmer-color-* {
+  --alpha: 100%;
+  --alpha: calc(--modifier(integer) * 1%);
+  --shimmer-color: --alpha(--value(--color, [color]) / var(--alpha, 100%));
+}
+
+@utility shimmer-spread-* {
+  --shimmer-spread: calc(--value(integer) * 1px);
+}
+
+@utility shimmer-angle-* {
+  --shimmer-angle: calc(--value(integer) * 1deg);
+}
+
+@utility shimmer-container {
+  container-type: inline-size;
+
+  & .shimmer {
+    --shimmer-track-width: 100cqw;
+    --shimmer-track-height: max(100cqh, 50cqw, 200px);
+  }
+}

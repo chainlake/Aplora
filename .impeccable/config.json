@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-18T07:58:35.311Z",
+        "reason": "Brand font per DESIGN.md D6 (user-confirmed, self-hosted Inter variable + IBM Plex Mono)"
+      }
+    ]
+  }
+}

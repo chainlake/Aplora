@@ -1,0 +1,67 @@
+/* Import individual theme files */
+@import './themes/chainlake.css';
+
+body {
+  @apply overscroll-none;
+}
+
+/* Indeterminate linear progress (knowledge table row): a short segment
+   slides across the track. Used where no real percent exists (parsing is
+   a single opaque POST), so the bar never pretends to be complete. */
+@theme {
+  --animate-indeterminate-slide: indeterminate-slide 1.4s ease-in-out infinite;
+  @keyframes indeterminate-slide {
+    0% {
+      transform: translateX(-110%);
+    }
+    100% {
+      transform: translateX(320%);
+    }
+  }
+}
+
+:root {
+  --header-height: calc(var(--spacing, 0.25rem) * 12 + 1px);
+  /* No app header (MotherDuck-style shell): the Primary Rail owns brand,
+     search, Ask AI and account now. The token stays at 0rem (not deleted)
+     so every consumer keeps working unchanged — push-panel / overlay
+     `top:` anchors resolve to the viewport top and the `100dvh - token`
+     height calcs become full-viewport, which is exactly the no-header
+     geometry. */
+  --top-bar-height: 0rem;
+  --top-bar-border: 1px solid var(--border);
+  --panel-header-height: 2.5rem;
+}
+
+/* Agent dashboard canvas: establishes a size container so multi-column
+   `row` sections stack vertically while the panel is narrow (400px Files
+   panel, phone widths) and sit side-by-side once dragged/fullscreened
+   wider. ECharts themselves already resize via ResizeObserver in
+   echart-view.tsx; only the column layout needs the container query. */
+.ai-dashboard-canvas {
+  container-type: inline-size;
+}
+.ai-dashboard-row {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+@container (max-width: 620px) {
+  .ai-dashboard-row {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Apply theme fonts to body for all themes */
+/* This ensures theme-specific fonts override Next.js font variables */
+/* Font variables are defined on [data-theme] (html element) */
+/* We need to override Next.js font variables on body to use html's values */
+/* Using initial removes the property, allowing parent (html) values to cascade */
+[data-theme] body {
+  /* Remove Next.js font variables to allow theme variables from html to cascade */
+  --font-sans: initial;
+  --font-mono: initial;
+  --font-serif: initial;
+  /* Apply font-family - will now resolve from html's [data-theme] variables */
+  font-family: var(--font-sans);
+}

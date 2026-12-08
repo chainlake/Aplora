@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="chainlake">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Chainlake Console</title>
+    <style>
+      :root {
+        --background: #ffffff;
+        --foreground: #0c0c0c;
+        font-family:
+          'Inter',
+          'Inter var',
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      :root.dark {
+        --background: #181714;
+        --foreground: #f4f2ef;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+      }
+      .console-initial-load {
+        align-items: center;
+        background: var(--background);
+        color: var(--foreground);
+        display: flex;
+        flex-direction: column;
+        font-family: inherit;
+        justify-content: center;
+        min-height: 100dvh;
+      }
+      .console-initial-load__spinner {
+        animation: console-initial-spin 0.9s linear infinite;
+        color: #1da1f2;
+        height: 1.25rem;
+        width: 1.25rem;
+      }
+      @keyframes console-initial-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+    <script>
+      // Cross-app theme handoff, applied pre-paint: when the login page
+      // published a newer theme choice (shared `chainlake-theme` cookie),
+      // align next-themes storage (`theme`) BEFORE first paint so adopting it
+      // never flashes (e.g. light -> dark after sign-out). Same policy as
+      // CrossAppThemeSync's adopt (shared wins on disagreement); the component
+      // still owns publish + live reconcile after mount.
+      // Cookie/domain docs: src/lib/theme-handoff.ts.
+      (function () {
+        try {
+          var match = document.cookie.match(/(?:^|;\s*)chainlake-theme=([^;]*)/);
+          var shared = match ? decodeURIComponent(match[1]).trim().toLowerCase() : null;
+          if (shared !== 'light' && shared !== 'dark' && shared !== 'system') return;
+          var stored = null;
+          try {
+            stored = localStorage.getItem('theme');
+          } catch (e) {}
+          if (stored !== shared) {
+            try {
+              localStorage.setItem('theme', shared);
+            } catch (e) {}
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('theme');
+          var isDark =
+            theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#181714');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      if (window.location.pathname === '/') {
+        window.history.replaceState(null, '', '/auth/sign-in');
+      }
+    </script>
+  </head>
+  <body class="bg-background text-foreground overflow-hidden font-sans">
+    <div id="root">
+      <main class="console-initial-load" aria-busy="true" aria-label="Loading">
+        <svg
+          class="console-initial-load__spinner"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a9 9 0 1 0 9 9"></path>
+        </svg>
+      </main>
+    </div>
+    <script type="module" src="/src/spa/main.tsx"></script>
+  </body>
+</html>

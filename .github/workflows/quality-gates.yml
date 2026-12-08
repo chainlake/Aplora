@@ -1,0 +1,61 @@
+# Phase F — PR 分层门禁（console）。每晚/手动全量另见 docs/quality/baselines.md。
+name: Quality Gates
+
+on:
+  pull_request: {}
+  workflow_dispatch: {}
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Lowercase only: GitHub rejects duplicate env names case-insensitively,
+      # so NO_PROXY/no_proxy (etc.) cannot coexist in one block.
+      no_proxy: '*'
+      http_proxy: ''
+      https_proxy: ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Token guard (warning ratchet)
+        run: npm run lint:tokens
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Eval grounding (no LLM)
+        run: python3 evals/check-grounding.py
+
+      - name: Install Playwright browser
+        run: npx playwright install chromium --with-deps
+
+      - name: P0 core E2E (mock backend, chromium-1280)
+        run: npx playwright test e2e/p0-core.spec.ts --project=chromium-1280
+
+      - name: Axe core pages (records baseline, non-blocking)
+        run: npx playwright test e2e/axe-core.spec.ts --project=chromium-1280
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: test-results/

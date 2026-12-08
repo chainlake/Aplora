@@ -1,0 +1,182 @@
+[
+  {
+    "path": "/w/org-bsc/data-sources",
+    "source": "cli",
+    "status": "ok"
+  },
+  {
+    "path": "/",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/agent",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/chats",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/catalog",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/data-prep",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/notebooks",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/knowledge",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/models",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/dashboards",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/general",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/team",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/logs",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/billing",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/security",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/ai-settings",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/audit",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/account/me",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/account/security",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/account/audit",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/notifications",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/organizations",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/organizations/new",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/models/canvas",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/models/new",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/overview",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/sso",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/audit-log-drains",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/documents",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/data-prep/new",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/notebooks/n-e2e",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/knowledge/f-e2e",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/models/m-e2e",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/dashboards/d-e2e",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/w/org-bsc/charts/c-e2e",
+    "source": "routes.json",
+    "status": "ok"
+  },
+  {
+    "path": "/account/connected-accounts/callback",
+    "source": "routes.json",
+    "status": "ok"
+  }
+]

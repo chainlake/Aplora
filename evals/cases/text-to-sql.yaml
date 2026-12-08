@@ -1,0 +1,21 @@
+# text-to-SQL 评测题（草稿，待人工审核）——可对 seed.sql 的只读库验证
+- id: sql-01
+  question: Total widget sales by region, highest first.
+  expected_sql_features:
+    - "WHERE product = 'widget'"
+    - "GROUP BY region"
+    - "ORDER BY"
+  expected_rows: 2
+  expected_first_region: north
+- id: sql-02
+  question: Which single order has the largest amount?
+  expected_sql_features:
+    - "ORDER BY amount DESC"
+    - "LIMIT 1"
+  expected_order_id: 1004
+- id: sql-03
+  question: How many orders per product?
+  expected_sql_features:
+    - "GROUP BY product"
+    - "COUNT"
+  expected_products: ["widget", "gadget", "sprocket"]

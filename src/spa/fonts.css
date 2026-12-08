@@ -1,0 +1,28 @@
+/* Self-hosted variable fonts (no CDN): Inter var covers wght 100-900 +
+   opsz (optical sizing), IBM Plex Mono covers code/timestamps.
+   SIL OFL texts live next to the binaries in public/fonts/.
+   Mapped via --font-sans / --font-mono in src/styles/themes/chainlake.css. */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-var-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+  font-weight: 100 499;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/ibm-plex-mono-latin-500.woff2') format('woff2');
+  font-weight: 500 900;
+  font-style: normal;
+  font-display: swap;
+}

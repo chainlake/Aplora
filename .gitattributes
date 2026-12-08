@@ -1,0 +1,15 @@
+# Normalize line endings for all text files to LF on checkout/commit.
+# This prevents spurious "modified" diffs caused by autocrlf on Windows.
+* text=auto eol=lf
+
+# Preserve binary assets as-is.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg text
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

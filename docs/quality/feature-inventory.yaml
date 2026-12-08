@@ -1,0 +1,1585 @@
+# 由 docs/quality/feature-inventory.md 派生（脚本生成，勿手工改）。詳见 md。
+- id: AGENT-001
+  area: ai-agent
+  title: 'composer 发送'
+  refs: 'thread.aui.tsx + use-official-runtime.tsx'
+  api: 'POST /api/ai-chat/stream-v2（legacy备选POST /api/ai-chat/stream）'
+  test: '已有E2E official-runtime-smoke**'
+  priority: P0
+  needs_confirm: true
+- id: AGENT-002
+  area: ai-agent
+  title: 'composer附件上传'
+  refs: 'gateway-attachments.ts'
+  api: 'POST/DELETE /api/ai-chat/files'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-003
+  area: ai-agent
+  title: '附件移除与预览'
+  refs: 'attachment.aui.tsx'
+  api: 'DELETE/GET /api/ai-chat/files/:id(+/content)'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-004
+  area: ai-agent
+  title: '听写'
+  refs: 'thread.aui.tsx ComposerAction，capability门控'
+  api: 'POST /api/ai-chat/transcribe'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: AGENT-005
+  area: ai-agent
+  title: '@mention'
+  refs: ''
+  api: 'workspace/files/recent/知识库/explorer三源+stream-v2 mentions[]'
+  test: '仅resolve逻辑有单测'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-006
+  area: ai-agent
+  title: '停止生成'
+  refs: ''
+  api: 'AbortController/runtime.thread.cancel'
+  test: '未覆盖（smoke不断言cancel）'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-007
+  area: ai-agent
+  title: '重试'
+  refs: ''
+  api: '复用stream-v2'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-008
+  area: ai-agent
+  title: '用户消息编辑'
+  refs: ''
+  api: '同上'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-009
+  area: ai-agent
+  title: '复制'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: AGENT-010
+  area: ai-agent
+  title: '导出Markdown'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: AGENT-011
+  area: ai-agent
+  title: '跟进建议chips'
+  refs: 'follow-up-suggestions.aui.tsx'
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-012
+  area: ai-agent
+  title: '空thread欢迎区'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: AGENT-013
+  area: ai-agent
+  title: '模型选择器'
+  refs: 'model-context.tsx'
+  api: 'GET /api/ai-chat/models'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: true
+- id: AGENT-014
+  area: ai-agent
+  title: 'thinking强度'
+  refs: ''
+  api: '同上'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: AGENT-015
+  area: ai-agent
+  title: '新建会话'
+  refs: ''
+  api: 'legacy首发POST threads；official服务端mint'
+  test: '已有E2E（smoke不断言预创建）**'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-016
+  area: ai-agent
+  title: '历史栏'
+  refs: ''
+  api: 'GET threads(分页/q)+GET threads/:id'
+  test: '仅截图'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-017
+  area: ai-agent
+  title: '重命名'
+  refs: ''
+  api: 'PATCH threads/:id'
+  test: '仅截图'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-018
+  area: ai-agent
+  title: 'Pin/Unpin · PATCH pinned'
+  refs: ''
+  api: '同上'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: AGENT-019
+  area: ai-agent
+  title: '删除thread'
+  refs: ''
+  api: 'DELETE threads/:id'
+  test: '仅截图'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-020
+  area: ai-agent
+  title: '分享对话框'
+  refs: ''
+  api: 'POST/GET/DELETE sessions/:id/shares'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-021
+  area: ai-agent
+  title: '分享打开页/ shared只读流 · 登录+同org才渲染；无效/撤销/过期/跨org一律vague 404防枚举'
+  refs: ''
+  api: 'GET sessions/shared/:token'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-022
+  area: ai-agent
+  title: '面板Expand全屏 · prime缓存后跳整页防闪烁'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-023
+  area: ai-agent
+  title: 'Ask AI入口'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-024
+  area: ai-agent
+  title: '历史栏折叠/resize'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: AGENT-025
+  area: ai-agent
+  title: 'Workspace Files面板'
+  refs: ''
+  api: 'GET threads/:id/workspace（3s轮询）+上传'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-026
+  area: ai-agent
+  title: '文件卡'
+  refs: ''
+  api: 'files/:id preview|content+POST ocr+workspace ops+知识库保存'
+  test: '仅URL拼串单测'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-027
+  area: ai-agent
+  title: 'pin对话框'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: AGENT-028
+  area: ai-agent
+  title: 'trace时间线'
+  refs: ''
+  api: ''
+  test: '归约逻辑有单测，UI无**'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-029
+  area: ai-agent
+  title: 'tool行'
+  refs: ''
+  api: 'POST queries/:id/rerun_in_editor'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: true
+- id: AGENT-030
+  area: ai-agent
+  title: '消息内图表'
+  refs: ''
+  api: '数据随stream；刷新走queries/run或metric-queries/run'
+  test: '注册/一致性单测有，渲染无**'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-031
+  area: ai-agent
+  title: '图表卡…菜单'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: true
+- id: AGENT-032
+  area: ai-agent
+  title: '图表编辑器'
+  refs: ''
+  api: 'POST metric-queries/run + queries/:id/run'
+  test: '部分草稿逻辑单测'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-033
+  area: ai-agent
+  title: 'render_dashboard摘要卡'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-034
+  area: ai-agent
+  title: 'patch_dashboard卡Undo'
+  refs: ''
+  api: ''
+  test: '间接覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-035
+  area: ai-agent
+  title: 'WorkspaceDetail仪表板详情'
+  refs: ''
+  api: 'dsl save/publish/versions/rollback/filter+维度值'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-036
+  area: ai-agent
+  title: '“canvas”'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-037
+  area: ai-agent
+  title: '旧trace抽屉'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: AGENT-038
+  area: ai-agent
+  title: '时延badge'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: AGENT-039
+  area: ai-agent
+  title: '发送门控+vision hint'
+  refs: ''
+  api: 'GET ai-chat/status+模型modalities'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: AGENT-040
+  area: ai-agent
+  title: '停靠面板头'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: AGENT-041
+  area: ai-agent
+  title: 'create_notebook（mint notebook 文档）'
+  refs: 'gateway src/agents/tools.ts + tools.test.ts'
+  api: 'agent tool create_notebook → POST /api/notebooks'
+  test: 'gateway 5 单测有；E2E notebook-agent-tools.spec（CI 跑）'
+  priority: P0
+  needs_confirm: false
+- id: AGENT-042
+  area: ai-agent
+  title: 'publish_notebook（notebook 即 pipeline 发布，服务端 lineage）'
+  refs: 'gateway datasets.ts/0070 + console notebook-publish-dialog.tsx + notebook-publish-validate.ts + catalog-dataset-detail.tsx'
+  api: 'preview gate + publish/datasets/:id/versions（notebookId/cellHashes/metricId）+ PATCH notebooks/:id（幂等兼容）'
+  test: 'gateway datasets.test.ts lineage 2 单测有；console paths/validator 单测 + i18n-guard；E2E 同上'
+  priority: P0
+  needs_confirm: true
+- id: AGENT-043
+  area: notebooks
+  title: 'Notebooks 独立入口（MotherDuck 式列表 + cell 级数据源切换）'
+  refs: 'console notebooks-listing.tsx + notebook-cells.tsx + use-notebook-run.ts + nav-config.ts'
+  api: 'GET /api/notebooks（列表）；cell.connectionId 经 PATCH /api/notebooks/:id 持久化；外部 cell 经 /api/query/execute-stream 执行并适配为 PreviewResult'
+  test: 'console validator/paths/nav-IA/i18n-guard 单测；e2e notebooks-workspace.spec.ts（列表/选择器/暗色/390，CI 跑）'
+  priority: P0
+  needs_confirm: false
+- id: CONN-001
+  area: data-sources
+  title: 'Data Sources 直列画廊（DataBuddy 式：分类 chips + 彩色厂商图标 + 状态）'
+  refs: 'console data-sources-page.tsx + vendor-logos.tsx + vendor-logo-data.ts + db-categories.ts + dialog initialTypeName'
+  api: 'GET /api/connectors/types（import_error 过滤即隐藏）；卡片直达该类型配置表单；有连接卡片内联展开管理（编辑走 dialog 高亮行）；文件上传卡跳 catalog volume'
+  test: 'console categories/logos 单测 + i18n-guard；e2e data-sources-gallery.spec.ts（列表/过滤/建连/管理/暗色/390/768，CI 跑）'
+  priority: P0
+  needs_confirm: false
+- id: CATALOG-001
+  area: catalog
+  title: 'Catalog 纯展示：移除全部 Add data source 入口'
+  refs: 'console catalog-page.tsx + catalog-nav-panel.tsx + catalog-tree.tsx（空态改跳 Data Sources 页链接）'
+  api: '无新增；连接创建统一走 Data Sources 画廊，Catalog 只读展示（dialog 实例移除，sidebar 实例保留）'
+  test: 'console typecheck/test:unit；i18n-guard；catalog.spec 与 main 对照一致失败（预存过期用例，与本次无关）'
+  priority: P1
+  needs_confirm: false
+- id: BILLING-002
+  area: billing
+  title: '用量页并入账单页；修复 metering 归因到真实 org（网关）'
+  refs: 'console billing-page.tsx（合并 sessions/in-out/calls 展示）+ 删除 usage 页/路由/导航（/usage 跳 billing）；gateway billingOrgId + invocations/queries 写入与配额门禁改真实 org'
+  api: 'billing usage 新增 agent_sessions；GET /api/catalog/* 不变；旧 usage 端点保留'
+  test: 'gateway org-attribution.test.ts；console test:unit + i18n-guard；e2e billing.spec.ts（合并内容 + usage 重定向）'
+  priority: P0
+  needs_confirm: false
+- id: CATALOG-002
+  area: catalog
+  title: '统一目录 P0：三级命名空间 chainlake/volume/foreign + search/tree API + Catalog Explorer'
+  refs: 'gateway catalog.ts + catalog-fqn.ts + lineage dataset/volume + agent search_catalog；console catalog tree/search/fqn + asset FQN'
+  api: 'GET /api/catalog/search?q&kind&limit（fan-out 上限，截断标记）；GET /api/catalog/tree（系统对象内联外库/volume 懒加载）；agent search_catalog'
+  test: 'gateway catalog/fqn/lineage/agent 单测 + 隔离矩阵；console fqn/i18n-guard 单测；e2e catalog-explorer.spec.ts（树/搜索/建模跳转/FQN/暗色/768/390，CI 跑）'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-001
+  area: knowledge
+  title: 'Upload按钮'
+  refs: ''
+  api: 'POST /api/knowledge/files'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: true
+- id: KNOW-002
+  area: knowledge
+  title: '全页拖拽上传'
+  refs: ''
+  api: '同上'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-003
+  area: knowledge
+  title: '上传队列面板'
+  refs: ''
+  api: 'POST check+files'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-004
+  area: knowledge
+  title: '去重确认'
+  refs: ''
+  api: 'POST check+files'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-005
+  area: knowledge
+  title: '搜索框'
+  refs: ''
+  api: 'GET files'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-006
+  area: knowledge
+  title: 'kind Tabs'
+  refs: ''
+  api: 'GET files?kind='
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: KNOW-007
+  area: knowledge
+  title: '状态过滤'
+  refs: ''
+  api: 'GET files?status='
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-008
+  area: knowledge
+  title: '表头排序'
+  refs: ''
+  api: 'GET files?sort&order'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: KNOW-009
+  area: knowledge
+  title: '行点击开Drawer'
+  refs: ''
+  api: 'GET files/:id'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-010
+  area: knowledge
+  title: '状态cell'
+  refs: ''
+  api: '列表字段；Retry→POST reindex'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-011
+  area: knowledge
+  title: '行…菜单'
+  refs: ''
+  api: 'content下载+reindex+by-table+DELETE'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-012
+  area: knowledge
+  title: '批量条'
+  refs: ''
+  api: 'POST batch+DELETE'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: KNOW-013
+  area: knowledge
+  title: '删除确认'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-014
+  area: knowledge
+  title: '下载'
+  refs: ''
+  api: 'GET /api/ai-chat/files/:id/content'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: KNOW-015
+  area: knowledge
+  title: '文件页Ask Agent'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-016
+  area: knowledge
+  title: 'Drawer工具条'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-017
+  area: knowledge
+  title: 'Preview Tab'
+  refs: ''
+  api: 'GET preview blob'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: KNOW-018
+  area: knowledge
+  title: 'Content Tab'
+  refs: ''
+  api: 'GET content'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-019
+  area: knowledge
+  title: '表格sheet采样+列描述编辑'
+  refs: ''
+  api: 'explorer sample+PATCH files/:id columns'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-020
+  area: knowledge
+  title: 'Details编辑'
+  refs: ''
+  api: 'PATCH files/:id'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: KNOW-021
+  area: knowledge
+  title: 'Details只读分组'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: KNOW-022
+  area: knowledge
+  title: 'Activity Tab'
+  refs: ''
+  api: 'GET usages'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: KNOW-023
+  area: knowledge
+  title: '列表loading/error/empty三态'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-024
+  area: knowledge
+  title: '类型支持'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: true
+- id: KNOW-025
+  area: knowledge
+  title: '图片压缩'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: KNOW-026
+  area: knowledge
+  title: '扫描件OCR'
+  refs: ''
+  api: 'POST files/:id/ocr+workspace轮询'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: KNOW-027
+  area: knowledge
+  title: 'Add Data Source对话框'
+  refs: ''
+  api: 'connectors/types+popular+data-connections'
+  test: '已有冒烟spec（DOM+无错，mock10种连接器）**'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-028
+  area: knowledge
+  title: 'UploadFilesRow'
+  refs: ''
+  api: ''
+  test: '部分'
+  priority: P1
+  needs_confirm: true
+- id: KNOW-029
+  area: knowledge
+  title: 'Connected行菜单'
+  refs: ''
+  api: 'PATCH data-connections+shared-with+DELETE+scope+dependent-projects'
+  test: '存在性冒烟，行为未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-030
+  area: knowledge
+  title: 'Configure/Edit表单'
+  refs: ''
+  api: 'POST connectors/test+POST/PATCH data-connections'
+  test: '渲染冒烟，校验/失败路径未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-031
+  area: knowledge
+  title: '模型列表'
+  refs: ''
+  api: 'GET models+metrics'
+  test: '未覆盖（lineage fixture smoke仅mock）'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-032
+  area: knowledge
+  title: '模型新建表单'
+  refs: ''
+  api: 'POST models'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: KNOW-033
+  area: knowledge
+  title: '模型字段校验'
+  refs: ''
+  api: 'POST/PATCH models+data-connections下拉（滤uploads）'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-034
+  area: knowledge
+  title: '模型详情'
+  refs: 'model-detail.tsx'
+  api: 'GET models/:id+dependents+metrics+relationships'
+  test: 'e2e/slayer-phase34.spec.ts relationships tab + e2e/batch3-model-delete.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-035
+  area: knowledge
+  title: '模型删除'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: KNOW-036
+  area: knowledge
+  title: '模型Metrics页签'
+  refs: 'model-detail.tsx + metric-form-dialog.tsx'
+  api: 'metrics CRUD+query+图表/看板'
+  test: 'e2e/slayer-phase34.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-037
+  area: knowledge
+  title: 'Model view 画布'
+  refs: 'model-canvas.tsx + model-table-node.tsx + relationship-edge.tsx'
+  api: 'GET models+metrics+relationships'
+  test: 'e2e/model-canvas.spec.ts（1280/768/390 mock）'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-038
+  area: knowledge
+  title: '关系 CRUD'
+  refs: 'semantic-relationships.ts'
+  api: '/api/relationships'
+  test: 'semantic-relationships.test.ts + e2e'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-039
+  area: knowledge
+  title: '拖拽建关系'
+  refs: 'model-table-node.tsx + relationship-dialog.tsx'
+  api: 'POST relationships'
+  test: 'e2e/model-canvas.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-040
+  area: knowledge
+  title: '关系管理与属性面板'
+  refs: 'model-properties-panel.tsx + manage-relationships-dialog.tsx'
+  api: 'PATCH/DELETE relationships'
+  test: 'e2e/model-canvas.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-041
+  area: knowledge
+  title: 'Agent 关系工具'
+  refs: 'tools.ts + system-prompt.ts + slayer.ts'
+  api: 'define_relationship/list_relationships/slayer_inspect'
+  test: 'tools.test.ts / system-prompt.test.ts / slayer.test.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-042
+  area: knowledge
+  title: '移动端只读降级'
+  refs: 'model-canvas.tsx'
+  api: 'GET models+metrics+relationships'
+  test: 'e2e/model-canvas.spec.ts 390'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-043
+  area: knowledge
+  title: '模型详情 Relationships 页签'
+  refs: 'model-detail.tsx'
+  api: 'GET relationships?modelId='
+  test: 'e2e/slayer-phase34.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-044
+  area: knowledge
+  title: 'Related fields'
+  refs: 'metric-form-dialog.tsx + semantic-tab.tsx'
+  api: 'GET slayer/models/:id + POST slayer/query'
+  test: 'e2e/slayer-phase34.spec.ts'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-045
+  area: knowledge
+  title: '复合键关系 UI'
+  refs: 'relationship-dialog.tsx'
+  api: 'POST/PATCH relationships'
+  test: 'e2e/model-canvas.spec.ts composite'
+  priority: P1
+  needs_confirm: false
+- id: KNOW-046
+  area: dashboards
+  title: 'Dashboard filter joined-field 绑定'
+  refs: 'gateway dashboard-filters.ts'
+  api: 'POST dashboards/:id/v2/filter'
+  test: 'gateway dashboard-filters.test.ts'
+  priority: P1
+  needs_confirm: false
+- id: DATA-001
+  area: sql-editor
+  title: '连接切换器'
+  refs: ''
+  api: 'GET data-connections'
+  test: 'screenshots.spec部分mock**'
+  priority: P0
+  needs_confirm: false
+- id: DATA-002
+  area: sql-editor
+  title: 'Add Data Source'
+  refs: ''
+  api: ''
+  test: 'data-sources-dialog.spec覆盖**'
+  priority: P1
+  needs_confirm: false
+- id: DATA-003
+  area: sql-editor
+  title: 'Refresh schema · refetch+toast'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-004
+  area: sql-editor
+  title: '左栏搜索'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-005
+  area: sql-editor
+  title: 'Data/Pinned/Recent/Saved页签'
+  refs: ''
+  api: 'GET saved-queries'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-006
+  area: sql-editor
+  title: '连接分组折叠/StatusDot(ok/idle/error) · API: GET explorer/databases扇出'
+  refs: ''
+  api: 'GET explorer/databases扇出'
+  test: 'screenshots mock**'
+  priority: P0
+  needs_confirm: false
+- id: DATA-007/008
+  area: sql-editor
+  title: '库/schema树懒加载'
+  refs: ''
+  api: 'GET explorer/databases/:db/schemas 与 tables'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-009
+  area: sql-editor
+  title: '表行单击'
+  refs: ''
+  api: 'GET explorer/table/:db/:table+sample'
+  test: '部分（verify-review-fixes ?tab=table-info）**'
+  priority: P0
+  needs_confirm: false
+- id: DATA-010
+  area: sql-editor
+  title: '表行菜单/拖拽/hover插入表名'
+  refs: ''
+  api: '方言quote.ts+自定义事件'
+  test: 'quote/query-tab单测有**'
+  priority: P1
+  needs_confirm: false
+- id: DATA-011
+  area: sql-editor
+  title: 'Files/Workbook组'
+  refs: ''
+  api: 'knowledge list kind=table'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-012
+  area: sql-editor
+  title: 'Pin/Unpin/Recent'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: true
+- id: DATA-013
+  area: sql-editor
+  title: 'Saved打开/删除/搜索'
+  refs: ''
+  api: 'GET/DELETE saved-queries'
+  test: 'screenshots mock**'
+  priority: P1
+  needs_confirm: false
+- id: DATA-014
+  area: sql-editor
+  title: 'Home tab'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-015
+  area: sql-editor
+  title: '页签管理'
+  refs: ''
+  api: 'GET saved-queries/:id（?saved=重开）'
+  test: 'query-tab复用逻辑单测**'
+  priority: P1
+  needs_confirm: false
+- id: DATA-016
+  area: sql-editor
+  title: 'SQL textarea编辑'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-017
+  area: sql-editor
+  title: 'Run/Stop'
+  refs: ''
+  api: 'POST /api/query/execute-stream（fallback /api/data-explorer/query）流式'
+  test: 'screenshots mock query**'
+  priority: P0
+  needs_confirm: false
+- id: DATA-018
+  area: sql-editor
+  title: '框选Run Selected'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-019
+  area: sql-editor
+  title: 'Limit菜单'
+  refs: ''
+  api: '随execute maxResultRows'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-020
+  area: sql-editor
+  title: 'Format'
+  refs: ''
+  api: 'POST /api/query/format'
+  test: 'screenshots mock**'
+  priority: P2
+  needs_confirm: false
+- id: DATA-021
+  area: sql-editor
+  title: '保存查询对话框'
+  refs: ''
+  api: 'POST/PATCH saved-queries+shared-with+promotion'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: DATA-022
+  area: sql-editor
+  title: '结果分页/统计'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-023
+  area: sql-editor
+  title: '结果empty/loading/receivingRows'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: true
+- id: DATA-024
+  area: sql-editor
+  title: '错误横幅'
+  refs: ''
+  api: ''
+  test: 'focus-error/focus-smoke覆盖**'
+  priority: P0
+  needs_confirm: false
+- id: DATA-025/026
+  area: sql-editor
+  title: 'Results/History页签+History页'
+  refs: ''
+  api: 'GET /api/queries?projectId&limit=200'
+  test: '未覆盖'
+  priority: P1
+  needs_confirm: false
+- id: DATA-027
+  area: sql-editor
+  title: '表详情Overview/Schema/Sample/Lineage'
+  refs: ''
+  api: 'table/sample/lineage'
+  test: 'verify-review-fixes lineage**'
+  priority: P1
+  needs_confirm: false
+- id: DATA-028
+  area: sql-editor
+  title: 'DDL折叠/Copy'
+  refs: ''
+  api: 'POST format+tableDetails'
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-029
+  area: sql-editor
+  title: '库详情'
+  refs: ''
+  api: 'GET explorer/database/:db'
+  test: 'screenshots mock**'
+  priority: P2
+  needs_confirm: false
+- id: DATA-030/031
+  area: sql-editor
+  title: '自动补全'
+  refs: ''
+  api: 'tables/列/intellisense'
+  test: '未覆盖'
+  priority: P0
+  needs_confirm: false
+- id: DATA-032
+  area: sql-editor
+  title: '方言驱动'
+  refs: ''
+  api: ''
+  test: 'dialects/quote单测**'
+  priority: P2
+  needs_confirm: true
+- id: DATA-033
+  area: sql-editor
+  title: '拖拽表名到编辑器'
+  refs: ''
+  api: ''
+  test: '未覆盖'
+  priority: P2
+  needs_confirm: false
+- id: DATA-034
+  area: sql-editor
+  title: '选中浮条Ask/Explain/Optimize/Fix error'
+  refs: ''
+  api: ''
+  test: 'header-supa截图**'
+  priority: P2
+  needs_confirm: false
+- id: DASH-001
+  area: dashboards
+  title: '卡片点击进详情'
+  refs: ''
+  api: 'GET dashboards(+filters)'
+  test: 'e2e无'
+  priority: P1
+  needs_confirm: true
+- id: DASH-002
+  area: dashboards
+  title: '卡片…菜单'
+  refs: ''
+  api: 'PATCH dashboards/:id(+/move)+DELETE+folders'
+  test: 'e2e无'
+  priority: P1
+  needs_confirm: true
+- id: DASH-003
+  area: dashboards
+  title: '卡片内联重命名'
+  refs: ''
+  api: 'PATCH title'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-004
+  area: dashboards
+  title: '删除确认'
+  refs: ''
+  api: 'DELETE'
+  test: 'e2e无'
+  priority: P1
+  needs_confirm: false
+- id: DASH-005/006
+  area: dashboards
+  title: '新建文件夹+Folder卡片/breadcrumb'
+  refs: ''
+  api: 'folders CRUD'
+  test: '仅folder-depth单测'
+  priority: P2
+  needs_confirm: false
+- id: DASH-007
+  area: dashboards
+  title: '侧栏树'
+  refs: ''
+  api: 'folders/dashboard move'
+  test: 'folder-depth单测'
+  priority: P2
+  needs_confirm: false
+- id: DASH-008
+  area: dashboards
+  title: '侧栏New Dashboard'
+  refs: ''
+  api: 'POST dashboards'
+  test: 'e2e无'
+  priority: P1
+  needs_confirm: true
+- id: DASH-009
+  area: dashboards
+  title: '跨sidebar↔listing拖拽'
+  refs: ''
+  api: 'PATCH move'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-010
+  area: dashboards
+  title: '详情Refresh All+Edit Layout/Done+Back'
+  refs: ''
+  api: 'POST refresh+PATCH layout'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: false
+- id: DASH-011
+  area: dashboards
+  title: 'GridLayout拖拽/resize'
+  refs: ''
+  api: 'PATCH layout'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: false
+- id: DASH-012
+  area: dashboards
+  title: '单卡Refresh'
+  refs: ''
+  api: 'POST charts/:chartId/refresh'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: false
+- id: DASH-013
+  area: dashboards
+  title: 'Rebuild from metric'
+  refs: ''
+  api: 'POST charts/:id/refresh'
+  test: '仅chart-spec-upgrade单测'
+  priority: P1
+  needs_confirm: false
+- id: DASH-014
+  area: dashboards
+  title: '卡片Ask AI'
+  refs: ''
+  api: ''
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-015
+  area: dashboards
+  title: '图表点击crossfilter'
+  refs: ''
+  api: 'POST variables/:name/apply'
+  test: 'crossfilter单测**'
+  priority: P1
+  needs_confirm: false
+- id: DASH-016
+  area: dashboards
+  title: '变量控件'
+  refs: ''
+  api: '同上'
+  test: 'filter-presets单测**'
+  priority: P1
+  needs_confirm: true
+- id: DASH-017/018
+  area: dashboards
+  title: '变量增改'
+  refs: ''
+  api: 'variables POST/PATCH+GET charts/metrics/models'
+  test: 'e2e无'
+  priority: P1
+  needs_confirm: false
+- id: DASH-019
+  area: dashboards
+  title: '变量删除确认'
+  refs: ''
+  api: 'DELETE variables/:name'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-020
+  area: dashboards
+  title: 'Save to dashboard对话框'
+  refs: ''
+  api: 'GET dashboards/folders+POST dashboards+POST charts'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: false
+- id: DASH-021
+  area: dashboards
+  title: 'Org-wide开关'
+  refs: ''
+  api: 'POST dashboards{scope}+promotionRequest'
+  test: 'dashboard-scope单测（仅normalize）**'
+  priority: P1
+  needs_confirm: false
+- id: DASH-022
+  area: dashboards
+  title: '独立图表页'
+  refs: ''
+  api: 'GET/POST charts/:id(+/refresh)'
+  test: 'chart-spec-upgrade单测'
+  priority: P1
+  needs_confirm: false
+- id: DASH-023
+  area: dashboards
+  title: 'Build chart向导'
+  refs: ''
+  api: 'POST metric-queries/run+POST charts'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: true
+- id: DASH-024
+  area: dashboards
+  title: 'ECharts渲染'
+  refs: ''
+  api: ''
+  test: 'e2e无（screenshots仅截壳）'
+  priority: P1
+  needs_confirm: false
+- id: DASH-025
+  area: dashboards
+  title: '图表类型切换+字段映射'
+  refs: ''
+  api: ''
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-026
+  area: dashboards
+  title: 'v2 Editor保存'
+  refs: ''
+  api: 'PATCH dsl'
+  test: 'e2e无'
+  priority: P0
+  needs_confirm: true
+- id: DASH-027
+  area: dashboards
+  title: 'AI补丁Apply'
+  refs: ''
+  api: 'GET+PATCH dsl'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-028/029
+  area: dashboards
+  title: 'Publish'
+  refs: ''
+  api: 'publish/versions/rollback'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-030
+  area: dashboards
+  title: 'v2筛选服务端应用'
+  refs: ''
+  api: 'POST dsl+v2/filter'
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: true
+- id: DASH-031
+  area: dashboards
+  title: '权限共享API'
+  refs: ''
+  api: 'PATCH shared-with+scope'
+  test: 'dashboard-scope单测**'
+  priority: P1
+  needs_confirm: true
+- id: DASH-032
+  area: dashboards
+  title: 'shared_with_me/my_drafts虚拟视图'
+  refs: ''
+  api: 'GET dashboards?view='
+  test: 'e2e无'
+  priority: P2
+  needs_confirm: false
+- id: SET-001
+  area: settings
+  title: '组织列表'
+  refs: ''
+  api: 'GET /api/orgs/mine'
+  test: 'e2e/test无'
+  priority: P2
+  needs_confirm: true
+- id: SET-002
+  area: settings
+  title: '组织卡片Open'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-003
+  area: settings
+  title: '新建组织'
+  refs: ''
+  api: 'POST /api/orgs'
+  test: '无'
+  priority: P1
+  needs_confirm: true
+- id: SET-004
+  area: settings
+  title: '组织改名+OrgID复制'
+  refs: ''
+  api: 'PATCH orgs/:id'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-005
+  area: settings
+  title: '删除组织'
+  refs: ''
+  api: 'DELETE orgs/:id'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-006/007/008/009
+  area: settings
+  title: 'Team'
+  refs: ''
+  api: 'GET/POST/PATCH/DELETE members'
+  test: '无'
+  priority: P1
+  needs_confirm: true
+- id: SET-010
+  area: settings
+  title: '组织MFA开关'
+  refs: ''
+  api: 'GET/PATCH security+plan'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-011
+  area: settings
+  title: 'MFA墙'
+  refs: ''
+  api: 'mfa-enforcement-status'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-012
+  area: settings
+  title: '组织审计日志'
+  refs: ''
+  api: 'GET audit-log'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-013/014/015
+  area: settings
+  title: 'SSO/审计drain/documents三占位'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-016
+  area: settings
+  title: '计费/Plan'
+  refs: ''
+  api: 'GET plan'
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-017
+  area: settings
+  title: 'Usage统计卡'
+  refs: ''
+  api: 'GET /api/org/usage'
+  test: '仅mock字串'
+  priority: P2
+  needs_confirm: true
+- id: SET-018/019/020
+  area: settings
+  title: 'Logs'
+  refs: ''
+  api: 'GET invocations+cursor'
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-021/022/023
+  area: settings
+  title: '通知'
+  refs: ''
+  api: 'notifications+unread-count+SSE'
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-024
+  area: settings
+  title: '个人资料'
+  refs: ''
+  api: 'GET/PUT profile'
+  test: '旧版spec覆盖字样（重构后**待确认**）'
+  priority: P2
+  needs_confirm: true
+- id: SET-025
+  area: settings
+  title: '邮箱换绑'
+  refs: ''
+  api: 'PUT email+POST verify'
+  test: '无'
+  priority: P2
+  needs_confirm: false
+- id: SET-026
+  area: settings
+  title: 'Google绑定'
+  refs: ''
+  api: 'connected-accounts start/complete/DELETE'
+  test: '旧版spec覆盖旧路径'
+  priority: P1
+  needs_confirm: false
+- id: SET-027
+  area: settings
+  title: 'Tokens占位'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-028
+  area: settings
+  title: '改密'
+  refs: ''
+  api: 'PUT password'
+  test: '旧版spec覆盖旧label'
+  priority: P2
+  needs_confirm: false
+- id: SET-029/030
+  area: settings
+  title: 'TOTP'
+  refs: ''
+  api: 'mfa factors/totp/passkey+sessions'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-031
+  area: settings
+  title: '会话'
+  refs: ''
+  api: 'sessions+revoke-all'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-032
+  area: settings
+  title: '个人审计'
+  refs: ''
+  api: 'GET profile/activity'
+  test: '无'
+  priority: P2
+  needs_confirm: false
+- id: SET-033
+  area: settings
+  title: '注销账号'
+  refs: ''
+  api: 'GET/POST/DELETE profile/delete'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-034
+  area: settings
+  title: 'OAuth回调页'
+  refs: ''
+  api: 'POST complete'
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: SET-035
+  area: settings
+  title: '项目列表'
+  refs: ''
+  api: 'GET projects'
+  test: 'smoke覆盖列表渲染+switcher'
+  priority: P1
+  needs_confirm: false
+- id: SET-036
+  area: settings
+  title: '新建项目'
+  refs: ''
+  api: 'POST projects'
+  test: '无'
+  priority: P1
+  needs_confirm: false
+- id: SET-037
+  area: settings
+  title: '项目设置'
+  refs: ''
+  api: 'GET/PATCH projects/:id'
+  test: '旧spec覆盖旧SettingsDialog版（现独立页**待确认**）'
+  priority: P1
+  needs_confirm: true
+- id: SET-038
+  area: settings
+  title: '删除项目'
+  refs: ''
+  api: 'DELETE projects/:id'
+  test: '未覆盖删除执行'
+  priority: P1
+  needs_confirm: false
+- id: SET-039
+  area: settings
+  title: '旧ProjectsSettingsCard'
+  refs: ''
+  api: '同上'
+  test: 'settings-list-rows覆盖行菜单'
+  priority: P1
+  needs_confirm: true
+- id: SET-040
+  area: settings
+  title: 'AI Connections'
+  refs: ''
+  api: 'ai-settings/orgs'
+  test: '仅mock为空'
+  priority: P1
+  needs_confirm: true
+- id: NAV-001
+  area: navigation
+  title: 'Rail折叠/展开'
+  refs: ''
+  api: ''
+  test: 'smoke间接'
+  priority: P0
+  needs_confirm: false
+- id: NAV-002
+  area: navigation
+  title: '项目Rail 7项'
+  refs: ''
+  api: ''
+  test: '仅截图'
+  priority: P0
+  needs_confirm: false
+- id: NAV-003
+  area: navigation
+  title: 'Org Home Rail 6项'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P0
+  needs_confirm: false
+- id: NAV-004
+  area: navigation
+  title: 'Brand logo'
+  refs: ''
+  api: ''
+  test: 'smoke覆盖'
+  priority: P0
+  needs_confirm: true
+- id: NAV-005
+  area: navigation
+  title: '组织切换器'
+  refs: ''
+  api: 'GET orgs/mine'
+  test: '无'
+  priority: P0
+  needs_confirm: false
+- id: NAV-006
+  area: navigation
+  title: '项目切换器'
+  refs: ''
+  api: 'projects'
+  test: '无'
+  priority: P0
+  needs_confirm: false
+- id: NAV-007
+  area: navigation
+  title: '面包屑资产切换器'
+  refs: ''
+  api: ''
+  test: 'smoke部分'
+  priority: P1
+  needs_confirm: true
+- id: NAV-008/009/010
+  area: navigation
+  title: '搜索按钮+Ctrl+K kbar'
+  refs: ''
+  api: ''
+  test: 'search-toggle覆盖触发**'
+  priority: P0
+  needs_confirm: true
+- id: NAV-011/012/013
+  area: navigation
+  title: '账户菜单'
+  refs: ''
+  api: 'GET profile'
+  test: 'settings-list-rows/diag部分'
+  priority: P1
+  needs_confirm: true
+- id: NAV-014
+  area: navigation
+  title: '通知铃铛'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P2
+  needs_confirm: true
+- id: NAV-015
+  area: navigation
+  title: 'Ask AI抽屉开关'
+  refs: ''
+  api: ''
+  test: 'smoke截图开合'
+  priority: P1
+  needs_confirm: false
+- id: NAV-016/017/018/019
+  area: navigation
+  title: 'Overview'
+  refs: ''
+  api: 'home/jump-back-in+activity+overview+dashboards'
+  test: '无'
+  priority: P0
+  needs_confirm: false
+- id: NAV-020/021/022/023
+  area: navigation
+  title: '血缘图'
+  refs: ''
+  api: 'GET /api/lineage'
+  test: 'lineage两smoke覆盖**'
+  priority: P1
+  needs_confirm: true
+- id: NAV-024
+  area: navigation
+  title: '手机底部导航'
+  refs: ''
+  api: ''
+  test: '无'
+  priority: P0
+  needs_confirm: false
+- id: NAV-025
+  area: navigation
+  title: 'Tier2树边栏'
+  refs: ''
+  api: ''
+  test: 'collapsible/resize-hotzone部分'
+  priority: P1
+  needs_confirm: false
