@@ -6,3 +6,7 @@ test-results
 playwright-report
 *.log
 .DS_Store
+# Monorepo siblings have their own build contexts (compose.yaml);
+# keep the console image build fast and hermetic.
+gateway
+connector

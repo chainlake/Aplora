@@ -1,0 +1,186 @@
+# Chainlake full-stack compose (monorepo).
+#
+#   cp .env.example .env   # fill in secrets + your OIDC/LiteLLM endpoints
+#   docker compose up --build
+#
+# Then open http://localhost:8080. The console (nginx) serves the SPA and
+# reverse-proxies /api/ to the gateway service, so browser + API stay
+# same-origin with zero CORS configuration.
+#
+# What you get:
+#   console    static SPA (this repo root Dockerfile), GATEWAY_UPSTREAM=gateway:8080
+#   gateway    Bun API (./gateway), Postgres-backed, needs an OIDC issuer for login
+#   connector  Python DB bridge (./connector, slim EXTRAS), called only by gateway
+#   postgres   pgvector/pgvector:pg16 (pgvector extension required by migrations)
+#   s3         S3-compatible object store for uploads/agent files (bucket auto-created)
+#
+# What you must still bring (external, documented in .env.example):
+#   - OIDC identity provider (Logto or Zitadel): gateway AUTH_PROVIDER + issuer,
+#     console resolves provider config from /api/public/auth-config at runtime
+#   - LLM inference for the AI agent: LiteLLM proxy URL + key (or provider keys)
+# Optional / degraded gracefully when unset: Cloudflare Workers AI (whisper/
+# embeddings), Brevo email, SLayer sidecar, Google IdP.
+
+name: chainlake
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chainlake}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-chainlake}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-chainlake}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3:
+    # S3-compatible object store for dev (moto: minio/minio has no `latest`
+    # tag and is absent from common registry mirrors; LocalStack latest
+    # requires an auth token). Ephemeral: data lives in the container;
+    # use managed S3/MinIO in prod. Bucket auto-created by s3-init.
+    image: motoserver/moto:latest
+    restart: unless-stopped
+    # Image entrypoint is already moto_server (serves all backends).
+    command: ["-p", "4566", "-H", "0.0.0.0"]
+    volumes:
+      - s3data:/tmp/moto
+    healthcheck:
+      # Any HTTP response (even 4xx) proves the server is up.
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys\ndef ok():\n try:\n  urllib.request.urlopen('http://localhost:4566/',timeout=5)\n  return 0\n except Exception as e:\n  return 0 if getattr(e,'code',None) else 1\nsys.exit(ok())\""]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 20s
+
+  s3-init:
+    # One-shot bucket creation (idempotent) using the gateway image's own
+    # AWS SDK — no extra tooling image needed.
+    build:
+      context: ./gateway
+    depends_on:
+      s3:
+        condition: service_healthy
+    entrypoint: >
+      bun -e "
+      import { S3Client, CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
+      const s3 = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId: process.env.S3_KEY ?? '', secretAccessKey: process.env.S3_SECRET ?? '' } });
+      const Bucket = process.env.S3_BUCKET ?? 'chainlake-agent-files';
+      for (let i = 0; i < 30; i++) {
+        try { await s3.send(new HeadBucketCommand({ Bucket })); console.log('bucket exists:', Bucket); process.exit(0); }
+        catch { try { await s3.send(new CreateBucketCommand({ Bucket })); console.log('bucket created:', Bucket); process.exit(0); } catch (e) { await new Promise(r => setTimeout(r, 2000)); } }
+      }
+      console.error('s3 not reachable'); process.exit(1);
+      "
+    environment:
+      S3_ENDPOINT: http://s3:4566
+      S3_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      S3_SECRET: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      S3_BUCKET: ${MINIO_BUCKET:-chainlake-agent-files}
+
+  connector:
+    build:
+      context: ./connector
+      args:
+        # Slim default: relational drivers only. Add extras (e.g.
+        # "postgres,mysql,clickhouse,files,web") and INSTALL_OFFICE=1 for
+        # document parsing / browser rendering (much larger image).
+        EXTRAS: "postgres,mysql"
+        INSTALL_OFFICE: "0"
+    restart: unless-stopped
+    environment:
+      CONNECTOR_INTERNAL_TOKEN: ${CONNECTOR_INTERNAL_TOKEN:?Set CONNECTOR_INTERNAL_TOKEN in .env}
+      MINIO_ENDPOINT: http://s3:4566
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      S3_REGION: us-east-1
+      DOCLING_ENABLED: "0"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=5).status==200 else 1)\""]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+
+  migrate:
+    build:
+      context: ./gateway
+    # One-shot schema migration; exits 0 when the schema is current
+    # (apply-pg-schema.ts is idempotent).
+    command: ["bun", "run", "scripts/apply-pg-schema.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: ${POSTGRES_DB:-chainlake}
+      DATABASE_USER: ${POSTGRES_USER:-chainlake}
+      CHAINLAKE_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+  gateway:
+    build:
+      context: ./gateway
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      connector:
+        condition: service_started
+      s3:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: ${POSTGRES_DB:-chainlake}
+      DATABASE_USER: ${POSTGRES_USER:-chainlake}
+      CHAINLAKE_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      CONNECTOR_ORIGIN: http://connector:8000
+      CONNECTOR_INTERNAL_TOKEN: ${CONNECTOR_INTERNAL_TOKEN:?Set CONNECTOR_INTERNAL_TOKEN in .env}
+      CONSOLE_IDENTITY_SECRET: ${CONSOLE_IDENTITY_SECRET:?Set CONSOLE_IDENTITY_SECRET in .env}
+      INTERNAL_PURGE_TOKEN: ${INTERNAL_PURGE_TOKEN:-dev-only-purge-token-change-me}
+      TENANT_CREDENTIAL_ENCRYPTION_KEY: ${TENANT_CREDENTIAL_ENCRYPTION_KEY:-dev-only-32-char-encryption-key-00}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-logto}
+      # External OIDC issuer (bring your own Logto/Zitadel). See .env.example.
+      LOGTO_ENDPOINT: ${LOGTO_ENDPOINT:-}
+      LOGTO_ISSUER: ${LOGTO_ISSUER:-}
+      ZITADEL_AUTHORITY: ${ZITADEL_AUTHORITY:-}
+      # External LLM transport for the AI agent (LiteLLM proxy recommended).
+      LITELLM_PROXY_URL: ${LITELLM_PROXY_URL:-}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      MINIO_ENDPOINT: http://s3:4566
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      MINIO_BUCKET: ${MINIO_BUCKET:-chainlake-agent-files}
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://localhost:8080/api/health'); if (!r.ok) process.exit(1)"]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 30s
+
+  console:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      GATEWAY_UPSTREAM: gateway:8080
+    ports:
+      - "${CONSOLE_PORT:-8080}:8080"
+
+volumes:
+  pgdata:
+  s3data:

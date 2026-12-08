@@ -1,21 +1,20 @@
 #!/usr/bin/env node
 // Re-sync the console Spec v2 mirror files from the gateway canonical source.
 // Usage: npm run sync:dashboard-spec
-// The gateway repo must be checked out as a sibling of this repo:
-//   <root>/chainlake-console  +  <root>/chainlake-gateway
+// Monorepo: the gateway lives at <root>/gateway.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
-const gatewayAgents = resolve(root, '..', 'chainlake-gateway', 'src', 'agents');
+const gatewayAgents = resolve(root, 'gateway', 'src', 'agents');
 const destDir = join(root, 'src', 'features', 'ai-agent', 'dashboard');
 
 const HEADER = (name, canonical) => `/**
  * Unified Chart/Dashboard Spec v2 — CONSOLE MIRROR.
  *
- * Canonical source: chainlake-gateway \`src/agents/${canonical}\`.
+ * Canonical source: gateway/ \`src/agents/${canonical}\`.
  * This file MUST stay semantically identical to the canonical file (only this
  * header and import paths/extensions differ); the consistency test
  * (\`spec-v2.consistency.test.ts\`) compares both schemas structurally and

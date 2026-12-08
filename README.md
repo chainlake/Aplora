@@ -10,7 +10,11 @@
 [![Node 24](https://img.shields.io/badge/Node-24.18.0-339933?logo=node.js&logoColor=white)](./.nvmrc)
 <a href='https://github.com/chainlake/chainlake-console'><img src='https://img.shields.io/github/stars/chainlake/chainlake-console?style=social' alt='GitHub stars' /></a>
 
-Chainlake Console is a **static React single-page application**. It ships as static files with no backend code and no baked-in secrets: authentication, data access, AI streaming, and every privileged operation are served by the **Chainlake Gateway** (a separate backend service) behind the same-origin `/api` path.
+Chainlake Console is the web frontend for the Chainlake AI-native data platform — now shipped as a **monorepo** with its backend services:
+
+- **Console** (repo root) — static React SPA. Ships as static files with no backend code and no baked-in secrets.
+- **[`gateway/`](./gateway/)** — Bun backend-for-frontend API: OIDC session validation, governed data access, AI streaming, notifications, platform configuration.
+- **[`connector/`](./connector/)** — Python database bridge, called only by the gateway. Never exposed to browsers.
 
 > Placeholder domains such as `https://app.example.com` (this app) and `https://gateway.example.com` (the Gateway API) are used below as illustrations. Real deployment URLs are injected at deploy time and are never baked into the bundle.
 
@@ -18,7 +22,8 @@ Chainlake Console is a **static React single-page application**. It ships as sta
 
 - [Features](#features)
 - [Architecture](#architecture)
-- [Quick start](#quick-start)
+- [Quick start (full stack)](#quick-start-full-stack)
+- [Quick start (console only)](#quick-start-console-only)
 - [Configuration](#configuration)
 - [Development](#development)
 - [Testing](#testing)
@@ -44,17 +49,37 @@ Chainlake Console is a **static React single-page application**. It ships as sta
 
 ```text
 Browser
-  └─ Chainlake Console SPA (React + Vite static files, served by nginx)
+  └─ Console SPA (React + Vite static files, served by nginx)
        ├─ OIDC sign-in (oidc-client-ts; provider resolved at runtime,
        │   Logto current, Zitadel legacy fallback): user profile, organizations
-       └─ Chainlake Gateway (same-origin /api reverse proxy, no CORS):
+       └─ Gateway (same-origin /api reverse proxy, no CORS):
           authenticated APIs, AI streaming, metadata, query execution,
           dashboards, and platform configuration
+            ├─ Connector (internal): MySQL/PostgreSQL/ClickHouse/… bridges
+            ├─ Postgres (+ pgvector): platform state, agent threads, audit
+            └─ MinIO (S3-compatible): uploads, agent files
 ```
 
 Key principle: the browser only ever talks to the **same origin**. The Gateway base path and the OIDC provider configuration are resolved **at runtime** (`/api/public/auth-config`), so production builds bake in no per-environment values. Server credentials, provider keys, database credentials, and management tokens live in the Gateway / cluster secrets — never in this repository.
 
-## Quick start
+## Quick start (full stack)
+
+One command boots console + gateway + connector + Postgres + MinIO:
+
+```bash
+cp .env.example .env   # fill in REQUIRED secrets (see comments for externals)
+docker compose up --build
+# open http://localhost:8080
+```
+
+The compose stack applies gateway migrations automatically (`migrate` service) and creates the object-storage bucket (`mc-init`). What you must still **bring yourself** (external services, documented in [`.env.example`](./.env.example)):
+
+- **OIDC identity provider** (Logto or Zitadel) — required for login. Without it the app boots but sign-in cannot complete.
+- **LLM inference** (LiteLLM proxy recommended) — required for the AI agent. Without it the app boots, but AI chat returns errors.
+
+Without externals you still get: static console, gateway health/API, connector health, login-gated pages show auth errors (not crashes).
+
+## Quick start (console only)
 
 **Prerequisites:** Node.js 24.18.0 (see [`.nvmrc`](./.nvmrc)) and npm 11+. For real data you also need a running Chainlake Gateway (or compatible backend) — without one, only mocked/E2E flows work.
 
@@ -132,17 +157,13 @@ The default is a placeholder and serves no real traffic until you override it. T
 ## Project structure
 
 ```text
-src/
-├── spa/             # Vite entrypoint, SPA router adapters, auth/Gateway bridge
-├── features/        # AI agent, catalog, notebooks, dashboards, settings, …
-├── components/      # Shared UI, layout, theme, and form components
-├── config/          # Navigation and infobar configuration
-├── lib/             # Browser-safe Gateway client, query client, utilities
-├── locales/         # i18n strings (en + zh)
-└── styles/          # Theme tokens and global styles
-
+src/                 # Console SPA (features, components, lib, locales, styles)
+gateway/             # Bun backend-for-frontend API (server.ts :8080, /api/health)
+connector/           # Python DB bridge (uvicorn :8000, /health)
 vite.config.mts      # SPA build configuration (only `@` alias; no server code)
-Dockerfile           # Multi-stage static build + nginx image
+Dockerfile           # Console multi-stage static build + nginx image
+compose.yaml         # Full-stack orchestration (console/gateway/connector/postgres/minio)
+.env.example         # Compose configuration template (copy to .env)
 cloudflare-worker/   # Optional edge warmup worker (pre-warms Vite chunks)
 e2e/                 # Playwright specs (mocked backend) + fixtures
 docs/                # Design system, quality gates, and operations guides

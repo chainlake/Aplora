@@ -32,8 +32,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "node --experimental-strip-types --test src/features/dashboards/utils/*.test.ts src/features/dashboards/api/*.test.ts src/features/sql-editor/dialects/*.test.ts src/features/sql-editor/utils/*.test.ts \"src/features/models/**/*.test.ts\" \"src/features/ai-agent/**/*.test.ts\" \"src/features/organizations/**/*.test.ts\" \"src/features/notebooks/**/*.test.ts\" \"src/features/data-sources/**/*.test.ts\" \"src/features/catalog/**/*.test.ts\" \"src/components/*.test.ts\" \"src/components/data-sources/*.test.ts\" \"src/components/layout/*.test.ts\" \"src/components/ui/*.test.ts\" \"src/components/assistant-ui/**/*.test.ts\"",
     "sync:dashboard-spec": "node scripts/sync-dashboard-spec.mjs",
-    "format": "oxfmt --write . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml'",
-    "format:check": "oxfmt --check . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml'",
+    "format": "oxfmt --write . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml' '!gateway/**'",
+    "format:check": "oxfmt --check . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml' '!gateway/**'",
     "gen:i18n-keys": "node scripts/gen-i18n-keys.mjs",
     "prepare": "node scripts/prepare-husky.mjs"
   },

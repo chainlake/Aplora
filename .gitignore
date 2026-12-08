@@ -6,6 +6,13 @@
 .pnp.js
 pnpm-lock.yaml
 
+# build outputs / caches
+/dist/
+/.pgdata/
+__pycache__/
+.pytest_cache/
+.uv-cache/
+
 # testing
 /coverage
 

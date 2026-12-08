@@ -1,0 +1,97 @@
+[project]
+name = "chainlake-connector"
+version = "0.1.0"
+description = "Lightweight DB connector bridge for chainlake-console/gateway"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy>=2.0.0",
+    "sqlparse>=0.5.0",
+    "sqlglot==26.33.0",
+    "clickhouse-connect>=0.8.0",
+    "minio==7.2.20",
+]
+
+[project.optional-dependencies]
+clickhouse = ["clickhouse-connect>=0.8.0"]
+mysql = ["pymysql>=1.1.0"]
+postgres = ["psycopg2-binary>=2.9.0"]
+sqlite = []
+# Pinned (not ranged): the cluster runs on pre-AVX2 Xeons (E5-2680 v2) and
+# duckdb>=1.0 wheels SIGILL at import there (verified: 1.5.5 dies, 0.10.3
+# runs). The Dockerfile bakes the matching httpfs extension at build time,
+# so keep this pin until the nodes gain AVX2.
+duckdb = ["duckdb==0.10.3", "duckdb-engine>=0.13"]
+mssql = ["pymssql>=2.3.0"]
+oracle = ["oracledb>=2.5.0"]
+snowflake = ["snowflake-sqlalchemy>=1.7"]
+bigquery = ["sqlalchemy-bigquery>=1.11"]
+redshift = ["sqlalchemy-redshift>=0.8", "psycopg2-binary>=2.9.0"]
+databricks = ["databricks-sql-connector>=3.6"]
+presto = ["pyhive[presto]>=0.7"]
+trino = ["trino[sqlalchemy]>=0.329"]
+hive = ["pyhive[hive]>=0.7"]
+spark = ["databricks-sql-connector>=3.6"]
+starrocks = ["pymysql>=1.1.0"]
+doris = ["pymysql>=1.1.0"]
+druid = ["pydruid>=0.6"]
+cockroachdb = ["psycopg2-binary>=2.9.0"]
+timescaledb = ["psycopg2-binary>=2.9.0"]
+greenplum = ["psycopg2-binary>=2.9.0"]
+yugabytedb = ["psycopg2-binary>=2.9.0"]
+risingwave = ["psycopg2-binary>=2.9.0"]
+tidb = ["pymysql>=1.1.0"]
+oceanbase = ["pymysql>=1.1.0"]
+singlestore = ["pymysql>=1.1.0"]
+db2 = ["ibm-db-sa>=0.4"]
+vertica = ["vertica-sqlalchemy>=0.1"]
+teradata = ["teradatasqlalchemy>=17.0"]
+exasol = ["pyexasol>=0.25"]
+sap_hana = ["sqlalchemy-hana>=0.5"]
+firebird = ["firebird-driver>=1.10"]
+cratedb = ["crate[sqlalchemy]>=0.35"]
+pinot = ["pinotdb>=0.5"]
+# Plan 006 (composer file parsing): table/document parsing for agent uploads.
+# pandas is capped below 3: duckdb is pinned to 0.10.3 for pre-AVX2 nodes
+# (see the duckdb extra above) and 0.10.3 cannot register pandas-3 frames
+# (`conn.register` rejects the new default `str` dtype). Lift the cap only
+# together with the duckdb pin.
+files = ["pandas>=2,<3", "openpyxl>=3.1", "xlrd>=2.0", "pypdf>=4", "python-docx>=1.1", "python-pptx>=0.6.21", "pytz>=2024.1"]
+# Plan 008 (static web fetch): Scrapling's static extraction engine only.
+# The base install (lxml/cssselect/orjson/tld/w3lib) is enough because the
+# transport is httpx (streaming, manual redirects) and extraction uses
+# scrapling's Selector tree directly. Deliberately NOT scrapling[fetchers]:
+# that extra hard-requires curl_cffi AND patchright (import-time) and pulls
+# the playwright/patchright browser stack, which is out of scope (Level 1
+# is static-only, no browser engine). httpx lives in main dependencies.
+web = ["scrapling==0.5.1"]
+# Plan 012 (dynamic fetch): official playwright + headless Chromium driving
+# the seed-page render; the rendered HTML is parsed back through Scrapling's
+# Selector tree (already in the `web` extra). Pinned exact: the
+# launch/render/route API shapes used by files/browser.py were verified
+# against 1.64.1 (see its module docstring). Browsers download at image
+# build (Dockerfile `playwright install`), never at test time.
+browser = ["playwright==1.64.1"]
+# Document understanding via docling (layout/table-aware PDF/Word/PowerPoint/
+# HTML extraction). Opt-in: heavy model stack (~100MB+ weights on first use),
+# enabled at runtime with DOCLING_ENABLED=1. The bundled legacy extractors
+# cover the same formats without it.
+docling = ["docling>=2.0"]
+
+all = [
+    "chainlake-connector[clickhouse,mysql,postgres,sqlite,duckdb,mssql,oracle]",
+    "chainlake-connector[snowflake,bigquery,redshift,databricks]",
+    "chainlake-connector[presto,trino,hive,spark]",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.25.0",
+]

@@ -80,6 +80,17 @@ src/styles/     Theme tokens and global styles
 - Register icons through `src/components/icons.tsx`; do not import an icon
   package directly in feature components.
 - Keep Gateway calls in the existing browser-safe service/client layer.
+- Monorepo services (`gateway/`, `connector/`) are separate deployables with
+  their own Dockerfiles; orchestrate them with root `compose.yaml` + `.env`
+  (see `.env.example`). Console talks to the gateway only via same-origin `/api`.
+- Console gates (`lint`/`typecheck`/`test:unit`/`format`) intentionally exclude
+  `gateway/` and `connector/` (see `tsconfig.json`, `.oxlintrc.json`, and the
+  `format` script): each service keeps its own toolchain (Bun / uv).
+  Cross-service contract changes go through the committed mirror files
+  (`src/features/ai-agent/dashboard/spec-v2*.ts`, synced via
+  `npm run sync:dashboard-spec`).
+- Never commit `.env`, real credentials, or IdP/LLM keys. Externals (OIDC
+  issuer, LiteLLM) are documented in `.env.example`, never baked in.
 - Preserve the feature-based structure and run `npm run build && npm run lint`
   after functional changes.
 - Branch before any repo change: create a feature branch (or worktree) first;

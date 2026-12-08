@@ -18,7 +18,9 @@
     ".claude/**",
     ".agents/**",
     ".codex/**",
-    ".codebuddy/**"
+    ".codebuddy/**",
+    "gateway/**",
+    "connector/**"
   ],
   "settings": {
     "jsx-a11y": {
