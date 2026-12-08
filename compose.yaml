@@ -51,10 +51,16 @@ services:
     # every restart) and MinIO (no `latest` tag, absent from common registry
     # mirrors). Dev-grade: use managed S3/MinIO in prod.
     # Bucket auto-created by s3-init.
+    # Web console: http://localhost:9001/rustfs/console/ (admin login with
+    # the same MINIO_ROOT_USER / MINIO_ROOT_PASSWORD below).
     image: rustfs/rustfs:latest
     restart: unless-stopped
     # Image entrypoint is already the server (defaults: :9000, /data).
+    ports:
+      # RustFS console UI (admin login with the same MINIO_ROOT_USER/PASSWORD).
+      - "127.0.0.1:9001:9001"
     environment:
+      RUSTFS_CONSOLE_ENABLE: "true"
       # RustFS honors these MinIO names, so the shared MINIO_* variables
       # keep working unchanged (RUSTFS_ACCESS_KEY/_SECRET_KEY also accepted).
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
