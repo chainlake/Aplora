@@ -38,6 +38,7 @@ yarn-error.log*
 
 # local env files
 .env*
+!.env.example
 .env*.local
 
 # tavero UI-consistency scans (local only; decisions + routes are shared)
