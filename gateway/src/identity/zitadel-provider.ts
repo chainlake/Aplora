@@ -208,8 +208,8 @@ export class ZitadelIdentityProvider implements IdentityProvider {
 
   async hasMfa(_env: Env, _userId: string): Promise<boolean> {
     // The Zitadel path checks factors with the caller's own token in
-    // auth/mfa-enforcement.ts. This adapter method is only used by the
-    // provider-neutral Logto path.
+    // auth/mfa-enforcement.ts. This adapter method (shared by the
+    // provider-neutral paths) has no enrolled factors to report.
     return false;
   }
 
@@ -255,8 +255,8 @@ export class ZitadelIdentityProvider implements IdentityProvider {
   }
 
   async getWorkspaceCustomData(): Promise<Record<string, unknown>> {
-    // Zitadel orgs carry the plan in org metadata (`chainlake_plan`),
-    // not Logto-style customData -- see org-admin readOrgMetadataValue.
+    // Zitadel orgs carry the plan in org metadata (`chainlake_plan`);
+    // gateway-native providers store custom data on the organizations row.
     return {};
   }
 

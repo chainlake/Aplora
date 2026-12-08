@@ -50,34 +50,34 @@ Chainlake Console is the web frontend for the Chainlake AI-native data platform 
 ```text
 Browser
   └─ Console SPA (React + Vite static files, served by nginx)
-       ├─ OIDC sign-in (oidc-client-ts; provider resolved at runtime,
-       │   Logto current, Zitadel legacy fallback): user profile, organizations
+       ├─ Email/password sign-in (console-hosted form, better-auth session),
+       │  then plain OIDC (oidc-client-ts; issuer resolved at runtime):
+       │  user profile, organizations
        └─ Gateway (same-origin /api reverse proxy, no CORS):
           authenticated APIs, AI streaming, metadata, query execution,
           dashboards, and platform configuration
             ├─ Connector (internal): MySQL/PostgreSQL/ClickHouse/… bridges
             ├─ Postgres (+ pgvector): platform state, agent threads, audit
-            └─ MinIO (S3-compatible): uploads, agent files
+            └─ S3-compatible object store (dev: moto; prod: managed S3/MinIO)
 ```
 
 Key principle: the browser only ever talks to the **same origin**. The Gateway base path and the OIDC provider configuration are resolved **at runtime** (`/api/public/auth-config`), so production builds bake in no per-environment values. Server credentials, provider keys, database credentials, and management tokens live in the Gateway / cluster secrets — never in this repository.
 
 ## Quick start (full stack)
 
-One command boots console + gateway + connector + Postgres + MinIO:
+One command boots console + gateway + connector + Postgres + S3:
 
 ```bash
-cp .env.example .env   # fill in REQUIRED secrets (see comments for externals)
+cp .env.example .env   # fill in REQUIRED secrets (see comments)
 docker compose up --build
-# open http://localhost:8080
+# open http://localhost:8080, sign up with any email + password
 ```
 
-The compose stack applies gateway migrations automatically (`migrate` service) and creates the object-storage bucket (`mc-init`). What you must still **bring yourself** (external services, documented in [`.env.example`](./.env.example)):
+The compose stack applies gateway migrations automatically (`migrate` service) and creates the object-storage bucket (`s3-init`). Identity is self-hosted (better-auth inside the gateway — no external IdP needed). What you may still **bring yourself** (all optional, documented in [`.env.example`](./.env.example)):
 
-- **OIDC identity provider** (Logto or Zitadel) — required for login. Without it the app boots but sign-in cannot complete.
 - **LLM inference** (LiteLLM proxy recommended) — required for the AI agent. Without it the app boots, but AI chat returns errors.
-
-Without externals you still get: static console, gateway health/API, connector health, login-gated pages show auth errors (not crashes).
+- **External OIDC** (Zitadel) — legacy alternative to the built-in provider.
+- **Managed S3/MinIO**, **Cloudflare Workers AI**, **Brevo email**, **SLayer** — production hardening / optional features.
 
 ## Quick start (console only)
 
@@ -95,11 +95,10 @@ Browser build variables (local development only, via `.env.local`; see [`env.exa
 
 | Variable | Purpose | Example |
 | --- | --- | --- |
-| `VITE_GATEWAY_BASE_URL` | Gateway address for local dev (production uses same-origin `/api`) | `http://localhost:8787` |
-| `VITE_AUTH_PROVIDER` | OIDC provider, local-dev fallback (`logto` current, `zitadel` legacy) | `logto` |
-| `VITE_AUTH_AUTHORITY` | OIDC authority, local-dev fallback | `http://localhost:30090/oidc` |
-| `VITE_AUTH_CLIENT_ID` | OIDC client id, local-dev fallback | _(your client id)_ |
-| `VITE_AUTH_API_RESOURCE` | API resource/audience, local-dev fallback | `https://api.example.com` |
+| `VITE_GATEWAY_BASE_URL` | Gateway address for local dev (production uses same-origin `/api`) | `http://localhost:8080` |
+| `VITE_AUTH_PROVIDER` | OIDC provider, local-dev fallback (`better-auth` default, `zitadel` legacy) | `better-auth` |
+| `VITE_AUTH_AUTHORITY` | OIDC issuer, local-dev fallback | `http://localhost:8080/api/auth` |
+| `VITE_AUTH_CLIENT_ID` | OIDC client id, local-dev fallback | `console-spa` |
 
 Rules:
 

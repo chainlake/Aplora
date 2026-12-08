@@ -250,8 +250,8 @@ async function ensurePersonalOrgForUser(
         return null;
       });
     if (!result) return null;
-    // Zitadel's adapter (createOrgAndGrantAdmin) writes the local row itself;
-    // Logto's adapter is identity-only. Upsert keeps both paths idempotent.
+    // Zitadel's adapter (createOrgAndGrantAdmin) writes the local row itself.
+    // Upsert keeps the flow idempotent when the row already exists.
     const now = new Date().toISOString();
     await env.DB.prepare(
       `INSERT INTO organizations (id, display_name, created_by, created_at, updated_at, is_personal, personal_email)

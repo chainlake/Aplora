@@ -13,6 +13,7 @@ import { AuthProvider, useAuthContext, JUST_SIGNED_OUT_KEY } from '@/lib/auth/au
 import { AuthCallbackPage } from '@/lib/auth/auth-callback-page';
 import { SilentRenewPage } from '@/lib/auth/silent-renew-page';
 import { getZitadelConfig } from '@/lib/auth/zitadel-config';
+import { BetterAuthSignInForm } from './better-auth-sign-in';
 import { GatewaySessionBridge } from './gateway-session-bridge';
 import { prefetchPostLoginChunks } from '@/lib/route-prefetch';
 
@@ -121,6 +122,10 @@ function StaticConsoleRouter(): React.ReactElement {
           the dev and prod Zitadel Applications — see zitadel-config.ts. */}
       <Route path='/auth/callback' element={<AuthCallbackPage />} />
       <Route path='/auth/silent-renew' element={<SilentRenewPage />} />
+      {/* OAuth consent for the better-auth issuer. First-party console
+          logins skip consent (skipConsent on the seeded client), so this
+          is a safety net for third-party clients, not the main flow. */}
+      <Route path='/auth/consent' element={<StaticConsoleConsent />} />
       {/* Standalone read-only shared conversation page. Rendered outside
           the authenticated shell; the page itself guides a signed-out
           visitor to sign in, then shows the conversation once they are
@@ -193,19 +198,31 @@ function StaticConsoleAuthGate(): React.ReactElement {
 function StaticConsoleSignIn(): React.ReactElement {
   const { isLoaded, isSignedIn, signIn } = useAuthContext();
   const [justSignedOut, setJustSignedOut] = useState<boolean | null>(null);
+
+  // better-auth is console-hosted (email/password form below); the other
+  // providers redirect to their hosted login pages. Computed before any
+  // hooks so the hook order stays unconditional (rules-of-hooks).
+  let isBetterAuth = false;
+  try {
+    isBetterAuth = getZitadelConfig().provider === 'better-auth';
+  } catch {
+    /* unconfigured — fall through to the OIDC behavior below */
+  }
   // Marketing site's "Sign up" CTA links to `app.example.com/?intent=register`
   // rather than hardcoding a Zitadel URL (a `requestId`-bound register link
   // would only be valid for a single auth flow instance, not reusable across
   // visitors/sessions). We detect the intent here and turn it into Zitadel's
   // standard `prompt=create` OIDC param, which sends the user straight to
-  // the registration form instead of login.
+  // the registration form instead of login. For better-auth the same intent
+  // selects the form's sign-up tab instead.
   const wantsRegister = new URLSearchParams(window.location.search).get('intent') === 'register';
   const signInOptions = wantsRegister ? { prompt: 'create' } : undefined;
 
   // G2: while the user reads this page / types credentials on Zitadel's
   // side, the browser is idle — warm the post-login chunks (shell + agent)
   // now instead of discovering them after the callback. Idle-scheduled so
-  // this never competes with the sign-in redirect itself.
+  // this never competes with the sign-in redirect itself. Runs for both
+  // providers; harmless when the form below is shown instead.
   useEffect(() => {
     if (typeof window.requestIdleCallback === 'function') {
       window.requestIdleCallback(() => prefetchPostLoginChunks(), { timeout: 3000 });
@@ -226,9 +243,13 @@ function StaticConsoleSignIn(): React.ReactElement {
   }, []);
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn && justSignedOut === false) void signIn('/', signInOptions);
+    if (!isBetterAuth && isLoaded && !isSignedIn && justSignedOut === false) void signIn('/', signInOptions);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, isSignedIn, justSignedOut, signIn]);
+
+  if (isBetterAuth) {
+    return <BetterAuthSignInForm signIn={signIn} initialMode={wantsRegister ? 'sign-up' : 'sign-in'} />;
+  }
 
   if (isSignedIn) return <Navigate replace to='/' />;
 
@@ -256,6 +277,86 @@ function StaticConsoleSignIn(): React.ReactElement {
           className='rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90'
         >
           <StaticConsoleMessage i18nKey='common.signIn' />
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * OAuth consent page for the better-auth issuer (same-origin SPA route).
+ *
+ * Reached only when a client requires consent (the first-party console
+ * client sets skipConsent, so the main flow never lands here). Reads the
+ * `client_id`/`scope`/`code` the issuer attached to the redirect URL;
+ * Allow POSTs `{ code, accept: true }` to `/api/auth/oauth2/consent` and
+ * follows the issuer back to the client's redirect_uri.
+ */
+function StaticConsoleConsent(): React.ReactElement {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const params = new URLSearchParams(window.location.search);
+  const clientId = params.get('client_id') ?? '';
+  const scope = params.get('scope') ?? '';
+  const code = params.get('code') ?? '';
+
+  async function accept(): Promise<void> {
+    setError(null);
+    setPending(true);
+    try {
+      const response = await fetch('/api/auth/oauth2/consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ code, accept: true })
+      });
+      // The endpoint answers with a redirect back to the client (fetch
+      // follows it); land the browser there so the client's own callback
+      // handling runs on a real page load.
+      if (response.redirected) {
+        window.location.replace(response.url);
+        return;
+      }
+      const body = (await response.json().catch(() => null)) as {
+        redirectTo?: string;
+        redirect_uri?: string;
+      } | null;
+      const target = body?.redirectTo ?? body?.redirect_uri;
+      if (target) {
+        window.location.replace(target);
+        return;
+      }
+      throw new Error('Consent completed but no redirect was returned.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Consent failed.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className='flex min-h-dvh items-center justify-center bg-background p-6 text-foreground'>
+      <div className='w-full max-w-sm text-center'>
+        <h1 className='mb-1 text-xl font-semibold'>
+          <StaticConsoleMessage i18nKey='staticConsole.consentTitle' />
+        </h1>
+        <p className='mb-2 text-sm text-muted-foreground'>
+          <StaticConsoleMessage i18nKey='staticConsole.consentDesc' />
+        </p>
+        {clientId ? <p className='mb-1 text-sm font-medium'>{clientId}</p> : null}
+        {scope ? <p className='mb-6 text-xs text-muted-foreground'>{scope}</p> : null}
+        {error ? (
+          <p role='alert' className='mb-4 text-sm text-destructive'>
+            {error}
+          </p>
+        ) : null}
+        <button
+          type='button'
+          onClick={() => void accept()}
+          disabled={pending || !code}
+          className='rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background hover:bg-foreground/90 disabled:opacity-50'
+        >
+          <StaticConsoleMessage i18nKey='staticConsole.consentAllow' />
         </button>
       </div>
     </main>

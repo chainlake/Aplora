@@ -5,6 +5,10 @@
 /.pnp
 .pnp.js
 pnpm-lock.yaml
+# monorepo service deps (each service installs its own toolchain)
+gateway/node_modules/
+connector/.venv/
+connector/node_modules/
 
 # build outputs / caches
 /dist/

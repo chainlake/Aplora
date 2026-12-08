@@ -1,7 +1,8 @@
 # Zitadel Setup Guide
 
-> Current status: Logto is the active identity provider (selected at runtime
-> via `/api/public/auth-config`); the Zitadel path below is the legacy
+> Current status: better-auth (self-hosted in the gateway, no external IdP)
+> is the active identity provider (selected at runtime via
+> `/api/public/auth-config`); the Zitadel path below is the legacy
 > fallback. Build-time `VITE_*` auth variables are intentionally left empty —
 > the browser fetches provider, authority, and client id at runtime.
 

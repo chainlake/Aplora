@@ -37,7 +37,7 @@ async function fetchRuntimeAuthConfig(): Promise<void> {
       const body = (await response.json()) as {
         success: boolean;
         data: {
-          provider?: 'zitadel' | 'logto';
+          provider?: 'zitadel' | 'better-auth';
           authority: string;
           clientId: string;
           apiResource?: string;

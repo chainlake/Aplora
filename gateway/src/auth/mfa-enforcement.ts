@@ -107,10 +107,9 @@ async function getOrgForceMfaCached(env: Env, orgId: string): Promise<boolean> {
   const cached = forceMfaCache.get(orgId);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   let value: boolean;
-  if (authProviderKind(env) === 'logto') {
-    // Logto OSS does not expose the paid organization-level force-MFA
-    // policy; Chainlake keeps this flag in its own organizations row and
-    // enforces it in the gateway.
+  if (authProviderKind(env) !== 'zitadel') {
+    // Gateway-native orgs (better-auth): the force-MFA flag lives in the
+    // gateway's own organizations row and is enforced here.
     const row = await env.DB.prepare('SELECT force_mfa FROM organizations WHERE id = ?')
       .bind(orgId)
       .first<{ force_mfa: number | null }>()
@@ -127,7 +126,7 @@ async function getUserMfaSatisfiedCached(env: Env, ctx: Identity, request: Reque
   const cached = mfaSatisfiedCache.get(ctx.sub);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  if (authProviderKind(env) === 'logto') {
+  if (authProviderKind(env) !== 'zitadel') {
     const satisfied = await getIdentityProvider(env).hasMfa(env, ctx.sub);
     mfaSatisfiedCache.set(ctx.sub, { value: satisfied, expiresAt: Date.now() + CACHE_TTL_MS });
     return satisfied;

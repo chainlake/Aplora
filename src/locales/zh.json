@@ -397,7 +397,7 @@
     "resendFailed": "无法重新发送验证码。",
     "accountCenter": {
       "title": "账户管理",
-      "desc": "个人资料、密码、MFA、Passkey 和会话由 Logto 安全托管。",
+      "desc": "个人资料、密码、MFA、Passkey 和会话由工作区身份服务管理。",
       "profile": "编辑资料",
       "security": "安全与 MFA",
       "sessions": "活跃会话"
@@ -2081,7 +2081,17 @@
   },
   "staticConsole": {
     "notConfigured": "静态控制台尚未配置。",
-    "signedOut": "您已退出登录。"
+    "signedOut": "您已退出登录。",
+    "signUp": "注册",
+    "signInTitle": "登录 Chainlake",
+    "signInSubtitle": "使用工作区邮箱和密码。",
+    "nameLabel": "姓名",
+    "emailLabel": "邮箱",
+    "passwordLabel": "密码",
+    "authFailedDefault": "登录失败，请检查邮箱和密码后重试。",
+    "consentTitle": "授权此应用？",
+    "consentDesc": "该应用正在请求以下权限：",
+    "consentAllow": "允许"
   },
   "shell": {
     "dashboardsDesc": "来自 Chainlake AI Agent 的已保存图表快照。",

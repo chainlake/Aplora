@@ -82,6 +82,7 @@ beforeEach(() => {
   sqlite.exec('CREATE TABLE org_provision_claims (user_id TEXT PRIMARY KEY, created_at TEXT NOT NULL)');
   env = {
     DB: buildD1(sqlite),
+    AUTH_PROVIDER: 'zitadel',
     ZITADEL_AUTHORITY: 'https://auth.test',
     ZITADEL_SERVICE_ACCOUNT_PAT: 'sa-pat-for-tests',
     ZITADEL_AUTH_PROJECT_ID: PROJECT_ID

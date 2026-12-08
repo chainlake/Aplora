@@ -24,7 +24,7 @@ import { getQueryClient } from '@/lib/query-client';
  *   forcing a value computed from `navigator.language` could disagree with
  *   the header and flip the page language on reload.
  * - Explicit choice (account menu / login page switcher) → send it,
- *   normalized to the tags Logto ships (`zh-CN` / `en`).
+ *   normalized to BCP 47 tags the OIDC login pages accept (`zh-CN` / `en`).
  * - Theme: only when the user forced `light`/`dark`. `system` or no cookie
  *   is omitted so the login page follows the OS.
  *
@@ -43,8 +43,12 @@ function buildAuthExperienceParams(): {
   const theme = themeCode === 'light' || themeCode === 'dark' ? themeCode : undefined;
 
   const extraQueryParams: Record<string, string> = {};
-  const { apiResource } = getZitadelConfig();
-  if (apiResource) extraQueryParams.resource = apiResource;
+  const { apiResource, provider } = getZitadelConfig();
+  // The `resource` indicator must ride along on every authorize call
+  // (oidc-client-ts replaces, never merges, `extraQueryParams`). Logto used
+  // the configured apiResource; better-auth uses the fixed Gateway API URN.
+  const resource = provider === 'better-auth' ? 'urn:chainlake:gateway:api' : apiResource;
+  if (resource) extraQueryParams.resource = resource;
   if (theme) extraQueryParams.theme = theme;
 
   return {
@@ -267,12 +271,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           /* sessionStorage unavailable — falls back to redirecting to "/" after callback */
         }
-        const isLogto = getZitadelConfig().provider === 'logto';
+        const provider = getZitadelConfig().provider;
         await userManager.signinRedirect({
-          // Logto uses a single hosted sign-in page; Zitadel's `create`
-          // prompt opens its registration form directly.
-          ...(options?.prompt ? { prompt: isLogto ? 'login' : options.prompt } : undefined),
-          ...experienceRequestParams(isLogto && options?.prompt === 'create')
+          // better-auth and Zitadel honor the standard `prompt` values
+          // directly on their hosted pages (`create` opens registration).
+          ...(options?.prompt ? { prompt: options.prompt } : undefined),
+          ...experienceRequestParams(false)
         });
       },
       switchAccount: async (returnPath) => {
@@ -284,9 +288,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           /* sessionStorage unavailable — falls back to redirecting to "/" after callback */
         }
-        const isLogto = getZitadelConfig().provider === 'logto';
+        const provider = getZitadelConfig().provider;
         await userManager.signinRedirect({
-          prompt: isLogto ? 'login' : 'select_account',
+          // better-auth has no account-chooser page configured; a forced
+          // login prompt is the closest equivalent (new session replaces).
+          prompt: provider === 'better-auth' ? 'login' : 'select_account',
           ...experienceRequestParams(false)
         });
       },

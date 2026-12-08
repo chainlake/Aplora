@@ -9,14 +9,19 @@ const SUB = 'user-bill-1';
 type Row = Record<string, unknown>;
 
 function buildEnv(opts: {
-  provider: 'zitadel' | 'logto';
+  provider: 'zitadel' | 'better-auth';
   db: (sql: string, args: unknown[]) => unknown;
 }): Env {
   const fakeDb = {
     prepare: (sql: string) => ({
       bind: (...args: unknown[]) => ({
         first: async () => opts.db(sql, args) as Row | null,
-        all: async () => ({ results: [] as Row[] }),
+        // Route .all() through the same canned-row callback: return an
+        // array from the callback to emulate membership rows.
+        all: async () => {
+          const rows = opts.db(sql, args);
+          return { results: Array.isArray(rows) ? rows : [] };
+        },
         run: async () => ({ meta: { changes: 1 } })
       })
     })
@@ -26,10 +31,7 @@ function buildEnv(opts: {
     AUTH_PROVIDER: opts.provider,
     ZITADEL_AUTHORITY: 'https://auth.test',
     ZITADEL_AUTH_PROJECT_ID: 'proj-test',
-    ZITADEL_SERVICE_ACCOUNT_PAT: 'sa-pat-for-tests',
-    LOGTO_ENDPOINT: 'https://logto.test',
-    LOGTO_MANAGEMENT_CLIENT_ID: 'billing-test-client',
-    LOGTO_MANAGEMENT_CLIENT_SECRET: 'billing-test-secret'
+    ZITADEL_SERVICE_ACCOUNT_PAT: 'sa-pat-for-tests'
   } as unknown as Env;
 }
 
@@ -70,7 +72,7 @@ function stubZitadel(plan: string | null, memberCount: number) {
     const url = String(input);
     fetchCalls.push(url);
     if (url.includes('/oidc/token') || url.includes('/api/logs') || url.includes('/api/users/')) {
-      throw new Error(`unexpected Logto call in Zitadel test: ${url}`);
+      throw new Error(`unexpected IdP call in Zitadel test: ${url}`);
     }
     if (url.includes('metadata/search')) {
       return Response.json({
@@ -206,23 +208,20 @@ describe('handleRequestOrgPlanChange', () => {
   });
 });
 
-describe('handleGetOrgBilling (Logto)', () => {
-  test('uses Logto plan row, member list and audit-free rollups', async () => {
-    globalThis.fetch = (async (input: unknown, init?: { method?: string }) => {
-      const url = String(input);
-      if (url.endsWith('/oidc/token')) return Response.json({ access_token: 'm2m', expires_in: 3600 });
-      if (url.includes('/api/users/org-bill-1') || url.includes('/api/users/user-bill-1')) {
-        return Response.json({ id: 'user-bill-1', name: 'Mike', username: 'mike', primaryEmail: 'mike@x.io' });
-      }
-      if (url.includes('/api/organizations/org-bill-1/users')) {
-        return Response.json([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]);
-      }
-      throw new Error(`unexpected fetch: ${init?.method ?? 'GET'} ${url}`);
+describe('handleGetOrgBilling (better-auth)', () => {
+  test('uses gateway plan row, member list and audit-free rollups', async () => {
+    // better-auth resolves memberships from the gateway's own tables —
+    // no IdP fetch happens; tripwire any unexpected network call.
+    globalThis.fetch = (() => {
+      throw new Error('unexpected fetch in better-auth billing test');
     }) as typeof globalThis.fetch;
     const env = buildEnv({
-      provider: 'logto',
+      provider: 'better-auth',
       db: (sql: string) => {
         if (sql.includes('FROM organizations')) return { plan: 'team' };
+        if (sql.includes('FROM organization_memberships')) {
+          return [{}, {}, {}, {}];
+        }
         if (sql.includes('agent_model_invocations')) return { inputTokens: 10, outputTokens: 10, totalTokens: 20, total: 20, invocationCount: 2 };
         if (sql.includes('FROM queries')) return { queryCount: 5, rowsScanned: 100 };
         if (sql.includes('FROM agent_uploads') || sql.includes('workspace_dataset_versions')) return { bytes: 0 };
@@ -276,12 +275,13 @@ describe('getBillingPeriod', () => {
 });
 
 function quotaEnv(db: (sql: string) => unknown) {
-  return buildEnv({ provider: 'logto', db });
+  return buildEnv({ provider: 'better-auth', db });
 }
 
-function logtoOrgDb(usage: { tokens: number; queries: number; bytes: number; members: number }, quotas?: Record<string, number | null>, createdAt = '2026-03-12T00:00:00.000Z') {
+function gatewayOrgDb(usage: { tokens: number; queries: number; bytes: number; members: number }, quotas?: Record<string, number | null>, createdAt = '2026-03-12T00:00:00.000Z') {
   return (sql: string) => {
     if (sql.includes('FROM organizations')) return { plan: 'pro', created_at: createdAt };
+    if (sql.includes('FROM organization_memberships')) return new Array(usage.members).fill({});
     if (sql.includes('FROM org_quotas')) return quotas ?? null;
     if (sql.includes('agent_model_invocations')) {
       return { inputTokens: usage.tokens, outputTokens: 0, totalTokens: usage.tokens, total: usage.tokens, invocationCount: 1 };
@@ -296,17 +296,14 @@ function logtoOrgDb(usage: { tokens: number; queries: number; bytes: number; mem
 
 describe('checkQuotaExceeded', () => {
   test('allows under quota, blocks at/over quota with enriched 402', async () => {
-    const env = quotaEnv(logtoOrgDb({ tokens: 100, queries: 5, bytes: 10, members: 0 }));
-    globalThis.fetch = (async (input: unknown) => {
-      const url = String(input);
-      if (url.endsWith('/oidc/token')) return Response.json({ access_token: 't', expires_in: 3600 });
-      if (url.includes('/api/organizations/')) return Response.json([]);
-      throw new Error(`unexpected fetch: ${url}`);
+    const env = quotaEnv(gatewayOrgDb({ tokens: 100, queries: 5, bytes: 10, members: 0 }));
+    globalThis.fetch = (() => {
+      throw new Error('unexpected fetch in better-auth quota test');
     }) as typeof globalThis.fetch;
 
     expect(await checkQuotaExceeded(env, ORG, 'tokens')).toBeNull();
     const blocked = await checkQuotaExceeded(
-      quotaEnv(logtoOrgDb({ tokens: 10_000_001, queries: 5, bytes: 10, members: 0 })),
+      quotaEnv(gatewayOrgDb({ tokens: 10_000_001, queries: 5, bytes: 10, members: 0 })),
       ORG,
       'tokens'
     );
@@ -316,13 +313,10 @@ describe('checkQuotaExceeded', () => {
   });
 
   test('amount counts toward the check (upload size)', async () => {
-    globalThis.fetch = (async (input: unknown) => {
-      const url = String(input);
-      if (url.endsWith('/oidc/token')) return Response.json({ access_token: 't', expires_in: 3600 });
-      if (url.includes('/api/organizations/')) return Response.json([]);
-      throw new Error(`unexpected fetch: ${url}`);
+    globalThis.fetch = (() => {
+      throw new Error('unexpected fetch in better-auth quota test');
     }) as typeof globalThis.fetch;
-    const env = quotaEnv(logtoOrgDb({ tokens: 0, queries: 0, bytes: 50 * 1024 * 1024 * 1024 - 2, members: 0 }));
+    const env = quotaEnv(gatewayOrgDb({ tokens: 0, queries: 0, bytes: 50 * 1024 * 1024 * 1024 - 2, members: 0 }));
     // 1 byte fits (one byte of headroom left), 2 bytes hit the 50 GiB pro cap.
     expect(await checkQuotaExceeded(env, ORG, 'storage', 1)).toBeNull();
     const blocked = await checkQuotaExceeded(env, ORG, 'storage', 2);
@@ -330,17 +324,17 @@ describe('checkQuotaExceeded', () => {
   });
 
   test('unlimited seats never block; fail-open on DB errors', async () => {
-    globalThis.fetch = (async (input: unknown) => {
-      const url = String(input);
-      if (url.endsWith('/oidc/token')) return Response.json({ access_token: 't', expires_in: 3600 });
-      if (url.includes('/api/organizations/')) return Response.json(new Array(1000).fill({}));
-      throw new Error(`unexpected fetch: ${url}`);
+    // better-auth resolves seats from organization_memberships rows below.
+    globalThis.fetch = (() => {
+      throw new Error('unexpected fetch in better-auth seats test');
     }) as typeof globalThis.fetch;
-    // Team seats are unlimited even with 1000 members.
+    // Team seats are unlimited even with 1000 members (memberships come
+    // from the gateway DB now — 1000 stub rows).
     const teamEnv = buildEnv({
-      provider: 'logto',
+      provider: 'better-auth',
       db: (sql: string) => {
         if (sql.includes('FROM organizations')) return { plan: 'team', created_at: '2026-03-12T00:00:00.000Z' };
+        if (sql.includes('FROM organization_memberships')) return new Array(1000).fill({ org_id: ORG, role: 'member' });
         if (sql.includes('FROM org_quotas')) return null;
         if (sql.includes('agent_model_invocations')) return { inputTokens: 0, outputTokens: 0, totalTokens: 0, total: 0, invocationCount: 0 };
         if (sql.includes('FROM queries')) return { queryCount: 0, rowsScanned: 0 };

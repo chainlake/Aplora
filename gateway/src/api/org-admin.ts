@@ -575,6 +575,25 @@ export async function createOrgAndGrantAdmin(
   name: string,
   opts?: { isPersonal?: boolean; personalEmail?: string | null }
 ): Promise<CreateOrgResult> {
+  // Gateway-native providers (better-auth) keep orgs in Postgres — no
+  // IdP round trip. Delegate to the provider's DB-backed implementation,
+  // which grants the creator org:admin, same as the Zitadel path below.
+  const { getIdentityProvider } = await import('../identity');
+  if (getIdentityProvider(env).kind !== 'zitadel') {
+    try {
+      const created = await getIdentityProvider(env).createWorkspace(env, {
+        name,
+        creatorUserId: userId,
+        creatorRole: 'admin',
+        isPersonal: opts?.isPersonal,
+        personalEmail: opts?.personalEmail ?? null
+      });
+      return { ok: true, organizationId: created.id, name: created.name };
+    } catch (error) {
+      console.error('Gateway-native org creation failed.', { userId, error });
+      return { ok: false, response: failure('Could not create the workspace.', 500) };
+    }
+  }
   // Zitadel's own `name` attribute on the org object is set to an opaque
   // placeholder, NEVER the customer-chosen display name -- see the
   // `organizations` table's header comment in migrations-pg/0001_init.sql

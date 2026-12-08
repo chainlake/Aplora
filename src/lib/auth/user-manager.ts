@@ -34,7 +34,12 @@ export function getUserManager(): UserManager {
 
   if (userManager && userManagerKey === key) return userManager;
 
-  const isLogto = config.provider === 'logto';
+  // better-auth issues a JWT access token only when the Gateway API resource
+  // indicator is present (RFC 8707); without it the token is opaque and the
+  // gateway cannot verify it. Same mechanism Logto used — fixed URN here
+  // instead of a configured value (see gateway GATEWAY_API_RESOURCE).
+  const isBetterAuth = config.provider === 'better-auth';
+  const gatewayApiResource = 'urn:chainlake:gateway:api';
   userManager = new UserManager({
     authority: config.authority,
     client_id: config.clientId,
@@ -42,28 +47,22 @@ export function getUserManager(): UserManager {
     post_logout_redirect_uri: config.postLogoutRedirectUri,
     silent_redirect_uri: config.silentRedirectUri,
     response_type: 'code',
-    // Logto needs an explicit API resource to issue a JWT access token;
-    // without it the token is opaque and the gateway cannot verify it.
-    ...(isLogto && config.apiResource
+    ...(isBetterAuth
       ? {
-          extraQueryParams: { resource: config.apiResource },
-          // Logto only issues a JWT access token when `resource` is present
-          // on the token request too, not just the authorization request.
-          extraTokenParams: { resource: config.apiResource }
+          extraQueryParams: { resource: gatewayApiResource },
+          extraTokenParams: { resource: gatewayApiResource }
         }
       : {}),
     // Zitadel's extra audience scope is required for its Auth API calls.
-    // Logto instead uses the organization/organization_roles scopes so the
-    // ID token carries membership information for the console.
-    scope: isLogto
-      ? 'openid profile email offline_access urn:logto:scope:organizations urn:logto:scope:organization_roles'
+    // better-auth needs only the standard scopes; org membership comes
+    // from the gateway's own tables, not the ID token.
+    scope: isBetterAuth
+      ? 'openid profile email offline_access'
       : 'openid profile email offline_access urn:zitadel:iam:org:project:id:zitadel:aud',
     automaticSilentRenew: true,
-    // Logto rejects a resource-scoped JWT at its userinfo endpoint with
-    // "invalid token provided" (userinfo expects an opaque token). The ID
-    // token already carries profile/email claims for the scopes we request,
-    // so it is safe to skip the userinfo round trip.
-    loadUserInfo: !isLogto,
+    // The better-auth userinfo endpoint accepts the JWT access token, so
+    // keep the profile round trip (unlike Logto, which rejected it).
+    loadUserInfo: true,
     // Persist across tabs/reloads in the same browser profile. Multi-tab
     // session sync beyond what oidc-client-ts does by default is out of
     // scope (matches the non-goal already agreed for the AI Agent drawer

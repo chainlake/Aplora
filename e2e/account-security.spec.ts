@@ -76,7 +76,8 @@ test('account security supabase layout', async ({ page }) => {
   await stubZitadelAuth(page);
   await mockGateway(page);
 
-  // Preferences: no Logto account-center card.
+  // Preferences: provider-hosted account-center cards are gone
+  // (deleted with the Logto adapter); gateway-native cards render instead.
   await page.goto('/account/me', { waitUntil: 'commit' });
   await expect(page.locator('#profile-first-name').first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText('managed securely by Logto')).toHaveCount(0);

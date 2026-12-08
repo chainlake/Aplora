@@ -5,21 +5,23 @@
  * do not churn while the Identity Adapter migration is in progress. The
  * runtime shape is provider-neutral: `authority` is the OIDC issuer,
  * `clientId` is the public SPA application, and `apiResource` is the
- * resource indicator Logto needs in order to issue a JWT access token.
+ * legacy Logto resource indicator (unused by better-auth: its resource
+ * indicator is fixed, see the console `resource` in user-manager.ts and
+ * the gateway `GATEWAY_API_RESOURCE`).
  *
  * Authority and client_id are fetched at runtime from the gateway's
  * `/api/public/auth-config` endpoint (see main.tsx) so the deployed bundle
  * never needs a rebuild after an identity provider rebuild. The Vite build
  * variables below are used only as a fallback for local development:
- * - VITE_AUTH_PROVIDER        zitadel | logto
+ * - VITE_AUTH_PROVIDER        zitadel | better-auth
  * - VITE_AUTH_AUTHORITY       OIDC issuer
  * - VITE_AUTH_CLIENT_ID       public SPA client id
- * - VITE_AUTH_API_RESOURCE    Logto API resource indicator
+ * - VITE_AUTH_API_RESOURCE    legacy Logto API resource indicator
  *
  * The legacy VITE_ZITADEL_* names are still read as a fallback.
  */
 
-export type AuthProviderKind = 'zitadel' | 'logto';
+export type AuthProviderKind = 'zitadel' | 'better-auth';
 
 export interface AuthRuntimeConfig {
   provider: AuthProviderKind;

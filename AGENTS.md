@@ -46,9 +46,9 @@ Gateway endpoint at runtime (same-origin `/api`, auth config from
 (see `env.example.txt`) may carry:
 
 ```env
-VITE_GATEWAY_BASE_URL=http://localhost:8787
-VITE_AUTH_PROVIDER=logto
-VITE_AUTH_AUTHORITY=http://localhost:30090/oidc
+VITE_GATEWAY_BASE_URL=http://localhost:8080
+VITE_AUTH_PROVIDER=better-auth
+VITE_AUTH_AUTHORITY=http://localhost:8080/api/auth
 ```
 
 Never place PATs, AI provider keys, Cloudflare management tokens,

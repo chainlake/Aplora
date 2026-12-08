@@ -52,10 +52,15 @@ export function ProfileCard() {
     refetch();
   }, [refetch]);
 
-  if (getAuthProvider() === 'logto') {
+  // better-auth manages identity natively in the gateway: profile editing
+  // and account deletion work via the gateway API, but email-change codes
+  // and connected OAuth accounts need an email/social backend that isn't
+  // enabled, so those cards stay hidden (same simplification Logto had).
+  if (getAuthProvider() === 'better-auth') {
     return (
       <div className='space-y-6'>
         <ProfileInfoCard profile={profile} profileLoaded={profileLoaded} onSaved={refetch} />
+        <AccountDeletionCard />
       </div>
     );
   }

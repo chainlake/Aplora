@@ -1,24 +1,24 @@
 import type { Env } from '../types';
-import { LogtoIdentityProvider } from './logto-provider';
+import { BetterAuthIdentityProvider } from './better-auth-provider';
 import { ZitadelIdentityProvider } from './zitadel-provider';
 import type { IdentityProvider } from './types';
 
 export * from './types';
-export { LogtoIdentityProvider } from './logto-provider';
+export { BetterAuthIdentityProvider } from './better-auth-provider';
 export { ZitadelIdentityProvider } from './zitadel-provider';
 
 /**
- * Provider selection is intentionally env-driven so the Zitadel path stays
- * available as a rollback until Logto reaches feature parity.
+ * Provider selection is env-driven. better-auth is the default (self-hosted,
+ * no external IdP); Zitadel stays as the legacy rollback path.
  */
-export function authProviderKind(env: Env): 'zitadel' | 'logto' {
-  return env.AUTH_PROVIDER === 'logto' ? 'logto' : 'zitadel';
+export function authProviderKind(env: Env): 'zitadel' | 'better-auth' {
+  return env.AUTH_PROVIDER === 'zitadel' ? 'zitadel' : 'better-auth';
 }
 
 const providers = {
   zitadel: new ZitadelIdentityProvider(),
-  logto: new LogtoIdentityProvider()
-} satisfies Record<'zitadel' | 'logto', IdentityProvider>;
+  'better-auth': new BetterAuthIdentityProvider()
+} satisfies Record<'zitadel' | 'better-auth', IdentityProvider>;
 
 export function getIdentityProvider(env: Env): IdentityProvider {
   return providers[authProviderKind(env)];

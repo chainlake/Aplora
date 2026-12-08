@@ -1,0 +1,11 @@
+-- 0048_pinned_item_meta: snapshot payload for pinned items (P3).
+--
+-- thread_items.meta_json carries the pin-time snapshot for knowledge_doc /
+-- db_table items (title/pages for docs; connection/database/schema/table +
+-- column list for tables). Snapshots are written once at pin time so the
+-- per-turn manifest serves schema without extra connector queries; the
+-- agent's actual data access still goes through the permission-checked
+-- data tools (a pin is a hint, never an authorization). Plain DDL: valid
+-- SQLite AND Postgres. The pg rollup (migrations-pg/0001_init.sql) carries
+-- the same column.
+ALTER TABLE thread_items ADD COLUMN meta_json TEXT;

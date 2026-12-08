@@ -2,6 +2,7 @@ import { createPostgresClient, PgD1Adapter, buildDatabaseUrlFromEnv, buildDirect
 import { verifyConsoleIdentity } from './auth/console-identity';
 import { isJwtBearer } from './auth/browser-identity';
 import { getIdentityProvider } from './identity';
+import { authHandler, authBaseURL } from './auth/better-auth';
 import { failure, json } from './lib/http';
 import { preflight, withCors } from './lib/cors';
 import { route } from './index';
@@ -77,17 +78,9 @@ function buildEnv(): Env {
   return {
     DB: new PgD1Adapter(sql),
     HYPERDRIVE: undefined as never, // 容器路径不再使用，类型上占位即可
-    AUTH_PROVIDER: process.env.AUTH_PROVIDER === 'logto' ? 'logto' : 'zitadel',
-    LOGTO_ENDPOINT: process.env.LOGTO_ENDPOINT,
-    LOGTO_INTERNAL_URL: process.env.LOGTO_INTERNAL_URL,
-    LOGTO_ISSUER: process.env.LOGTO_ISSUER,
-    LOGTO_API_RESOURCE: process.env.LOGTO_API_RESOURCE,
-    LOGTO_CONSOLE_CLIENT_ID: process.env.LOGTO_CONSOLE_CLIENT_ID,
-    LOGTO_MANAGEMENT_CLIENT_ID: process.env.LOGTO_MANAGEMENT_CLIENT_ID,
-    LOGTO_MANAGEMENT_CLIENT_SECRET: process.env.LOGTO_MANAGEMENT_CLIENT_SECRET,
-    LOGTO_MANAGEMENT_RESOURCE: process.env.LOGTO_MANAGEMENT_RESOURCE,
-    LOGTO_ORG_ADMIN_ROLE: process.env.LOGTO_ORG_ADMIN_ROLE,
-    LOGTO_ORG_MEMBER_ROLE: process.env.LOGTO_ORG_MEMBER_ROLE,
+    AUTH_PROVIDER: process.env.AUTH_PROVIDER === 'zitadel' ? 'zitadel' : 'better-auth',
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+    PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS,
     CONSOLE_IDENTITY_SECRET: requireEnv('CONSOLE_IDENTITY_SECRET'),
     CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
     ZITADEL_AUTHORITY: process.env.ZITADEL_AUTHORITY,
@@ -176,24 +169,40 @@ Bun.serve({
       log(res.status);
       return res;
     }
+
+    // Better Auth (email/password + session + OIDC issuer). Mount the whole
+    // `/api/auth/*` tree -- including `/api/auth/oauth2/*` -- on the
+    // better-auth handler, which owns its routes AND its CORS headers
+    // (do not wrap with withCors: duplicate ACAO headers break browsers).
+    // Same-origin behind the console proxy, so session cookies are first-party.
+    if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
+      const res = await authHandler(env)(request);
+      log(res.status);
+      return res;
+    }
     // Public, unauthenticated -- the console SPA fetches this on startup to
     // get the current Zitadel authority and client_id at runtime rather than
     // baking them in at build time. This prevents console login from breaking
     // after a Zitadel rebuild (which creates a new client_id that the old
     // static bundle wouldn't know about).
     if (request.method === 'GET' && (url.pathname === '/api/public/zitadel-config' || url.pathname === '/api/public/auth-config')) {
-      const provider = env.AUTH_PROVIDER === 'logto' ? 'logto' : 'zitadel';
+      const provider = env.AUTH_PROVIDER === 'zitadel' ? 'zitadel' : 'better-auth';
+      // better-auth issuer: the auth baseURL itself (discovery lives at
+      // {base}/.well-known/openid-configuration, verified live). The browser
+      // reaches it through the console proxy, so the authority is the
+      // console origin, never the gateway's.
+      const issuer = provider === 'better-auth' ? authBaseURL(env) : '';
       const res = withCors(request, env, json({
         success: true,
         data: {
           provider,
           // Keep the legacy field names for the current console bundle;
           // Logto uses `authority` = issuer and `clientId` = SPA app id.
-          authority: provider === 'logto' ? (env.LOGTO_ISSUER || env.LOGTO_ENDPOINT || '') : (env.ZITADEL_AUTHORITY ?? ''),
-          clientId: provider === 'logto'
-            ? (env.LOGTO_CONSOLE_CLIENT_ID ?? '')
+          authority: provider === 'better-auth' ? issuer : (env.ZITADEL_AUTHORITY ?? ''),
+          clientId: provider === 'better-auth'
+            ? 'console-spa'
             : (env.ZITADEL_CLIENT_IDS ?? '').split(',')[0].trim(),
-          apiResource: provider === 'logto' ? (env.LOGTO_API_RESOURCE ?? '') : ''
+          apiResource: undefined
         }
       }));
       log(res.status);

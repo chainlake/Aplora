@@ -16,7 +16,9 @@ import { getAuthProvider } from '@/lib/auth/zitadel-config';
  */
 export default function AccountSecurityPage(): React.ReactElement {
   const { t } = useTranslation();
-  const isLogto = getAuthProvider() === 'logto';
+  // Passkeys are hosted by the Zitadel login UI; better-auth has no
+  // passkey backend enabled, so the card is hidden there too.
+  const showPasskeys = getAuthProvider() === 'zitadel';
 
   return (
     <div className='space-y-8'>
@@ -36,7 +38,7 @@ export default function AccountSecurityPage(): React.ReactElement {
         <p className='text-muted-foreground mt-0.5 text-body'>{t('security.mfaSectionDesc')}</p>
         <div className='mt-3 space-y-6'>
           <MfaTotpCard />
-          {isLogto ? null : <PasskeyCard />}
+          {showPasskeys ? <PasskeyCard /> : null}
         </div>
       </section>
       <SessionsCard />

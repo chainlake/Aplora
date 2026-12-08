@@ -62,7 +62,6 @@ import {
   handleExecuteNotificationAction
 } from './api/notifications';
 import { resolveCapabilities } from './permissions/capabilities';
-import { routeLogtoIdentity } from './api/logto-dispatch';
 import type { Env, Identity } from './types';
 
 // Register the saved_query promotion-request guard (Batch 3) so the generic
@@ -90,8 +89,6 @@ ensureSavedQueryConnectionDependencyRegistered();
 ensureSemanticModelConnectionDependencyRegistered();
 
 export async function route(request: Request, env: Env, ctx: Identity, url: URL): Promise<Response> {
-  const logtoHandled = await routeLogtoIdentity(env, ctx, request, url);
-  if (logtoHandled) return logtoHandled;
   if (request.method === 'GET' && url.pathname === '/api/orgs/mine') return handleOrgsMine(env, ctx, request);
   // Landing-page bootstrap (one round trip for orgs + capabilities +
   // agent status/models/threads/connections, all org-scoped).

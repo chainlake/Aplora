@@ -4,28 +4,12 @@ export interface Env {
   DB: D1LikeDatabase;
   /** Cloudflare Hyperdrive binding — the Postgres connection pool. */
   HYPERDRIVE: Hyperdrive;
-  /** Identity adapter selection: 'zitadel' (legacy) or 'logto'. */
-  AUTH_PROVIDER?: 'zitadel' | 'logto';
-  /** Logto public endpoint, e.g. http://localhost:30090. */
-  LOGTO_ENDPOINT?: string;
-  /** In-cluster base URL for discovery/JWKS/Management API, e.g.
-   *  http://logto:3001. When unset, the public
-   *  endpoint is used (works only if that URL is reachable from the pod). */
-  LOGTO_INTERNAL_URL?: string;
-  /** Logto OIDC issuer; defaults to `${LOGTO_ENDPOINT}/oidc`. */
-  LOGTO_ISSUER?: string;
-  /** API resource indicator the console requests, e.g. https://api.example.com. */
-  LOGTO_API_RESOURCE?: string;
-  /** Public SPA application id (safe to expose). */
-  LOGTO_CONSOLE_CLIENT_ID?: string;
-  /** M2M app credentials for the Management API (server-side secrets). */
-  LOGTO_MANAGEMENT_CLIENT_ID?: string;
-  LOGTO_MANAGEMENT_CLIENT_SECRET?: string;
-  /** Management API resource indicator; defaults to `${LOGTO_ENDPOINT}/api`. */
-  LOGTO_MANAGEMENT_RESOURCE?: string;
-  /** Organization role names used by the adapter (defaults: org_admin/org_member). */
-  LOGTO_ORG_ADMIN_ROLE?: string;
-  LOGTO_ORG_MEMBER_ROLE?: string;
+  /** Identity adapter selection: 'better-auth' (default) or 'zitadel' (legacy). */
+  AUTH_PROVIDER?: 'zitadel' | 'better-auth';
+  /** Better Auth master secret (session signing + encryption). Required. */
+  BETTER_AUTH_SECRET?: string;
+  /** Comma-separated emails that resolve to platform_admin (better-auth only). */
+  PLATFORM_ADMIN_EMAILS?: string;
   CONSOLE_IDENTITY_SECRET: string;
   /** @deprecated Clerk migration in progress — no longer read by
    *  browser-identity.ts. Left in Env/buildEnv until every remaining Clerk

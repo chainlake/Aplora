@@ -397,7 +397,7 @@
     "resendFailed": "Could not resend the code.",
     "accountCenter": {
       "title": "Account management",
-      "desc": "Profile, password, MFA, passkeys and sessions are managed securely by Logto.",
+      "desc": "Profile, password, MFA, passkeys and sessions are managed by your workspace identity provider.",
       "profile": "Edit profile",
       "security": "Security & MFA",
       "sessions": "Active sessions"
@@ -2081,7 +2081,17 @@
   },
   "staticConsole": {
     "notConfigured": "Static Console is not configured.",
-    "signedOut": "You've been signed out."
+    "signedOut": "You've been signed out.",
+    "signUp": "Sign up",
+    "signInTitle": "Sign in to Chainlake",
+    "signInSubtitle": "Use your workspace email and password.",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "authFailedDefault": "Sign-in failed. Check your email and password and try again.",
+    "consentTitle": "Authorize this application?",
+    "consentDesc": "It is requesting access with the following scopes:",
+    "consentAllow": "Allow"
   },
   "shell": {
     "dashboardsDesc": "Saved chart snapshots from the Chainlake AI Agent.",

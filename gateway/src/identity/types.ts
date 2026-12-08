@@ -42,7 +42,7 @@ export interface AddWorkspaceMemberInput {
   workspaceId: string;
   email: string;
   role: WorkspaceRole;
-  /** Logto stores this on the organization invitation. */
+  /** inviterUserId is recorded by the caller when known. */
   inviterUserId?: string;
 }
 
@@ -63,7 +63,7 @@ export class IdentityError extends Error {
 }
 
 export interface IdentityProvider {
-  readonly kind: 'zitadel' | 'logto';
+  readonly kind: 'zitadel' | 'better-auth';
 
   /** Verify the caller's bearer token and resolve Chainlake's Identity. */
   resolveIdentity(env: Env, request: Request): Promise<Identity>;

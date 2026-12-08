@@ -429,14 +429,19 @@ export function isZitadelBearer(request: Request): boolean {
   }
 }
 
-/** Generic JWT bearer sniff for provider-neutral auth (Logto uses ES384). */
+/** Generic JWT bearer sniff for provider-neutral auth (better-auth EdDSA, Zitadel RS256/ES*). */
 export function isJwtBearer(request: Request): boolean {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const [header] = token?.split('.') || [];
   if (!header) return false;
   try {
     const alg = parsePart<JwtHeader>(header).alg;
-    return alg === 'RS256' || alg === 'ES256' || alg === 'ES384';
+    // RS256/ES*: Zitadel (legacy) JWT access tokens.
+    // EdDSA: better-auth issuer (Ed25519 JWKS) access tokens.
+    // EdDSA: better-auth issuer (Ed25519 JWKS) access tokens.
+    // Anything else (notably the HMAC console-identity assertions, which
+    // carry no recognized JWS alg) falls through to verifyConsoleIdentity.
+    return alg === 'RS256' || alg === 'ES256' || alg === 'ES384' || alg === 'EdDSA';
   } catch {
     return false;
   }

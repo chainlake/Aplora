@@ -1,0 +1,34 @@
+-- ChainLake — Remove personal-scope dashboard folders (Batch 3a).
+--
+-- Background (see docs/dashboard-folders-batch-1.md, design invariant #1 and
+-- the Batch 3a task §1):
+--   Dashboard visibility has exactly ONE authoritative source —
+--   `resource_permissions.scope`. A folder is ONLY a filing location; it must
+--   not invent a second, parallel visibility concept. The folder `scope`
+--   column (personal/project) was an attempt to express visibility at the
+--   folder level, which conflicts with the dashboard's own `scope`.
+--
+--   "Personal drafts" therefore no longer need a special folder type. A
+--   dashboard owned by the caller with `resource_permissions.scope =
+--   'personal'` is, by definition, visible only to its owner regardless of
+--   which folder it is filed under. This is surfaced as the virtual view
+--   `GET /api/dashboards?view=my_drafts` (Batch 3a §1.3), mirroring the
+--   already-shipped `?view=shared_with_me`.
+--
+-- What this migration does:
+--   DELETE every `dashboard_folders` row with `scope = 'personal'`. This is
+--   the explicit, intended cleanup of Batch 3a §1.2 (not an accidental
+--   side effect). The cascading behaviors below were already wired up by
+--   migration 0023 and need no extra SQL here:
+--     * Child folders are removed (parent_folder_id ON DELETE CASCADE).
+--     * Dashboards inside are un-filed — `folder_id` is set NULL
+--       (ON DELETE SET NULL) — and land back in Unfiled. The dashboards (and
+--       their `resource_permissions`) are NOT deleted; folder lifecycle
+--       stays strictly downstream of dashboard permissions.
+--
+-- Schema note: the `scope` column and its CHECK constraint are intentionally
+-- left in place. Historical `personal` rows are simply no longer created
+-- (the API rejects `scope: 'personal'` as of Batch 3a §1.1). No schema
+-- migration is introduced to drop the column/constraint.
+
+DELETE FROM dashboard_folders WHERE scope = 'personal';

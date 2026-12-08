@@ -468,7 +468,7 @@ describe('web_ingest plumbing (Step 1)', () => {
 
 describe('MFA gating', () => {
   test('mutating and read routes defer to MFA compliance when the org enforces it', async () => {
-    const mfaEnv = { ...env, ZITADEL_AUTHORITY: 'https://auth.test', ZITADEL_SERVICE_ACCOUNT_PAT: 'pat' } as Env;
+    const mfaEnv = { ...env, AUTH_PROVIDER: 'zitadel', ZITADEL_AUTHORITY: 'https://auth.test', ZITADEL_SERVICE_ACCOUNT_PAT: 'pat' } as Env;
     const ctx = actor('org-mfa', 'u-mfa');
     const authed = { Authorization: 'Bearer user-token' };
     const fetchReq = request('POST', '/api/web/fetch', { url: 'https://example.com/' }, authed);

@@ -13,7 +13,7 @@ import type { Env, Identity } from '../types';
  * Org billing summary + upgrade requests (usage-based billing MVP).
  *
  * - Plans (`free` | `pro` | `team`) reuse the existing source of truth:
- *   Zitadel org metadata `chainlake_plan`, Logto `organizations.plan`.
+ *   Zitadel org metadata `chainlake_plan`, gateway `organizations.plan`.
  *   No checkout/portal yet -- upgrades are manual (DB edit), and plan
  *   *requests* below only record intent (visible as "pending").
  * - Meters are read-only rollups over existing tables (tokens, queries,
@@ -94,7 +94,7 @@ export function billingOrgId(ctx: { organizationId?: string | null; orgId: strin
 }
 
 export async function getOrgPlanName(env: Env, orgId: string): Promise<OrgPlan> {
-  if (getIdentityProvider(env).kind === 'logto') {
+  if (getIdentityProvider(env).kind !== 'zitadel') {
     try {
       const row = await env.DB.prepare('SELECT plan FROM organizations WHERE id = ?')
         .bind(orgId)
@@ -124,7 +124,7 @@ function meterStatus(used: number, quota: number): MeterStatus {
 }
 
 async function countSeats(env: Env, orgId: string): Promise<number> {
-  if (getIdentityProvider(env).kind === 'logto') {
+  if (getIdentityProvider(env).kind !== 'zitadel') {
     try {
       const members = await getIdentityProvider(env).listWorkspaceMembers(env, orgId);
       return members.length;
