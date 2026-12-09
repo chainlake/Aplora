@@ -1,6 +1,6 @@
 ---
 name: Feature request
-description: Suggest an idea for Chainlake Console
+description: Suggest an idea for SemaQuery
 labels: [enhancement]
 body:
   - type: textarea

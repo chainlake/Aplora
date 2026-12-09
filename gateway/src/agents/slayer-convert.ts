@@ -189,7 +189,7 @@ export interface SlayerNameMaps {
 
 /**
  * SLayer requires measure names to match `^[a-zA-Z_]\w*$` and disallows dots
- * and colons in column names. Chainlake keeps human display names, so map each
+ * and colons in column names. SemaQuery keeps human display names, so map each
  * display name to a stable, unique SLayer-safe identifier. Columns and measures
  * share one namespace (SLayer rejects collisions).
  */

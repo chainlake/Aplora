@@ -5,7 +5,7 @@ import type { Env, Identity } from '../types';
 /**
  * GET /api/orgs/:id/plan
  *
- * Chainlake has no real billing system yet (confirmed in review -- the
+ * SemaQuery has no real billing system yet (confirmed in review -- the
  * first real pass will be Web3-payment-only and is separate, later work,
  * see phase3-zitadel-cutover-and-followups.md's Connected Accounts
  * section for the same "confirm scope before building" pattern applied
@@ -19,14 +19,14 @@ import type { Env, Identity } from '../types';
  * (see org-admin.ts's syncDisplayNameToZitadel) -- Zitadel's own
  * "Metadata" panel on the org detail page (the one already showing
  * display_name, with its own Edit button) is the manual-override UI for
- * this, no new admin surface needed in Chainlake's own console. An operator can
+ * this, no new admin surface needed in SemaQuery's own console. An operator can
  * flip a specific org to 'pro' there to test paid-tier gates (right now
  * the only consumer is Organization Settings -> Security's force-MFA
- * toggle, see chainlake-console's OrganizationSecurityCard) without a
+ * toggle, see semaquery's OrganizationSecurityCard) without a
  * deploy, exactly mirroring how he already manages other Zitadel-side
  * config today.
  *
- * chainlake-console's `useOrgPlan` hook was deliberately written from
+ * semaquery's `useOrgPlan` hook was deliberately written from
  * the start (see that file's own header comment) so this exact swap --
  * hardcoded stub -> a real read -- wouldn't require touching any of its
  * call sites.

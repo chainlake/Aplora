@@ -1,6 +1,6 @@
 # 开源 BI / 数据平台项目分析报告
 
-> 对 7 个主流开源数据项目的系统性分析——涵盖 BI 可视化、查询引擎、数据湖仓、BI-as-Code、AI Agent 等维度。作为 chainlake-console + chainlake-gateway 项目开发的参考基础。
+> 对 7 个主流开源数据项目的系统性分析——涵盖 BI 可视化、查询引擎、数据湖仓、BI-as-Code、AI Agent 等维度。作为 semaquery + chainlake-gateway 项目开发的参考基础。
 
 ---
 
@@ -8,7 +8,7 @@
 
 1. [项目概况总览](#1-项目概况总览)
 2. [Chat2DB 分析](#2-chat2db-分析)
-3. [chainlake-console + chainlake-gateway 现状分析](#3-chainlake-console--chainlake-gateway-现状分析)
+3. [semaquery + chainlake-gateway 现状分析](#3-semaquery--chainlake-gateway-现状分析)
 4. [DB-GPT 分析](#4-db-gpt-分析)
 5. [Apache Superset 分析](#5-apache-superset-分析)
 6. [Graphic Walker 分析](#6-graphic-walker-分析)
@@ -33,7 +33,7 @@
 | **Metabase** | React + Redux + react-grid-layout | Clojure (JVM) + Toucan2 ORM | JDBC/H2/仓库连接 (20+ 种) | 自研可视化引擎 | Redux |
 | **Dremio** | React 18 + MUI 5 + Redux-Saga | Java + Calcite + Arrow + Gandiva | 插件化连接器 (S3/HDFS/ADLS/Hive/Mongo/ES 等) | **无**（是 SQL 引擎而非 BI 工具） | Redux + Saga |
 
-### 1.2 对 chainlake-console/gateway 的适配性速览
+### 1.2 对 semaquery/gateway 的适配性速览
 
 | 项目 | 前端可迁移度 | 后端可迁移度 | 最佳借鉴 |
 |------|-----------|-----------|---------|
@@ -90,7 +90,7 @@ Chat2DB 是一个面向开发者的数据库客户端，支持 AI 辅助 SQL 生
 
 ---
 
-## 3. chainlake-console + chainlake-gateway 现状分析
+## 3. semaquery + chainlake-gateway 现状分析
 
 ### 3.1 Console 前端现状
 
@@ -999,4 +999,4 @@ CREATE TABLE IF NOT EXISTS data_connections (
 
 *分析时间: 2026-07-31*
 *分析范围: ~/repos/Chat2DB, ~/repos/DB-GPT, ~/repos/superset, ~/repos/graphic-walker, ~/repos/lightdash, ~/repos/metabase, ~/repos/dremio-oss*
-*目标项目: ~/repos/chainlake-console, ~/repos/chainlake-gateway*
+*目标项目: ~/repos/semaquery, ~/repos/chainlake-gateway*

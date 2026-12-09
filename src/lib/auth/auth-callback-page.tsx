@@ -73,7 +73,7 @@ export function AuthCallbackPage() {
           className='rounded-md border border-border px-3 py-1.5 text-foreground hover:bg-accent'
           onClick={() => navigate('/', { replace: true })}
         >
-          {t('common.backToChainlake')}
+          {t('common.backToSemaQuery')}
         </button>
       </div>
     );

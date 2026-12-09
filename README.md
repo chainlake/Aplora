@@ -1,16 +1,16 @@
-# Chainlake Console
+# SemaQuery
 
-> The web frontend for [Chainlake](https://github.com/chainlake) — an AI-native data platform. Ask questions in natural language, explore data, and build dashboards.
+> An AI-native data platform: ask questions in natural language, explore data, and build dashboards. Maintained by [Chainlake](https://github.com/chainlake).
 
-[![Quality Gates](https://github.com/chainlake/chainlake-console/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/chainlake/chainlake-console/actions/workflows/quality-gates.yml)
+[![Quality Gates](https://github.com/chainlake/semaquery/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/chainlake/semaquery/actions/workflows/quality-gates.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
 [![Vite 7](https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white)](https://vite.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node 24](https://img.shields.io/badge/Node-24.18.0-339933?logo=node.js&logoColor=white)](./.nvmrc)
-<a href='https://github.com/chainlake/chainlake-console'><img src='https://img.shields.io/github/stars/chainlake/chainlake-console?style=social' alt='GitHub stars' /></a>
+<a href='https://github.com/chainlake/semaquery'><img src='https://img.shields.io/github/stars/chainlake/semaquery?style=social' alt='GitHub stars' /></a>
 
-Chainlake Console is the web frontend for the Chainlake AI-native data platform — now shipped as a **monorepo** with its backend services:
+SemaQuery is an AI-native data platform, shipped as a **monorepo** with its frontend and backend services:
 
 - **Console** (repo root) — static React SPA. Ships as static files with no backend code and no baked-in secrets.
 - **[`gateway/`](./gateway/)** — Bun backend-for-frontend API: OIDC session validation, governed data access, AI streaming, notifications, platform configuration.
@@ -81,7 +81,7 @@ The compose stack applies gateway migrations automatically (`migrate` service) a
 
 ## Quick start (console only)
 
-**Prerequisites:** Node.js 24.18.0 (see [`.nvmrc`](./.nvmrc)) and npm 11+. For real data you also need a running Chainlake Gateway (or compatible backend) — without one, only mocked/E2E flows work.
+**Prerequisites:** Node.js 24.18.0 (see [`.nvmrc`](./.nvmrc)) and npm 11+. For real data you also need a running SemaQuery Gateway (or compatible backend) — without one, only mocked/E2E flows work.
 
 ```bash
 npm ci
@@ -145,10 +145,10 @@ Any static file server can host the `dist/` output. The reference [`Dockerfile`]
 The Gateway upstream is a runtime setting (`GATEWAY_UPSTREAM`, rendered into the nginx config by the stock entrypoint via `envsubst`):
 
 ```bash
-docker build -t chainlake-console .
+docker build -t semaquery .
 docker run -p 8080:8080 \
   -e GATEWAY_UPSTREAM=gateway.internal:8080 \
-  chainlake-console
+  semaquery
 ```
 
 The default is a placeholder and serves no real traffic until you override it. The image carries no runtime application secrets and no per-environment configuration; Gateway deployment and its secrets live outside this repository.
@@ -192,4 +192,4 @@ MIT — see [LICENSE](./LICENSE).
 
 ## Acknowledgments
 
-Chainlake Console began from [Kiranism's Next Shadcn Dashboard Starter](https://github.com/Kiranism/next-shadcn-dashboard-starter) and has since been rebuilt into the Chainlake SPA Console. Thanks to the upstream template authors — and to every contributor who helps improve this project.
+SemaQuery began from [Kiranism's Next Shadcn Dashboard Starter](https://github.com/Kiranism/next-shadcn-dashboard-starter) and has since been rebuilt into the SemaQuery SPA. Thanks to the upstream template authors — and to every contributor who helps improve this project.

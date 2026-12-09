@@ -40,8 +40,8 @@ export function classifyAgentRequest(message: string): AgentRequestMode {
 
 export function smalltalkReply(message: string): string {
   return /[\u3400-\u9fff]/.test(message)
-    ? '你好！我是 Chainlake 的 AI 助手。我可以帮你分析数据、创建可视化图表，以及探索已连接的数据源中的信息。请问有什么可以帮你的？'
-    : 'Hello! I’m the Chainlake AI Agent. I can help with SQL, data analysis, finding tables and views, running read-only queries, and creating visualizations. What would you like to explore?';
+    ? '你好！我是 SemaQuery 的 AI 助手。我可以帮你分析数据、创建可视化图表，以及探索已连接的数据源中的信息。请问有什么可以帮你的？'
+    : 'Hello! I’m the SemaQuery AI Agent. I can help with SQL, data analysis, finding tables and views, running read-only queries, and creating visualizations. What would you like to explore?';
 }
 
 /**

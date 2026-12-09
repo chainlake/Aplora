@@ -1,15 +1,15 @@
 {
-  "name": "chainlake-console",
+  "name": "semaquery",
   "version": "1.1.9",
   "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chainlake/chainlake-console.git"
+    "url": "git+https://github.com/chainlake/semaquery.git"
   },
-  "homepage": "https://github.com/chainlake/chainlake-console#readme",
+  "homepage": "https://github.com/chainlake/semaquery#readme",
   "bugs": {
-    "url": "https://github.com/chainlake/chainlake-console/issues"
+    "url": "https://github.com/chainlake/semaquery/issues"
   },
   "author": {
     "name": "Chainlake",

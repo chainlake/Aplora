@@ -16,7 +16,7 @@ export interface ResolvedCapabilities {
  * that role, independent of any org membership. This is the Zitadel-side
  * custom role on the `chainlake-auth` Project, NOT Zitadel's own
  * instance/IAM admin (which governs Zitadel itself and has nothing to do
- * with Chainlake's app-level authorization). The role check is purely
+ * with SemaQuery's app-level authorization). The role check is purely
  * "does the user have it"; what it lets them do (promote a resource to
  * platform scope, manage platform-shared LLM models) is gated at each
  * endpoint, not in this helper.

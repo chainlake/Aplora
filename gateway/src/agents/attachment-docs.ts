@@ -48,6 +48,8 @@ function agentS3For(env: Env): AgentS3ClientLike {
 }
 
 export function agentBucketFor(env: Env): string {
+  // Default S3 bucket — legacy name kept so existing deploys keep reading
+  // their objects (MINIO_BUCKET overrides it).
   return env.MINIO_BUCKET || 'chainlake-agent-files';
 }
 

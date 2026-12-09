@@ -308,10 +308,10 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
         console.log('password-changed email: sending to', toEmail);
         const emailResult = await sendBrevoEmail(env, {
           senderEmail: 'noreply@example.com',
-          senderName: 'Chainlake',
+          senderName: 'SemaQuery',
           toEmail,
           toName: displayName,
-          subject: 'Your Chainlake password has been changed',
+          subject: 'Your SemaQuery password has been changed',
           htmlContent: passwordChangedHtml(displayName, appBaseUrl(env))
         });
         if (emailResult.ok) {
@@ -799,7 +799,7 @@ export async function handleRemoveMyPasswordless(env: Env, ctx: Identity, reques
  * live (manual testing): removing a passkey correctly notified (the
  * trigger right above this one), but adding one never did. Root cause
  * isn't a missed trigger -- it's structural. Adding a passkey no longer
- * runs ANY Chainlake gateway code at all: per this file's own header
+ * runs ANY SemaQuery gateway code at all: per this file's own header
  * comment above (the "Pivot found via real testing" one), the whole
  * WebAuthn ceremony was moved to run entirely on Zitadel's own hosted
  * page (auth.example.com) to work around a cross-origin RP ID problem

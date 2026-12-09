@@ -3238,7 +3238,7 @@ function createTool<T extends z.ZodTypeAny>(
   };
 }
 
-/** Build Chainlake's safe data tools (AI SDK-native) per request. */
+/** Build SemaQuery's safe data tools (AI SDK-native) per request. */
 export function createAgentTools(env: Env, ctx: Identity, observer: AgentToolObserver, audit: { sessionId: string; dashboardId?: string }): AgentTool[] {
   const dimensionShape = z.object({
     name: z.string(),

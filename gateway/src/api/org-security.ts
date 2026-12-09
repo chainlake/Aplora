@@ -96,7 +96,7 @@ function orgIdHeader(orgId: string): Record<string, string> {
  * false) rather than blocking every member out of an org because
  * Zitadel was briefly unreachable -- an availability incident on
  * Zitadel's side should degrade to "MFA not enforced right now", not
- * "nobody can use Chainlake at all".
+ * "nobody can use SemaQuery at all".
  */
 export async function getOrgForceMfa(env: Env, orgId: string): Promise<boolean> {
   const result = await callZitadelAsService(env, '/management/v1/policies/login', 'GET', undefined, orgIdHeader(orgId));
@@ -258,18 +258,18 @@ export async function handleUpdateOrgSecurity(
  * scope -- confirmed from zitadel.com/docs: "By default, the ZITADEL
  * Login uses the instance default settings. To trigger the specific
  * settings ... of an organization, you must provide the organization
- * scope." chainlake-console's OIDC login (user-manager.ts) never sends
+ * scope." semaquery's OIDC login (user-manager.ts) never sends
  * this scope, so the toggle had ZERO effect on actual login -- not a
  * bug in the toggle itself, a structural mismatch between Zitadel's
  * per-org Login Policy mechanism (designed for one-org-per-domain B2B)
- * and Chainlake's shared-login-domain, invitation-based multi-org model.
+ * and SemaQuery's shared-login-domain, invitation-based multi-org model.
  *
  * Worse: even adding that scope wouldn't fix it for INVITED members --
  * a confirmed, still-open Zitadel bug (github.com/zitadel/zitadel/issues/11869)
  * means `urn:zitadel:iam:org:id` only authenticates users whose
  * RESOURCE OWNER matches that org, rejecting users who merely have a
  * grant in it -- which is exactly how every org member other than a
- * personal-org's own owner exists in Chainlake's model
+ * personal-org's own owner exists in SemaQuery's model
  * (handleAddOrgMember grants access via CreateAuthorization, it doesn't
  * change resource ownership). So passing the org scope isn't a viable
  * fix here either.
@@ -279,7 +279,7 @@ export async function handleUpdateOrgSecurity(
  * situation: enforce at the APPLICATION layer, not the IdP's login step.
  * Login itself is unaffected (still uses whatever satisfies the
  * account's own/instance policy); this endpoint is what
- * chainlake-console calls when the active org is selected/switched, and
+ * semaquery calls when the active org is selected/switched, and
  * blocks access to THAT org's UI (not the whole app, not other orgs)
  * behind a "set up MFA to continue" wall if this returns
  * `required: true, satisfied: false`.
@@ -325,7 +325,7 @@ export async function handleGetOrgMfaEnforcementStatus(
   const factors = factorsBody.result ?? [];
   // Either TOTP (otp) or a passkey (u2f, Zitadel's WebAuthn-based
   // "Passwordless" factor -- see self-service.ts's own note on the
-  // Passwordless/Passkey naming) counts as MFA satisfied -- Chainlake
+  // Passwordless/Passkey naming) counts as MFA satisfied -- SemaQuery
   // doesn't currently distinguish which specific factor an org requires,
   // only whether ANY second factor is present, matching what the
   // Security page's toggle actually controls (Zitadel's `forceMfa`, not

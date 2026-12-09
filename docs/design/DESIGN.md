@@ -1,4 +1,4 @@
-# Chainlake Console DESIGN.md（初稿 · 待确认）
+# SemaQuery DESIGN.md（初稿 · 待确认）
 
 > 来源：全部规则可追溯到 `src/` 现有代码或已确认实现；找不到依据的标 **「建议，待确认」**。
 > 配套勘察：`docs/design/00-ui-current-state.md`。本任务不改产品代码。

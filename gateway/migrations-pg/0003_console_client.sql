@@ -14,7 +14,7 @@ VALUES (
   '["code"]',
   'none',
   true,
-  'Chainlake Console'
+  'SemaQuery'
 )
 ON CONFLICT ("clientId") DO UPDATE SET
   "redirectUris" = EXCLUDED."redirectUris",

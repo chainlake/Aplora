@@ -1,6 +1,6 @@
 # Chainlake AI Agent：自然语言到图表的完整实现
 
-> 深入分析 chainlake-console + chainlake-gateway 的 AI Agent 架构，详解从用户输入自然语言到 Recharts 图表渲染的全过程。
+> 深入分析 semaquery + chainlake-gateway 的 AI Agent 架构，详解从用户输入自然语言到 Recharts 图表渲染的全过程。
 
 ---
 
@@ -23,7 +23,7 @@
 
 ```mermaid
 graph TB
-    subgraph "chainlake-console (Frontend)"
+    subgraph "semaquery (Frontend)"
         A[User Input] --> B[AiAgentComposer]
         B --> C[AiAgentView]
         C --> D[Stream Consumer]
@@ -831,4 +831,4 @@ erDiagram
 ---
 
 *分析时间: 2026-07-31*
-*分析范围: ~/repos/chainlake-console/src/features/ai-agent/, ~/repos/chainlake-gateway/src/agents/, ~/repos/chainlake-gateway/src/api/agent.ts*
+*分析范围: ~/repos/semaquery/src/features/ai-agent/, ~/repos/chainlake-gateway/src/agents/, ~/repos/chainlake-gateway/src/api/agent.ts*

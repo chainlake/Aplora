@@ -9,6 +9,8 @@ import { getSharedCookieParentDomain } from './i18n';
  * parent-domain-scoped cookie (`Domain=example.com`) lets each side
  * publish/subscribe the latest theme choice. Payload is only a theme name.
  */
+// NOTE: cookie name is a wire contract with the login UI (already set in
+// users' browsers) — keep the legacy prefix when renaming the product.
 export const SHARED_THEME_COOKIE_NAME = 'chainlake-theme';
 
 export type ThemeCode = 'light' | 'dark' | 'system';

@@ -1,4 +1,4 @@
-# Chainlake Console agent guide
+# SemaQuery agent guide
 
 ## Runtime architecture
 
@@ -7,7 +7,7 @@ server can host the generated `dist/` files; the reference `Dockerfile`
 builds a two-stage nginx image (build with all `VITE_*` auth/gateway
 variables emptied, serve `dist/` with `/api/` reverse-proxied to the
 Gateway service configured at deploy time via `GATEWAY_UPSTREAM`).
-Chainlake Gateway is the backend-for-frontend API
+SemaQuery Gateway is the backend-for-frontend API
 and owns all privileged server work, including OIDC session validation, data access,
 AI streaming, and provider configuration.
 

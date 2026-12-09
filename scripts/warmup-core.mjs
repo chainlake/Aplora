@@ -1,5 +1,5 @@
 /**
- * Shared warmup logic for the Chainlake Console SPA edge cache.
+ * Shared warmup logic for the SemaQuery SPA edge cache.
  *
  * This file is the single source of truth for "given a deployed Vite bundle,
  * find every JS/CSS chunk and decide which ones to warm". The two entry

@@ -346,10 +346,10 @@ function listOrgs(byOrgId: Map<string, ZitadelUserGrant>): Identity['organizatio
 }
 
 /**
- * Platform Admin is a Chainlake-specific concept (see decision log): a
+ * Platform Admin is a SemaQuery-specific concept (see decision log): a
  * custom Zitadel Project Role, key `platform_admin`, on the chainlake-auth
  * Project — NOT Zitadel's own instance/IAM admin role, which governs the
- * Zitadel system itself and has nothing to do with Chainlake's app-level
+ * Zitadel system itself and has nothing to do with SemaQuery's app-level
  * authorization. Deliberately scanned across ALL of the user's grants
  * (any org), not just whichever org is currently active, since being a
  * platform admin isn't scoped to one customer org.

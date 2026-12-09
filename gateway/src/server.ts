@@ -47,6 +47,8 @@ const sql = createPostgresClient(
 // no-op for any other user).
 const notificationListenClient = createPostgresClient(buildDirectDatabaseUrlFromEnv(), { max: 1 });
 notificationListenClient
+  // Postgres LISTEN/NOTIFY channel name — a DB-side contract (triggers emit
+  // to it). Not branding: keep the legacy prefix when renaming the product.
   .listen('chainlake_notifications', (payload) => {
     let userId: string | undefined;
     try {

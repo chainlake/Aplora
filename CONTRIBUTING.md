@@ -1,4 +1,4 @@
-# Contributing to Chainlake Console
+# Contributing to SemaQuery
 
 Thanks for your interest in contributing. This guide covers the workflow;
 product context lives in `PRODUCT.md`, agent instructions in `AGENTS.md`,
@@ -8,7 +8,7 @@ and the user-facing overview in `README.md`.
 
 - Node.js 24.18.0 (see `.nvmrc`)
 - npm 11+
-- A running Chainlake Gateway (or compatible backend) for real data; without
+- A running SemaQuery Gateway (or compatible backend) for real data; without
   one, only mocked/E2E flows work
 
 ## Setup

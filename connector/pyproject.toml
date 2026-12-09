@@ -1,7 +1,7 @@
 [project]
 name = "chainlake-connector"
 version = "0.1.0"
-description = "Lightweight DB connector bridge for chainlake-console/gateway"
+description = "Lightweight DB connector bridge for semaquery/gateway"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",

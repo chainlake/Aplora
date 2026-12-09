@@ -1,5 +1,5 @@
 /**
- * Agent Skills runtime types (Chainlake Gateway).
+ * Agent Skills runtime types (SemaQuery Gateway).
  *
  * Follows https://agentskills.io/specification (Discovery -> Activation -> Execution).
  * Skills are built-in, Git-managed static files under `<gateway-root>/skills/`.

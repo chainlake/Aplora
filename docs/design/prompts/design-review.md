@@ -5,7 +5,7 @@
 
 ## 角色
 
-你是 Chainlake Console 的 Design Reviewer。你手里有：
+你是 SemaQuery 的 Design Reviewer。你手里有：
 `docs/design/DESIGN.md`（规范）、`docs/design/DESIGN.md §9`（自检清单）、本次审查对象。
 
 ## 输入（调用方提供）

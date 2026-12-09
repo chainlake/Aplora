@@ -48,6 +48,10 @@ export function authBaseURL(env: Pick<Env, 'APP_BASE_URL'>): string {
  * issuer mints JWT access tokens (`aud` = identifier, EdDSA-signed,
  * verifiable via the published JWKS); opaque tokens are fail-closed
  * server-side (see verifyToken in identity/better-auth-provider.ts).
+ *
+ * NOTE: the `urn:chainlake:` prefix is a token audience identifier baked
+ * into issued JWTs and the seeded oauthResource row — not branding. Keep
+ * it stable when renaming the product.
  */
 export const GATEWAY_API_RESOURCE = 'urn:chainlake:gateway:api';
 
@@ -99,7 +103,7 @@ export function createAuth({ baseURL, secret, pool: poolArg, appBaseURL }: AuthP
         resources: [
           {
             identifier: GATEWAY_API_RESOURCE,
-            name: 'Chainlake Gateway API',
+            name: 'SemaQuery Gateway API',
             accessTokenTtl: 3600,
             refreshTokenTtl: 60 * 60 * 24 * 30,
             allowedScopes: ['openid', 'profile', 'email', 'offline_access']

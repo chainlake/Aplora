@@ -1,6 +1,6 @@
 # Themes
 
-Chainlake Console themes are static CSS token sets consumed by the Vite SPA.
+SemaQuery themes are static CSS token sets consumed by the Vite SPA.
 The active theme is stored in the `active_theme` browser cookie and applied as a
 `data-theme` attribute on the document element.
 
@@ -12,7 +12,7 @@ The active theme is stored in the `active_theme` browser cookie and applied as a
 3. Register the theme in `src/components/themes/theme.config.ts`.
 4. Build with `npm run build` to verify the CSS is included in the SPA bundle.
 
-Use the existing Chainlake, Vercel, and Claude themes as token references.
+Use the existing SemaQuery, Vercel, and Claude themes as token references.
 
 ## Fonts
 
@@ -23,5 +23,5 @@ select from those faces through `--font-sans`, `--font-mono`, and
 ## Theme mode
 
 `next-themes` manages the light/dark class. The account menu exposes the
-light/dark control, while `ActiveThemeProvider` applies the selected Chainlake
+light/dark control, while `ActiveThemeProvider` applies the selected SemaQuery
 theme token set.

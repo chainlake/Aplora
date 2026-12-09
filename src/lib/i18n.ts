@@ -22,6 +22,9 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];
  * `Domain=example.com`) so both apps can publish/subscribe the user's
  * latest language choice. It carries only a language tag — no identity.
  */
+// NOTE: cookie name is a wire contract shared with the login UI and already
+// set in users' browsers — keep the `chainlake-` prefix when renaming the
+// product, or every existing visitor silently loses their shared preference.
 export const SHARED_LOCALE_COOKIE_NAME = 'chainlake-locale';
 
 /**

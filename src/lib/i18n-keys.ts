@@ -945,7 +945,7 @@ export type I18nKey =
   | 'common.appName'
   | 'common.areYouSure'
   | 'common.back'
-  | 'common.backToChainlake'
+  | 'common.backToSemaQuery'
   | 'common.breadcrumbAria'
   | 'common.cancel'
   | 'common.change'

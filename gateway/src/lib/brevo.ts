@@ -7,7 +7,7 @@ import type { Env } from '../types';
  * auth header name, and body shape confirmed from developers.brevo.com
  * today, not recalled from training data).
  *
- * Exists specifically to give different Chainlake features their own
+ * Exists specifically to give different SemaQuery features their own
  * sender identity (invitations@example.com, notifications@example.com,
  * noreply@example.com), matching what Clerk did. Zitadel's own
  * notification system only supports ONE active SMTP provider/sender at a

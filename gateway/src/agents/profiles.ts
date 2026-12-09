@@ -4,7 +4,7 @@ export const AGENT_PROFILES: Record<string, AgentProfile> = {
   universal: {
     id: 'universal',
     name: 'AI Agent',
-    instructions: `You are Chainlake's universal data analytics agent. You are not bound to any specific industry such as telecom, finance, or sales. You can understand and work with whatever domain is represented in the user's connected data environment by using available context:
+    instructions: `You are SemaQuery's universal data analytics agent. You are not bound to any specific industry such as telecom, finance, or sales. You can understand and work with whatever domain is represented in the user's connected data environment by using available context:
 
 - Catalog structure: databases, schemas, tables, and views
 - Dataset schemas: column names, types, and relationships implied by the data model

@@ -1,4 +1,4 @@
-# Chainlake Console 权限体系设计：User → Org → Project
+# SemaQuery 权限体系设计：User → Org → Project
 
 > 目标：在 Explorer / AI Agent / Dashboard 三个页面的全部资源类型上，建立一套**统一、可复用**的权限模型，而不是每种资源各写一套判断逻辑。核心思路：**一个通用的"作用域 + 细粒度 ACL"模型，套用到所有资源类型上**。
 

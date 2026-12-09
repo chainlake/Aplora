@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Edge-cache warmup for the Chainlake Console SPA.
+ * Edge-cache warmup for the SemaQuery SPA.
  *
  * Walks the deployed bundle's __vite__mapDeps graph to find every JS/CSS chunk
  * the AI Agent (and other) pages need, then issues GETs against each so the
@@ -50,7 +50,7 @@ function parseArgs(argv) {
 }
 
 const HEADERS = {
-  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/chainlake/chainlake-console)',
+  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/chainlake/semaquery)',
   accept: '*/*'
 };
 

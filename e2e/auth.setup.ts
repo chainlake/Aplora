@@ -60,12 +60,20 @@ async function captureBetterAuth(
   email: string,
   password: string
 ): Promise<void> {
-  // Idempotent seed: sign-up succeeds on first run, 422s afterwards.
-  await page.request
-    .post(`${baseURL}/api/auth/sign-up/email`, {
-      data: { name: 'E2E Tester', email, password }
-    })
-    .catch(() => undefined);
+  // Idempotent seed: sign-up succeeds on first run, 422 afterwards (or a
+  // 400 "already exists" on some versions). Anything else is a REAL problem
+  // (wrong endpoint, gateway down) — surface it instead of letting the form
+  // fail later with a misleading "invalid email or password".
+  const seed = await page.request.post(`${baseURL}/api/auth/sign-up/email`, {
+    data: { name: 'E2E Tester', email, password }
+  });
+  if (!seed.ok()) {
+    const body = await seed.text().catch(() => '');
+    const benign = seed.status() === 422 || /already|exists/i.test(body);
+    if (!benign) {
+      throw new Error(`[auth.setup] seed sign-up failed (${seed.status()}): ${body.slice(0, 300)}`);
+    }
+  }
 
   await page.goto('/auth/sign-in');
   // Two paths converge here: a fresh visitor sees the email form; a

@@ -1,4 +1,4 @@
-<!-- Thank you for contributing to Chainlake Console. -->
+<!-- Thank you for contributing to SemaQuery. -->
 
 ## What changed
 

@@ -1,6 +1,6 @@
 # Unified Data Catalog — Architecture Assessment (Phase 0)
 
-Date: 2026-11-12. Sources: direct code reads in chainlake-console / chainlake-gateway / chainlake-connector (no screenshot guessing).
+Date: 2026-11-12. Sources: direct code reads in semaquery / chainlake-gateway / chainlake-connector (no screenshot guessing).
 
 ## 1. What exists today (verified)
 

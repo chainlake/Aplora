@@ -36,7 +36,7 @@ belong in the Vite bundle.
 # Authority is the Zitadel instance base URL — no path suffix, the
 # OIDC client appends /.well-known/openid-configuration itself.
 VITE_ZITADEL_AUTHORITY=https://xxx-xxxx.zitadel.cloud
-VITE_ZITADEL_CLIENT_ID=1234567890@chainlake-console-dev
+VITE_ZITADEL_CLIENT_ID=1234567890@semaquery-dev
 VITE_GATEWAY_BASE_URL=http://localhost:8787
 ```
 

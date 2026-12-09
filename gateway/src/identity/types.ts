@@ -1,7 +1,7 @@
 import type { Env, Identity } from '../types';
 
 /**
- * Chainlake's domain-level identity model.
+ * SemaQuery's domain-level identity model.
  *
  * Business handlers must only see these concepts. Provider-specific role
  * keys (`org:admin` for Zitadel, `org_admin` for Logto) are translated at
@@ -65,7 +65,7 @@ export class IdentityError extends Error {
 export interface IdentityProvider {
   readonly kind: 'zitadel' | 'better-auth';
 
-  /** Verify the caller's bearer token and resolve Chainlake's Identity. */
+  /** Verify the caller's bearer token and resolve SemaQuery's Identity. */
   resolveIdentity(env: Env, request: Request): Promise<Identity>;
 
   getUser(env: Env, userId: string): Promise<UserProfile | null>;

@@ -33,7 +33,7 @@ const FOOTER_ROW = `
       </tr>
       <tr>
         <td style="padding:16px 32px 48px;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#747686;">
-          &copy; 2026 Chainlake
+          &copy; 2026 SemaQuery
         </td>
       </tr>
     </tbody>
@@ -61,7 +61,7 @@ function wrapInShell(preheader: string, bodyContent: string): string {
             <tbody>
               <tr>
                 <td align="left" valign="top" style="padding:16px 32px 8px 32px;">
-                  <p style="padding:0;margin:0;font-family:Helvetica,Arial,sans-serif;color:#111827;font-size:18px;line-height:26px;font-weight:700;">Chainlake</p>
+                  <p style="padding:0;margin:0;font-family:Helvetica,Arial,sans-serif;color:#111827;font-size:18px;line-height:26px;font-weight:700;">SemaQuery</p>
                 </td>
               </tr>
             </tbody>
@@ -125,14 +125,14 @@ export function passwordChangedHtml(displayName: string, appUrl: string = DEFAUL
       Hi ${escapeHtml(displayName)},
     </p>
     <p align="left" style="padding:0;margin:12px 0 0;font-family:Helvetica,Arial,sans-serif;color:#747686;font-size:14px;line-height:22px;">
-      The password for your Chainlake account was changed. If you made this change, you can safely ignore this email.
+      The password for your SemaQuery account was changed. If you made this change, you can safely ignore this email.
     </p>
     <p align="left" style="padding:0;margin:12px 0 0;font-family:Helvetica,Arial,sans-serif;color:#747686;font-size:14px;line-height:22px;">
       If you didn&rsquo;t make this change, please contact your organization admin immediately &mdash; your account may have been compromised.
     </p>
-    ${darkButton(`${appUrl}`, 'Log in to Chainlake')}
+    ${darkButton(`${appUrl}`, 'Log in to SemaQuery')}
   `;
-  return wrapInShell('Your Chainlake password has been changed', body);
+  return wrapInShell('Your SemaQuery password has been changed', body);
 }
 
 export function orgInviteHtml(displayName: string, orgName: string, role: 'org:admin' | 'org:member', appUrl: string = DEFAULT_APP_BASE_URL): string {
@@ -143,11 +143,11 @@ export function orgInviteHtml(displayName: string, orgName: string, role: 'org:a
       Hi ${escapeHtml(displayName)},
     </p>
     <p align="left" style="padding:0;margin:12px 0 0;font-family:Helvetica,Arial,sans-serif;color:#747686;font-size:14px;line-height:22px;">
-      You've been added to <strong style="color:#111827;">${escapeHtml(orgName)}</strong> on Chainlake as ${roleLabel}. You can now access the organization's projects and data.
+      You've been added to <strong style="color:#111827;">${escapeHtml(orgName)}</strong> on SemaQuery as ${roleLabel}. You can now access the organization's projects and data.
     </p>
-    ${darkButton(`${appUrl}`, 'Open Chainlake')}
+    ${darkButton(`${appUrl}`, 'Open SemaQuery')}
   `;
-  return wrapInShell(`You've been added to ${orgName} on Chainlake`, body);
+  return wrapInShell(`You've been added to ${orgName} on SemaQuery`, body);
 }
 
 export function roleChangedHtml(displayName: string, orgName: string, role: 'org:admin' | 'org:member', appUrl: string = DEFAULT_APP_BASE_URL): string {
@@ -163,7 +163,7 @@ export function roleChangedHtml(displayName: string, orgName: string, role: 'org
     <p align="left" style="padding:0;margin:12px 0 0;font-family:Helvetica,Arial,sans-serif;color:#747686;font-size:14px;line-height:22px;">
       Your role in <strong style="color:#111827;">${escapeHtml(orgName)}</strong> has been updated to <strong style="color:#111827;">${roleLabel}</strong>. ${roleDesc}
     </p>
-    ${darkButton(`${appUrl}`, 'Open Chainlake')}
+    ${darkButton(`${appUrl}`, 'Open SemaQuery')}
   `;
   return wrapInShell(`Your role in ${orgName} has changed`, body);
 }
@@ -177,7 +177,7 @@ export function memberRemovedHtml(displayName: string, orgName: string, appUrl: 
     <p align="left" style="padding:0;margin:12px 0 0;font-family:Helvetica,Arial,sans-serif;color:#747686;font-size:14px;line-height:22px;">
       You've been removed from <strong style="color:#111827;">${escapeHtml(orgName)}</strong> and no longer have access to its projects and data. If you believe this was a mistake, please contact the organization admin.
     </p>
-    ${darkButton(`${appUrl}`, 'Open Chainlake')}
+    ${darkButton(`${appUrl}`, 'Open SemaQuery')}
   `;
   return wrapInShell(`You've been removed from ${orgName}`, body);
 }

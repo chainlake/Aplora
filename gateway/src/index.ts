@@ -104,7 +104,7 @@ export async function route(request: Request, env: Env, ctx: Identity, url: URL)
   }
   // Trusted-domain management and identity-provider listing were removed
   // (review call): both are pure Zitadel-instance-level configuration with
-  // no relation to Chainlake's own org/permission data, so the Zitadel
+  // no relation to SemaQuery's own org/permission data, so the Zitadel
   // console itself is the only entry point now -- no gateway wrapper to
   // keep in sync with Zitadel's own API as it evolves.
   // Phase 2 Part B — org create/rename/member-management (service-account

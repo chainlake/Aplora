@@ -22,7 +22,7 @@
 # Optional / degraded gracefully when unset: Cloudflare Workers AI (whisper/
 # embeddings), Brevo email, SLayer sidecar, Google IdP.
 
-name: chainlake
+name: semaquery
 
 services:
   postgres:
