@@ -267,8 +267,7 @@ export function useGatewayRuntime(options: GatewayRuntimeOptions) {
       // (test-covered in `run-state-machine.test.ts`); this loop only applies
       // it and executes the declarative effects.
       const runEffects = (messageId: string, delta: Parameters<typeof foldStreamDelta>[1]) => {
-        const probe =
-          messagesRef.current.find((entry) => entry.id === messageId) ?? null;
+        const probe = messagesRef.current.find((entry) => entry.id === messageId) ?? null;
         // Effect selection never depends on message content (toasts,
         // invalidations and workspace notifications are delta-only), so a
         // mid-render probe is sufficient — the patch itself folds inside the

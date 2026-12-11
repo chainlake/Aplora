@@ -24,13 +24,9 @@ import type { Env, Identity } from '../types';
  *    endpoint that returns both `orgId` and the user's role in one call, so
  *    it's what we use for now. Revisit if Zitadel pulls the v1 Auth API.
  *
- * Platform Admin: implemented as a custom Zitadel Project Role
- * (`platform_admin`, on the chainlake-auth Project) rather than Clerk's
- * `private_metadata` field or Zitadel's own instance/IAM admin role (a
- * different, unrelated concept — see resolvePlatformRole() below for why).
- * Reuses the same grants lookup already made for org resolution, no extra
- * API call. Requires the role to actually be created and granted in
- * Zitadel — until then every user resolves to 'user'.
+ * Platform Admin tier: retired. There is no `platform_admin` role
+ * anymore -- org admins are the top of the hierarchy, so no cross-org
+ * flag is read here.
  */
 
 interface JwtHeader {
@@ -71,7 +67,8 @@ const jwksCache = new Map<string, { expiresAt: number; keys: Jwk[] }>();
 const grantsCache = new Map<string, { expiresAt: number; grants: ZitadelUserGrant[] }>();
 
 function decodeBase64Url(value: string): Uint8Array {
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+  const padded =
+    value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
   return Uint8Array.from(atob(padded), (item) => item.charCodeAt(0));
 }
 
@@ -170,7 +167,10 @@ const ZITADEL_FETCH_TIMEOUT_MS = 5_000;
  *  trust), just keyed off `client_id` since that's what a Zitadel JWT
  *  access token carries. */
 function trustedClientIds(env: Env): string[] {
-  return (env.ZITADEL_CLIENT_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+  return (env.ZITADEL_CLIENT_IDS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
 }
 
 async function discoverJwksUri(env: Env): Promise<string> {
@@ -188,7 +188,10 @@ async function discoverJwksUri(env: Env): Promise<string> {
   if (!response.ok) throw new Error('Unable to load Zitadel OIDC discovery document.');
   const doc = (await response.json()) as OidcDiscoveryDocument;
   if (!doc.jwks_uri) throw new Error('Zitadel discovery document is missing jwks_uri.');
-  discoveryCache.set(endpoint.base, { jwksUri: doc.jwks_uri, expiresAt: Date.now() + 60 * 60 * 1000 });
+  discoveryCache.set(endpoint.base, {
+    jwksUri: doc.jwks_uri,
+    expiresAt: Date.now() + 60 * 60 * 1000
+  });
   return doc.jwks_uri;
 }
 
@@ -287,17 +290,10 @@ function dedupeGrantsByOrg(grants: ZitadelUserGrant[]): Map<string, ZitadelUserG
 }
 
 /**
- * A single grant's `roleKeys` can (and, in testing, does) carry more than
- * one role -- e.g. `["org:admin", "platform_admin"]` for a user who is both
- * an org admin AND a platform admin. `roleKeys[0]` is NOT safe to treat as
- * "the" org role: Zitadel's array order isn't guaranteed to put the
- * intended org-scoped role first (bug found in testing -- an account with
- * both roles granted ended up with `organizationRole` resolving to
- * whichever role happened to sort first, silently failing the org-admin
- * gate). Explicitly prefer `org:admin` -- it's the only org-scoped role
- * that grants org-administration rights; `platform_admin` is a separate,
- * orthogonal, cross-org flag already handled by `resolvePlatformRole()`
- * below, not something this function should be picking between.
+ * A single grant's `roleKeys` can (and, in testing, did) carry more than
+ * one role -- array order isn't guaranteed to reflect intent, so pick
+ * deterministically rather than trusting roleKeys[0]: prefer `org:admin`,
+ * the only org-scoped role that grants org-administration rights.
  *
  * Resolution rules (docs/chainlake-permission-model.md §1):
  *   - any grant has `org:admin` -> 'org:admin'
@@ -325,11 +321,12 @@ function resolveOrg(
   requestedOrgId: string | null,
   byOrgId: Map<string, ZitadelUserGrant>
 ): { organizationId: string; organizationRole: string } | undefined {
-  const chosen = requestedOrgId && byOrgId.has(requestedOrgId)
-    ? byOrgId.get(requestedOrgId)
-    : byOrgId.size === 1
-      ? [...byOrgId.values()][0]
-      : undefined;
+  const chosen =
+    requestedOrgId && byOrgId.has(requestedOrgId)
+      ? byOrgId.get(requestedOrgId)
+      : byOrgId.size === 1
+        ? [...byOrgId.values()][0]
+        : undefined;
 
   if (!chosen?.orgId) return undefined;
   return { organizationId: chosen.orgId, organizationRole: pickOrgRole(chosen.roleKeys) };
@@ -346,17 +343,12 @@ function listOrgs(byOrgId: Map<string, ZitadelUserGrant>): Identity['organizatio
 }
 
 /**
- * Platform Admin is a SemaQuery-specific concept (see decision log): a
- * custom Zitadel Project Role, key `platform_admin`, on the chainlake-auth
- * Project — NOT Zitadel's own instance/IAM admin role, which governs the
- * Zitadel system itself and has nothing to do with SemaQuery's app-level
- * authorization. Deliberately scanned across ALL of the user's grants
- * (any org), not just whichever org is currently active, since being a
- * platform admin isn't scoped to one customer org.
+ * Retired: the platform tier was removed (org admins are the top of the
+ * hierarchy). Always 'user' now; the `platform_admin` Zitadel Project Role
+ * is no longer read.
  */
-function resolvePlatformRole(grants: ZitadelUserGrant[]): Identity['platformRole'] {
-  const isPlatformAdmin = grants.some((grant) => grant.roleKeys?.includes('platform_admin'));
-  return isPlatformAdmin ? 'platform_admin' : 'user';
+function resolvePlatformRole(_grants: ZitadelUserGrant[]): Identity['platformRole'] {
+  return 'user';
 }
 
 export async function verifyBrowserIdentity(request: Request, env: Env): Promise<Identity> {
@@ -368,17 +360,23 @@ export async function verifyBrowserIdentity(request: Request, env: Env): Promise
 
   const header = parsePart<JwtHeader>(encodedHeader);
   const claims = parsePart<ZitadelAccessTokenClaims>(encodedPayload);
-  if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new Error('Unsupported Zitadel access token.');
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string')
+    throw new Error('Unsupported Zitadel access token.');
 
   const authority = requiredAuthority(env);
   const issuer = requiredString(claims.iss, 'issuer');
-  if (issuer.replace(/\/$/, '') !== authority) throw new Error('Zitadel access token was issued by an untrusted authority.');
+  if (issuer.replace(/\/$/, '') !== authority)
+    throw new Error('Zitadel access token was issued by an untrusted authority.');
 
   const userId = requiredString(claims.sub, 'subject');
   const expiresAt = Number(claims.exp);
   const notBefore = claims.nbf === undefined ? undefined : Number(claims.nbf);
   const now = Math.floor(Date.now() / 1000);
-  if (!Number.isFinite(expiresAt) || expiresAt <= now || (notBefore !== undefined && (!Number.isFinite(notBefore) || notBefore > now + 5))) {
+  if (
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= now ||
+    (notBefore !== undefined && (!Number.isFinite(notBefore) || notBefore > now + 5))
+  ) {
     throw new Error('Expired Zitadel access token.');
   }
 
@@ -390,7 +388,13 @@ export async function verifyBrowserIdentity(request: Request, env: Env): Promise
 
   const jwk = (await zitadelKeys(env)).find((key) => key.kid === header.kid && key.kty === 'RSA');
   if (!jwk) throw new Error('Unknown Zitadel signing key.');
-  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
   const valid = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     key,

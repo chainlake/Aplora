@@ -144,7 +144,10 @@ export async function handleAgentStreamV2(
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     return failure('messages[] is required.');
   }
-  if (body.reasoningEffort !== undefined && (typeof body.reasoningEffort !== 'string' || body.reasoningEffort.length > 32)) {
+  if (
+    body.reasoningEffort !== undefined &&
+    (typeof body.reasoningEffort !== 'string' || body.reasoningEffort.length > 32)
+  ) {
     return failure('reasoningEffort must be a short string.');
   }
   if (body.locale !== undefined && (typeof body.locale !== 'string' || body.locale.length > 16)) {
@@ -158,7 +161,12 @@ export async function handleAgentStreamV2(
   }
   if (Array.isArray(body.attachments)) {
     for (const attachment of body.attachments) {
-      if (!attachment || typeof attachment !== 'object' || typeof attachment.fileId !== 'string' || !ATTACHMENT_ID_RE.test(attachment.fileId)) {
+      if (
+        !attachment ||
+        typeof attachment !== 'object' ||
+        typeof attachment.fileId !== 'string' ||
+        !ATTACHMENT_ID_RE.test(attachment.fileId)
+      ) {
         return failure('Each attachment needs a valid fileId.');
       }
     }
@@ -167,7 +175,8 @@ export async function handleAgentStreamV2(
     if (!Array.isArray(body.mentions)) return failure('mentions must be an array.', 400);
     if (body.mentions.length > 10) return failure('Too many mentions (max 10).', 400);
     for (const mention of body.mentions) {
-      if (!mention || typeof mention !== 'object') return failure('Each mention needs type + id/ref.', 400);
+      if (!mention || typeof mention !== 'object')
+        return failure('Each mention needs type + id/ref.', 400);
     }
   }
 
@@ -204,9 +213,10 @@ export async function handleAgentStreamV2(
   const activeThreadId: string = await (async () => {
     if (providedThreadId) return providedThreadId;
     const createdId = crypto.randomUUID();
-    const title = (typeof body.title === 'string' && body.title.trim()
-      ? body.title.trim()
-      : lastText || 'New chat'
+    const title = (
+      typeof body.title === 'string' && body.title.trim()
+        ? body.title.trim()
+        : lastText || 'New chat'
     ).slice(0, 56);
     await env.DB.prepare(
       'INSERT INTO agent_threads (id, org_id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
@@ -226,9 +236,7 @@ export async function handleAgentStreamV2(
         'SELECT id, name, mime, kind, size_bytes, storage_key, schema_json, expires_at, is_ephemeral, created_at FROM agent_uploads WHERE id = ? AND org_id = ? AND user_id = ?'
       )
         .bind(attachment.fileId!, ctx.orgId, ctx.sub)
-        .first<
-          import('../api/agent').AgentUploadRef & { created_at: string }
-        >();
+        .first<import('../api/agent').AgentUploadRef & { created_at: string }>();
       if (!row) return failure('File not found.', 404);
       if (isUploadExpired(row)) {
         const expired = failure('File expired.', 410);
@@ -239,11 +247,16 @@ export async function handleAgentStreamV2(
         return failure('Image is too large for vision (max 10MB).', 413);
       }
       if ((row.is_ephemeral ?? 0) !== 0) {
-        await env.DB.prepare('UPDATE agent_uploads SET expires_at = ? WHERE id = ? AND is_ephemeral = 1')
+        await env.DB.prepare(
+          'UPDATE agent_uploads SET expires_at = ? WHERE id = ? AND is_ephemeral = 1'
+        )
           .bind(slideEphemeralExpiry(row.created_at), row.id)
           .run();
       }
-      const sheet = typeof attachment.sheet === 'string' && attachment.sheet.trim() ? attachment.sheet.trim() : undefined;
+      const sheet =
+        typeof attachment.sheet === 'string' && attachment.sheet.trim()
+          ? attachment.sheet.trim()
+          : undefined;
       verified.push(toVerifiedAttachment(row, sheet));
     }
     for (const entry of verified) {
@@ -266,9 +279,17 @@ export async function handleAgentStreamV2(
   const userMessageId = crypto.randomUUID();
   if (lastText) {
     try {
-      await env.DB.prepare('INSERT INTO agent_messages (id, thread_id, role, content, attachments_json, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(userMessageId, activeThreadId, 'user', lastText.slice(0, 8000), attachmentsJson, now).run();
+      await env.DB.prepare(
+        'INSERT INTO agent_messages (id, thread_id, role, content, attachments_json, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(userMessageId, activeThreadId, 'user', lastText.slice(0, 8000), attachmentsJson, now)
+        .run();
     } catch {
-      await env.DB.prepare('INSERT INTO agent_messages (id, thread_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)').bind(userMessageId, activeThreadId, 'user', lastText.slice(0, 8000), now).run();
+      await env.DB.prepare(
+        'INSERT INTO agent_messages (id, thread_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)'
+      )
+        .bind(userMessageId, activeThreadId, 'user', lastText.slice(0, 8000), now)
+        .run();
     }
   }
   const mentionRefs: string[] = [];
@@ -278,13 +299,23 @@ export async function handleAgentStreamV2(
       let target;
       try {
         target = parsePinBody(
-          m.type === 'db_table' ? { itemType: 'db_table', ref: m.ref } : { itemType: m.type, ref: m.id, fileId: typeof m.id === 'string' ? m.id : undefined }
+          m.type === 'db_table'
+            ? { itemType: 'db_table', ref: m.ref }
+            : { itemType: m.type, ref: m.id, fileId: typeof m.id === 'string' ? m.id : undefined }
         );
       } catch (error) {
         return failure(error instanceof Error ? error.message : 'Invalid mention.', 400);
       }
       try {
-        const pinned = await pinSessionItem(env, ctx, activeThreadId, target, 'user_pin', userMessageId, true);
+        const pinned = await pinSessionItem(
+          env,
+          ctx,
+          activeThreadId,
+          target,
+          'user_pin',
+          userMessageId,
+          true
+        );
         mentionRefs.push(pinned.refId);
       } catch (error) {
         if (error instanceof PinError) return failure(error.message, error.status);
@@ -292,7 +323,9 @@ export async function handleAgentStreamV2(
       }
     }
   }
-  await env.DB.prepare('UPDATE agent_threads SET updated_at = ? WHERE id = ?').bind(now, activeThreadId).run();
+  await env.DB.prepare('UPDATE agent_threads SET updated_at = ? WHERE id = ?')
+    .bind(now, activeThreadId)
+    .run();
 
   // Prefer the server-rebuilt history (carries tool_digest blocks); the
   // client transcript stays as the fallback for fresh threads.
@@ -318,7 +351,14 @@ export async function handleAgentStreamV2(
     }
   }
   const effortOverride = resolveRequestEffort(body.reasoningEffort, selected);
-  const aiModel = await createAiSdkModel(env, selected, activeThreadId, effortOverride, undefined, undefined);
+  const aiModel = await createAiSdkModel(
+    env,
+    selected,
+    activeThreadId,
+    effortOverride,
+    undefined,
+    undefined
+  );
 
   const requestCtx = await resolveRequestContext(env, ctx, { attachments: verified });
   const { conn, fileOnlyMode } = requestCtx;
@@ -362,7 +402,9 @@ export async function handleAgentStreamV2(
   };
 
   const requestMode =
-    verified.length + historyImages.length > 0 ? 'analysis' : classifyAgentRequest(lastText || 'data question');
+    verified.length + historyImages.length > 0
+      ? 'analysis'
+      : classifyAgentRequest(lastText || 'data question');
 
   // Smalltalk answers locally (no model call), exactly like the legacy path.
   if (requestMode === 'smalltalk') {
@@ -406,7 +448,9 @@ export async function handleAgentStreamV2(
     const audit = { sessionId: activeThreadId, dashboardId: body.dashboardId };
     if (fileOnlyMode) {
       tools = [
-        ...createAgentTools(env, ctx, observer, audit).filter((t) => FILE_ONLY_TOOL_NAMES.has(t.name)),
+        ...createAgentTools(env, ctx, observer, audit).filter((t) =>
+          FILE_ONLY_TOOL_NAMES.has(t.name)
+        ),
         createQueryFileTool(env, ctx, observer, { sessionId: activeThreadId })
       ];
     } else {
@@ -460,11 +504,18 @@ export async function handleAgentStreamV2(
       requestCtx
     );
   }
-  const history: ModelMessage[] = buildHistoryMessages(systemPrompt, requestMessages, attachmentCtx);
+  const history: ModelMessage[] = buildHistoryMessages(
+    systemPrompt,
+    requestMessages,
+    attachmentCtx
+  );
 
   // Per-category quotas enforced inside execute (same limits as legacy loop).
   const navToolLimit = positiveIntEnv(env.AGENT_NAV_TOOL_LIMIT, DEFAULT_NAV_TOOL_LIMIT);
-  const substantiveToolLimit = positiveIntEnv(env.AGENT_SUBSTANTIVE_TOOL_LIMIT, DEFAULT_SUBSTANTIVE_TOOL_LIMIT);
+  const substantiveToolLimit = positiveIntEnv(
+    env.AGENT_SUBSTANTIVE_TOOL_LIMIT,
+    DEFAULT_SUBSTANTIVE_TOOL_LIMIT
+  );
   let navigationCount = 0;
   let substantiveCount = 0;
   const countFor = (name: string) => {
@@ -489,7 +540,10 @@ export async function handleAgentStreamV2(
         try {
           // No SSE status beats on the official protocol (the transport
           // streams tool-call parts natively); heartbeat is a noop keepalive.
-          result = await invokeToolWithHeartbeat(() => toolRef.execute(record), () => {});
+          result = await invokeToolWithHeartbeat(
+            () => toolRef.execute(record),
+            () => {}
+          );
         } catch (error) {
           result = { error: error instanceof Error ? error.message : 'Tool execution failed.' };
         }
@@ -645,6 +699,10 @@ export async function handleAgentStreamV2(
               await usagePromise;
               await recordAgentToolItems(env, ctx, activeThreadId, messageId, toolCalls, () => {});
             } catch (error) {
+              console.error(
+                '[agent-v2] onFinish error:',
+                error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+              );
               await persistInvocationError(env, ctx, {
                 sessionId: activeThreadId,
                 provider: selected.provider,

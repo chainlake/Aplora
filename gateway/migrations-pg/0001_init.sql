@@ -586,7 +586,7 @@ ALTER TABLE resource_permissions DROP CONSTRAINT IF EXISTS resource_permissions_
 ALTER TABLE resource_permissions ADD CONSTRAINT resource_permissions_resource_type_check
   CHECK (resource_type IN (
     'data_source', 'saved_query', 'dashboard', 'chart', 'agent_session',
-    'knowledge_doc', 'skill', 'semantic_model', 'dataset'
+    'knowledge_doc', 'skill', 'semantic_model', 'dataset', 'app'
   ));
 
 CREATE UNIQUE INDEX IF NOT EXISTS resource_permissions_resource_idx
@@ -1527,19 +1527,21 @@ CREATE INDEX IF NOT EXISTS workspace_notebooks_org_updated_idx
 
 -- Narrow the resource_type CHECKs back (same idempotent DROP + re-ADD
 -- pattern as above; relies on Postgres's default auto-generated
--- constraint names). 'data_app' is gone from both tables.
+-- constraint names). 'data_app' is gone from both tables. 'app' is kept:
+-- the unified App artifact (0006_apps) re-widens to admit it, and replaying
+-- this narrowing over existing 'app' rows would otherwise fail validation.
 ALTER TABLE resource_permissions DROP CONSTRAINT IF EXISTS resource_permissions_resource_type_check;
 ALTER TABLE resource_permissions ADD CONSTRAINT resource_permissions_resource_type_check
   CHECK (resource_type IN (
     'data_source', 'saved_query', 'dashboard', 'chart', 'agent_session',
-    'knowledge_doc', 'skill', 'semantic_model', 'dataset'
+    'knowledge_doc', 'skill', 'semantic_model', 'dataset', 'app'
   ));
 
 ALTER TABLE scope_promotion_requests DROP CONSTRAINT IF EXISTS scope_promotion_requests_resource_type_check;
 ALTER TABLE scope_promotion_requests ADD CONSTRAINT scope_promotion_requests_resource_type_check
   CHECK (resource_type IN (
     'data_source', 'saved_query', 'dashboard', 'chart', 'agent_session',
-    'knowledge_doc', 'skill', 'semantic_model'
+    'knowledge_doc', 'skill', 'semantic_model', 'app'
   ));
 
 -- ---------------------------------------------------------------------------

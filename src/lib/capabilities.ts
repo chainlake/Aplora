@@ -5,7 +5,6 @@ import { gatewayFetch } from '@/lib/gateway-client';
 
 export interface Capabilities {
   organizationAdmin: boolean;
-  platformAdmin: boolean;
 }
 
 /**
@@ -24,8 +23,7 @@ export function capabilitiesQueryOptions() {
       const body = (await response.json()) as { data: Record<string, unknown> };
       const organizationAdmin = (body.data.organizationAdmin as boolean) ?? false;
       return {
-        organizationAdmin,
-        platformAdmin: (body.data.platformAdmin as boolean) ?? false
+        organizationAdmin
       };
     },
     staleTime: 60_000

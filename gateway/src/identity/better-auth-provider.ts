@@ -56,7 +56,8 @@ function internalBase(env: Env): string {
 }
 
 function decodeBase64Url(value: string): Uint8Array {
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+  const padded =
+    value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
   return Uint8Array.from(atob(padded), (item) => item.charCodeAt(0));
 }
 
@@ -75,10 +76,15 @@ async function discoveryJwksUri(env: Env): Promise<string> {
   const response = await fetch(`${internalBase(env)}/.well-known/openid-configuration`, {
     signal: AbortSignal.timeout(5000)
   });
-  if (!response.ok) throw new IdentityError('provider_unavailable', 'Better Auth discovery is unavailable.');
+  if (!response.ok)
+    throw new IdentityError('provider_unavailable', 'Better Auth discovery is unavailable.');
   const document = (await response.json()) as { jwks_uri?: string };
-  if (!document.jwks_uri) throw new IdentityError('provider_unavailable', 'Better Auth discovery has no jwks_uri.');
-  discoveryCache.set(issuer, { jwksUri: document.jwks_uri, expiresAt: Date.now() + 60 * 60 * 1000 });
+  if (!document.jwks_uri)
+    throw new IdentityError('provider_unavailable', 'Better Auth discovery has no jwks_uri.');
+  discoveryCache.set(issuer, {
+    jwksUri: document.jwks_uri,
+    expiresAt: Date.now() + 60 * 60 * 1000
+  });
   return document.jwks_uri;
 }
 
@@ -93,9 +99,11 @@ async function issuerKeys(env: Env): Promise<Jwk[]> {
   const response = await fetch(`http://127.0.0.1:${Number(process.env.PORT ?? 8080)}${path}`, {
     signal: AbortSignal.timeout(5000)
   });
-  if (!response.ok) throw new IdentityError('provider_unavailable', 'Better Auth JWKS is unavailable.');
+  if (!response.ok)
+    throw new IdentityError('provider_unavailable', 'Better Auth JWKS is unavailable.');
   const body = (await response.json()) as { keys?: Jwk[] };
-  if (!Array.isArray(body.keys)) throw new IdentityError('provider_unavailable', 'Better Auth JWKS is invalid.');
+  if (!Array.isArray(body.keys))
+    throw new IdentityError('provider_unavailable', 'Better Auth JWKS is invalid.');
   jwksCache.set(issuer, { keys: body.keys, expiresAt: Date.now() + 60 * 60 * 1000 });
   return body.keys;
 }
@@ -108,7 +116,13 @@ async function importKey(jwk: Jwk): Promise<CryptoKey> {
     const namedCurve = jwk.crv === 'P-384' ? 'P-384' : jwk.crv === 'P-521' ? 'P-521' : 'P-256';
     return crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve }, false, ['verify']);
   }
-  return crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
 }
 
 function tokenAlgorithm(headerAlg: unknown, jwk: Jwk): { name: string; hash?: unknown } | null {
@@ -130,11 +144,15 @@ async function verifyToken(env: Env, token: string): Promise<BetterAuthTokenClai
     throw new IdentityError('unauthenticated', 'Unsupported Better Auth access token.');
   }
   const issuer = betterAuthIssuer(env);
-  if (claims.iss !== issuer) throw new IdentityError('unauthenticated', 'Token was issued by an untrusted issuer.');
+  if (claims.iss !== issuer)
+    throw new IdentityError('unauthenticated', 'Token was issued by an untrusted issuer.');
   const aud = claims.aud;
   const audiences = Array.isArray(aud) ? aud : [aud];
   if (!audiences.includes(GATEWAY_API_RESOURCE)) {
-    throw new IdentityError('unauthenticated', 'Token was not issued for the Gateway API (missing resource audience).');
+    throw new IdentityError(
+      'unauthenticated',
+      'Token was not issued for the Gateway API (missing resource audience).'
+    );
   }
   const userId = typeof claims.sub === 'string' && claims.sub ? claims.sub : null;
   if (!userId) throw new IdentityError('unauthenticated', 'Token has no subject.');
@@ -155,12 +173,24 @@ async function verifyToken(env: Env, token: string): Promise<BetterAuthTokenClai
     asArrayBuffer(decodeBase64Url(encodedSignature)),
     data
   );
-  if (!valid) throw new IdentityError('unauthenticated', 'Invalid Better Auth access token signature.');
+  if (!valid)
+    throw new IdentityError('unauthenticated', 'Invalid Better Auth access token signature.');
   return claims;
 }
 
 function toApiRole(role: WorkspaceRole): 'org:admin' | 'org:member' {
   return role === 'owner' || role === 'admin' ? 'org:admin' : 'org:member';
+}
+
+/**
+ * The `organizationRole` value every downstream gate compares against
+ * ('org:admin' / 'org:member'). Raw membership rows carry workspace roles
+ * ('owner' | 'admin' | ...); passing those through unmapped locked real
+ * org admins out with "Organization administrator access required."
+ * Exported for tests.
+ */
+export function resolveOrgApiRole(rawRole: string | undefined | null): 'org:admin' | 'org:member' {
+  return toApiRole(mapWorkspaceRole(rawRole));
 }
 
 async function membershipsOf(env: Env, userId: string): Promise<MembershipRow[]> {
@@ -188,16 +218,6 @@ function pickActive(
   return undefined;
 }
 
-async function platformAdminEmails(env: Env): Promise<Set<string>> {
-  const raw = process.env.PLATFORM_ADMIN_EMAILS ?? (env as { PLATFORM_ADMIN_EMAILS?: string }).PLATFORM_ADMIN_EMAILS ?? '';
-  return new Set(
-    String(raw)
-      .split(',')
-      .map((part) => part.trim().toLowerCase())
-      .filter(Boolean)
-  );
-}
-
 export class BetterAuthIdentityProvider implements IdentityProvider {
   readonly kind = 'better-auth' as const;
 
@@ -208,20 +228,24 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
     const userId = String(claims.sub);
     const memberships = await membershipsOf(env, userId);
     const active = pickActive(request.headers.get('X-Org-Id'), memberships);
-    const user = await this.getUser(env, userId);
-    const admins = await platformAdminEmails(env);
     return {
       sub: userId,
       orgId: `user:${userId}`,
       organizationId: active?.org_id,
-      organizationRole: active ? mapWorkspaceRole(active.role) : undefined,
+      // toApiRole (not the raw WorkspaceRole): every downstream gate
+      // compares against 'org:admin' / 'org:member'. The raw workspace
+      // role ('admin') failed those gates and locked real org admins out
+      // with "Organization administrator access required."
+      organizationRole: active ? resolveOrgApiRole(active.role) : undefined,
       organizations: memberships.map((m) => ({
         id: m.org_id,
         name: m.display_name ?? undefined,
         role: toApiRole(mapWorkspaceRole(m.role))
       })),
-      platformRole:
-        user?.email && admins.has(user.email.toLowerCase()) ? 'platform_admin' : 'user',
+      // No platform tier: org admins are the top of the hierarchy.
+      // platformRole stays 'user' for every identity; the removed
+      // PLATFORM_ADMIN_EMAILS allowlist has no replacement.
+      platformRole: 'user',
       exp: Number(claims.exp)
     };
   }
@@ -244,7 +268,10 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
     };
   }
 
-  async createWorkspace(env: Env, input: CreateWorkspaceInput): Promise<{ id: string; name: string }> {
+  async createWorkspace(
+    env: Env,
+    input: CreateWorkspaceInput
+  ): Promise<{ id: string; name: string }> {
     const id = `org_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const now = new Date().toISOString();
     await env.DB.prepare(
@@ -278,7 +305,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
   async deleteWorkspace(env: Env, workspaceId: string): Promise<void> {
     const { cascadeDeleteOrgData } = await import('../api/org-admin');
     await cascadeDeleteOrgData(env, workspaceId);
-    await env.DB.prepare('DELETE FROM organization_memberships WHERE org_id = ?').bind(workspaceId).run();
+    await env.DB.prepare('DELETE FROM organization_memberships WHERE org_id = ?')
+      .bind(workspaceId)
+      .run();
     await env.DB.prepare('DELETE FROM organizations WHERE id = ?').bind(workspaceId).run();
   }
 
@@ -291,7 +320,13 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
        ORDER BY m.created_at ASC`
     )
       .bind(workspaceId)
-      .all<{ user_id: string; role: string; name: string | null; email: string | null; image: string | null }>();
+      .all<{
+        user_id: string;
+        role: string;
+        name: string | null;
+        email: string | null;
+        image: string | null;
+      }>();
     return (result.results ?? []).map((row) => ({
       memberId: row.user_id,
       userId: row.user_id,
@@ -304,7 +339,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
   }
 
   async addWorkspaceMember(env: Env, input: AddWorkspaceMemberInput): Promise<WorkspaceMember> {
-    const user = await env.DB.prepare('SELECT id, name, email, image FROM "user" WHERE lower(email) = lower(?)')
+    const user = await env.DB.prepare(
+      'SELECT id, name, email, image FROM "user" WHERE lower(email) = lower(?)'
+    )
       .bind(input.email)
       .first<{ id: string; name: string | null; email: string; image: string | null }>();
     if (!user) {
@@ -331,8 +368,15 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
     };
   }
 
-  async updateWorkspaceMemberRole(env: Env, workspaceId: string, memberId: string, role: WorkspaceRole): Promise<void> {
-    await env.DB.prepare('UPDATE organization_memberships SET role = ? WHERE org_id = ? AND user_id = ?')
+  async updateWorkspaceMemberRole(
+    env: Env,
+    workspaceId: string,
+    memberId: string,
+    role: WorkspaceRole
+  ): Promise<void> {
+    await env.DB.prepare(
+      'UPDATE organization_memberships SET role = ? WHERE org_id = ? AND user_id = ?'
+    )
       .bind(role, workspaceId, memberId)
       .run();
   }
@@ -343,7 +387,11 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
       .run();
   }
 
-  async listWorkspaceMemberUserIds(env: Env, workspaceId: string, roles?: WorkspaceRole[]): Promise<string[]> {
+  async listWorkspaceMemberUserIds(
+    env: Env,
+    workspaceId: string,
+    roles?: WorkspaceRole[]
+  ): Promise<string[]> {
     const result =
       roles && roles.length > 0
         ? await env.DB.prepare(
@@ -357,10 +405,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
     return (result.results ?? []).map((row) => row.user_id);
   }
 
-  async getPlatformRole(env: Env, userId: string): Promise<'platform_admin' | 'user'> {
-    const user = await this.getUser(env, userId);
-    const admins = await platformAdminEmails(env);
-    return user?.email && admins.has(user.email.toLowerCase()) ? 'platform_admin' : 'user';
+  async getPlatformRole(_env: Env, _userId: string): Promise<'user'> {
+    // Retired: the platform tier was removed. Always 'user'.
+    return 'user';
   }
 
   async hasMfa(): Promise<boolean> {
@@ -371,7 +418,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
   }
 
   async deleteUser(env: Env, userId: string): Promise<void> {
-    await env.DB.prepare('DELETE FROM organization_memberships WHERE user_id = ?').bind(userId).run();
+    await env.DB.prepare('DELETE FROM organization_memberships WHERE user_id = ?')
+      .bind(userId)
+      .run();
     await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(userId).run();
   }
 
@@ -387,7 +436,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
       await env.DB.prepare('UPDATE "user" SET name = ? WHERE id = ?').bind(name, userId).run();
     }
     if (input.avatarUrl !== undefined) {
-      await env.DB.prepare('UPDATE "user" SET image = ? WHERE id = ?').bind(input.avatarUrl, userId).run();
+      await env.DB.prepare('UPDATE "user" SET image = ? WHERE id = ?')
+        .bind(input.avatarUrl, userId)
+        .run();
     }
   }
 
@@ -422,7 +473,13 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
       `SELECT id, "expiresAt", "createdAt", "ipAddress", "userAgent" FROM session WHERE "userId" = ? ORDER BY "createdAt" DESC`
     )
       .bind(userId)
-      .all<{ id: string; expiresAt: string; createdAt: string; ipAddress: string | null; userAgent: string | null }>();
+      .all<{
+        id: string;
+        expiresAt: string;
+        createdAt: string;
+        ipAddress: string | null;
+        userAgent: string | null;
+      }>();
     return (result.results ?? []).map((row) => ({
       id: row.id,
       creationDate: row.createdAt,
@@ -434,7 +491,9 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
   }
 
   async revokeSession(env: Env, userId: string, sessionId: string): Promise<void> {
-    await env.DB.prepare('DELETE FROM session WHERE id = ? AND "userId" = ?').bind(sessionId, userId).run();
+    await env.DB.prepare('DELETE FROM session WHERE id = ? AND "userId" = ?')
+      .bind(sessionId, userId)
+      .run();
   }
 
   async listMfaVerifications(): Promise<ProviderMfaVerification[]> {
@@ -442,15 +501,28 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
   }
 
   async createTotp(): Promise<{ secret: string; url?: string }> {
-    throw new IdentityError('not_supported', 'MFA enrollment is not enabled on the better-auth provider yet.');
+    throw new IdentityError(
+      'not_supported',
+      'MFA enrollment is not enabled on the better-auth provider yet.'
+    );
   }
 
   async deleteMfaVerification(): Promise<void> {
-    throw new IdentityError('not_supported', 'MFA enrollment is not enabled on the better-auth provider yet.');
+    throw new IdentityError(
+      'not_supported',
+      'MFA enrollment is not enabled on the better-auth provider yet.'
+    );
   }
 
   async listAuditLogs(): Promise<
-    Array<{ id: string; key: string; userId?: string; applicationId?: string; createdAt: string; payload?: unknown }>
+    Array<{
+      id: string;
+      key: string;
+      userId?: string;
+      applicationId?: string;
+      createdAt: string;
+      payload?: unknown;
+    }>
   > {
     // No provider-side audit trail is stored for better-auth identities;
     // gateway-side audit (permission_audit_log) remains the record.
@@ -469,7 +541,11 @@ export class BetterAuthIdentityProvider implements IdentityProvider {
     }
   }
 
-  async setWorkspaceCustomData(env: Env, workspaceId: string, customData: Record<string, unknown>): Promise<void> {
+  async setWorkspaceCustomData(
+    env: Env,
+    workspaceId: string,
+    customData: Record<string, unknown>
+  ): Promise<void> {
     await env.DB.prepare('UPDATE organizations SET custom_data = ?, updated_at = ? WHERE id = ?')
       .bind(JSON.stringify(customData), new Date().toISOString(), workspaceId)
       .run();

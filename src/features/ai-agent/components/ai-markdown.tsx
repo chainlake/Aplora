@@ -348,12 +348,18 @@ const markdownComponents: Components = {
     <TableRow {...props}>{children}</TableRow>
   ),
   th: ({ children, ...props }: ComponentPropsWithoutRef<'th'>) => (
-    <TableHead className='text-muted-foreground px-3 font-sans text-body font-medium normal-case tracking-normal' {...props}>
+    <TableHead
+      className='text-muted-foreground px-3 font-sans text-body font-medium normal-case tracking-normal'
+      {...props}
+    >
       {children}
     </TableHead>
   ),
   td: ({ children, ...props }: ComponentPropsWithoutRef<'td'>) => (
-    <TableCell className='text-body px-3 py-2.5 align-top whitespace-normal tabular-nums' {...props}>
+    <TableCell
+      className='text-body px-3 py-2.5 align-top whitespace-normal tabular-nums'
+      {...props}
+    >
       {children}
     </TableCell>
   ),

@@ -192,10 +192,13 @@ describe('attachmentStatusToast', () => {
       attachmentStatusToast({ type: 'status', status: 'Attachment needs a vision-capable model' }),
       { level: 'warning', text: 'Attachment needs a vision-capable model' }
     );
-    assert.deepEqual(attachmentStatusToast({ type: 'status', status: 'Reading attached file(s)' }), {
-      level: 'info',
-      text: 'Reading attached file(s)'
-    });
+    assert.deepEqual(
+      attachmentStatusToast({ type: 'status', status: 'Reading attached file(s)' }),
+      {
+        level: 'info',
+        text: 'Reading attached file(s)'
+      }
+    );
     assert.equal(attachmentStatusToast({ type: 'status', status: 'Working…' }), null);
     assert.equal(attachmentStatusToast({ type: 'text-delta', status: 'attached?' }), null);
   });
@@ -238,19 +241,31 @@ describe('foldStreamDelta', () => {
   });
 
   it('folds thinking deltas without effects', () => {
-    const thinking = foldStreamDelta(assistantMessage(), delta({ type: 'thinking-delta', text: 'hmm', step: 1 }));
+    const thinking = foldStreamDelta(
+      assistantMessage(),
+      delta({ type: 'thinking-delta', text: 'hmm', step: 1 })
+    );
     assert.equal(thinking.message.thinking?.length, 1);
     const done = foldStreamDelta(thinking.message, delta({ type: 'thinking-done', step: 1 }));
     assert.equal(done.message.thinking?.[0].status, 'done');
   });
 
   it('creates then completes tool calls, flagging model writers', () => {
-    const called = foldStreamDelta(assistantMessage(), delta({ type: 'tool-call', tool: 'define_model', args: {}, step: 1, toolCallId: 'server-1' }));
+    const called = foldStreamDelta(
+      assistantMessage(),
+      delta({ type: 'tool-call', tool: 'define_model', args: {}, step: 1, toolCallId: 'server-1' })
+    );
     assert.equal(called.message.toolCalls?.length, 1);
     assert.equal(called.message.toolCalls?.[0].id, 'server-1');
     const completed = foldStreamDelta(
       called.message,
-      delta({ type: 'tool-complete', tool: 'define_model', step: 1, toolCallId: 'server-1', result: { model: { id: 'm-1' } } })
+      delta({
+        type: 'tool-complete',
+        tool: 'define_model',
+        step: 1,
+        toolCallId: 'server-1',
+        result: { model: { id: 'm-1' } }
+      })
     );
     assert.equal(completed.message.toolCalls?.[0].status, 'complete');
     assert.deepEqual(completed.effects, [{ type: 'invalidate-models' }]);

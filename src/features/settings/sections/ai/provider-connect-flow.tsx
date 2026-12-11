@@ -26,6 +26,7 @@ import {
   providerConnectTransition
 } from './provider-connect-machine';
 import { userFacingError } from '@/lib/user-error';
+import { fetchProviderModels } from './org-providers-service';
 
 export type ProviderScope = 'platform' | 'org' | 'personal';
 
@@ -204,6 +205,11 @@ function ProviderConnectForm({
       ? editing.models.map((m) => ({ id: m.id, name: m.name, model: m.model }))
       : emptyModels()
   );
+  // Astonish-style auto-discovery: probe the provider's /models endpoint
+  // and let the user pick instead of typing ids by hand.
+  const [fetchingModels, setFetchingModels] = React.useState(false);
+  const [fetchedModels, setFetchedModels] = React.useState<string[] | null>(null);
+  const [selectedFetched, setSelectedFetched] = React.useState<string[]>([]);
   const { t } = useTranslation();
 
   const submit = (event: React.FormEvent) => {
@@ -288,15 +294,92 @@ function ProviderConnectForm({
       <div className='space-y-1.5'>
         <div className='flex items-center justify-between'>
           <Label>{t('aiSettings.modelsLabel')}</Label>
-          <Button
-            type='button'
-            size='sm'
-            variant='ghost'
-            onClick={() => setModels([...models, { name: '', model: '' }])}
-          >
-            <Icons.add /> {t('aiSettings.addModel')}
-          </Button>
+          <div className='flex items-center gap-2'>
+            {(mode === 'custom' || editing) && baseUrl.trim() && (
+              <Button
+                type='button'
+                size='sm'
+                variant='ghost'
+                disabled={fetchingModels}
+                onClick={async () => {
+                  setFetchingModels(true);
+                  setFetchedModels(null);
+                  try {
+                    const ids = await fetchProviderModels({
+                      baseUrl: baseUrl.trim(),
+                      ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {})
+                    });
+                    setFetchedModels(ids);
+                    setSelectedFetched(ids);
+                    if (ids.length === 0) toast.error(t('aiSettings.noModelsFound'));
+                  } catch (error) {
+                    toast.error(userFacingError(error, t('aiSettings.fetchModelsFailed')));
+                  } finally {
+                    setFetchingModels(false);
+                  }
+                }}
+              >
+                {fetchingModels ? t('aiSettings.fetchingModels') : t('aiSettings.fetchModels')}
+              </Button>
+            )}
+            <Button
+              type='button'
+              size='sm'
+              variant='ghost'
+              onClick={() => setModels([...models, { name: '', model: '' }])}
+            >
+              <Icons.add /> {t('aiSettings.addModel')}
+            </Button>
+          </div>
         </div>
+        {(mode === 'custom' || editing) && baseUrl.trim() && (
+          <p className='text-muted-foreground text-body'>{t('aiSettings.fetchModelsHint')}</p>
+        )}
+        {fetchedModels !== null && fetchedModels.length > 0 && (
+          <div className='space-y-1.5 rounded-lg border border-border p-2.5'>
+            <p className='text-xs font-medium'>{t('aiSettings.fetchedModelsLabel')}</p>
+            <div className='flex max-h-44 flex-col gap-1 overflow-y-auto'>
+              {fetchedModels.map((id) => (
+                <label key={id} className='flex cursor-pointer items-center gap-2 text-sm'>
+                  <input
+                    type='checkbox'
+                    className='size-4 accent-current'
+                    checked={selectedFetched.includes(id)}
+                    onChange={() =>
+                      setSelectedFetched((prev) =>
+                        prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
+                      )
+                    }
+                  />
+                  <span className='min-w-0 flex-1 truncate font-mono text-xs'>{id}</span>
+                </label>
+              ))}
+            </div>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={selectedFetched.length === 0}
+              onClick={() => {
+                const existing = new Set(models.map((m) => m.model.trim()).filter(Boolean));
+                const additions = selectedFetched
+                  .filter((id) => !existing.has(id))
+                  .map((id) => ({ name: id, model: id }));
+                if (additions.length > 0) {
+                  const rows = [
+                    ...models.filter((m) => m.name.trim() || m.model.trim()),
+                    ...additions
+                  ];
+                  setModels(rows.length ? rows : emptyModels());
+                }
+                setFetchedModels(null);
+                setSelectedFetched([]);
+              }}
+            >
+              {t('aiSettings.addSelectedModels')}
+            </Button>
+          </div>
+        )}
         {models.map((row, index) => (
           <div key={index} className='flex items-center gap-2'>
             <Input

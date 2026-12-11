@@ -107,7 +107,9 @@ function ModelRow({
                 : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')
             }
           >
-            <Icons.star className={'size-3.5' + (starred ? ' fill-amber-500 text-amber-500' : '')} />
+            <Icons.star
+              className={'size-3.5' + (starred ? ' fill-amber-500 text-amber-500' : '')}
+            />
           </button>
           <span className='flex w-4 shrink-0 justify-end'>
             {isSelected && <Icons.check className='size-3.5' />}

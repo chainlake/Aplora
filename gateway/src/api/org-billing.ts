@@ -29,9 +29,9 @@ import type { Env, Identity } from '../types';
 const GB = 1024 * 1024 * 1024;
 
 export const PLAN_QUOTAS = {
-  free: { monthlyTokens: 500_000, monthlyQueries: 1_000, storageBytes: 1 * GB, seats: 3 },
-  pro: { monthlyTokens: 10_000_000, monthlyQueries: 50_000, storageBytes: 50 * GB, seats: 25 },
-  team: { monthlyTokens: 100_000_000, monthlyQueries: 500_000, storageBytes: 500 * GB, seats: -1 }
+  free: { monthlyTokens: 5_000_000, monthlyQueries: 1_000, storageBytes: 1 * GB, seats: 3 },
+  pro: { monthlyTokens: 100_000_000, monthlyQueries: 50_000, storageBytes: 50 * GB, seats: 25 },
+  team: { monthlyTokens: 1_000_000_000, monthlyQueries: 500_000, storageBytes: 500 * GB, seats: -1 }
 } as const;
 
 export type OrgPlan = keyof typeof PLAN_QUOTAS;
@@ -63,7 +63,8 @@ export function getBillingPeriod(
     return { start_iso: start.toISOString(), end_iso: end.toISOString(), source: 'natural-month' };
   }
   const anchorDay = created.getUTCDate();
-  const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const daysInMonth = (year: number, month: number) =>
+    new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const anniversary = (year: number, month: number) =>
     new Date(Date.UTC(year, month, Math.min(anchorDay, daysInMonth(year, month)), 0, 0, 0, 0));
   let year = now.getUTCFullYear();
@@ -151,7 +152,9 @@ export async function getBillingWindow(
   now: Date = new Date()
 ): Promise<{ start_iso: string; end_iso: string; source: 'natural-month' | 'org-cycle' }> {
   try {
-    const row = await env.DB.prepare('SELECT created_at AS createdAt FROM organizations WHERE id = ?')
+    const row = await env.DB.prepare(
+      'SELECT created_at AS createdAt FROM organizations WHERE id = ?'
+    )
       .bind(orgId)
       .first<{ createdAt: string | null }>();
     if (row?.createdAt) return getBillingPeriod(row.createdAt, now);
@@ -190,7 +193,9 @@ async function getMeterUsage(
       }
       case 'storage': {
         const [uploads, versions] = await Promise.all([
-          env.DB.prepare('SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM agent_uploads WHERE org_id = ?')
+          env.DB.prepare(
+            'SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM agent_uploads WHERE org_id = ?'
+          )
             .bind(orgId)
             .first<{ bytes: number }>()
             .catch(() => null),
@@ -223,7 +228,12 @@ async function getEffectiveQuotas(
       'SELECT monthly_tokens AS monthlyTokens, monthly_queries AS monthlyQueries, storage_bytes AS storageBytes, seats FROM org_quotas WHERE org_id = ?'
     )
       .bind(orgId)
-      .first<{ monthlyTokens: number | null; monthlyQueries: number | null; storageBytes: number | null; seats: number | null }>();
+      .first<{
+        monthlyTokens: number | null;
+        monthlyQueries: number | null;
+        storageBytes: number | null;
+        seats: number | null;
+      }>();
     if (!row) return { ...defaults };
     return {
       monthlyTokens: row.monthlyTokens ?? defaults.monthlyTokens,
@@ -236,7 +246,10 @@ async function getEffectiveQuotas(
   }
 }
 
-const QUOTA_FIELD: Record<QuotaMeter, 'monthlyTokens' | 'monthlyQueries' | 'storageBytes' | 'seats'> = {
+const QUOTA_FIELD: Record<
+  QuotaMeter,
+  'monthlyTokens' | 'monthlyQueries' | 'storageBytes' | 'seats'
+> = {
   tokens: 'monthlyTokens',
   queries: 'monthlyQueries',
   storage: 'storageBytes',
@@ -289,8 +302,14 @@ export async function checkQuotaExceeded(
   }
 }
 
-export async function handleGetOrgBilling(env: Env, ctx: Identity, request: Request, orgId: string) {
-  if (!requireOrgMember(ctx, orgId)) return failure('You are not a member of this organization.', 403);
+export async function handleGetOrgBilling(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  orgId: string
+) {
+  if (!requireOrgMember(ctx, orgId))
+    return failure('You are not a member of this organization.', 403);
   const mfaBlock = await requireMfaCompliance(env, ctx, request, orgId);
   if (mfaBlock) return mfaBlock;
 
@@ -302,43 +321,58 @@ export async function handleGetOrgBilling(env: Env, ctx: Identity, request: Requ
   const sumISO = now.toISOString();
   const plan = await getOrgPlanName(env, orgId);
 
-  const [tokensResult, queriesResult, uploadsBytes, versionsBytes, seats, quotas, pendingRequest, sessionsResult] =
-    await Promise.all([
-      env.DB.prepare(
-        'SELECT COALESCE(SUM(input_tokens), 0) AS inputTokens, COALESCE(SUM(output_tokens), 0) AS outputTokens, COALESCE(SUM(total_tokens), 0) AS totalTokens, COUNT(*) AS invocationCount FROM agent_model_invocations WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
-      )
-        .bind(orgId, startISO, sumISO)
-        .first<{ inputTokens: number; outputTokens: number; totalTokens: number; invocationCount: number }>(),
-      env.DB.prepare(
-        'SELECT COUNT(*) AS queryCount, COALESCE(SUM(row_count), 0) AS rowsScanned FROM queries WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
-      )
-        .bind(orgId, startISO, sumISO)
-        .first<{ queryCount: number; rowsScanned: number }>(),
-      env.DB.prepare('SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM agent_uploads WHERE org_id = ?')
-        .bind(orgId)
-        .first<{ bytes: number }>()
-        .catch(() => null),
-      env.DB.prepare(
-        "SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM workspace_dataset_versions WHERE org_id = ? AND status <> 'purged'"
-      )
-        .bind(orgId)
-        .first<{ bytes: number }>()
-        .catch(() => null),
-      countSeats(env, orgId),
-      getEffectiveQuotas(env, orgId, plan),
-      env.DB.prepare(
-        "SELECT target_plan AS targetPlan, status, created_at AS createdAt FROM org_plan_requests WHERE org_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1"
-      )
-        .bind(orgId)
-        .first<{ targetPlan: string; status: string; createdAt: string }>()
-        .catch(() => null),
-      env.DB.prepare(
-        'SELECT COUNT(DISTINCT session_id) AS count FROM agent_model_invocations WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
-      )
-        .bind(orgId, startISO, sumISO)
-        .first<{ count: number }>()
-        .catch(() => null)
-    ]);
+  const [
+    tokensResult,
+    queriesResult,
+    uploadsBytes,
+    versionsBytes,
+    seats,
+    quotas,
+    pendingRequest,
+    sessionsResult
+  ] = await Promise.all([
+    env.DB.prepare(
+      'SELECT COALESCE(SUM(input_tokens), 0) AS inputTokens, COALESCE(SUM(output_tokens), 0) AS outputTokens, COALESCE(SUM(total_tokens), 0) AS totalTokens, COUNT(*) AS invocationCount FROM agent_model_invocations WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
+    )
+      .bind(orgId, startISO, sumISO)
+      .first<{
+        inputTokens: number;
+        outputTokens: number;
+        totalTokens: number;
+        invocationCount: number;
+      }>(),
+    env.DB.prepare(
+      'SELECT COUNT(*) AS queryCount, COALESCE(SUM(row_count), 0) AS rowsScanned FROM queries WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
+    )
+      .bind(orgId, startISO, sumISO)
+      .first<{ queryCount: number; rowsScanned: number }>(),
+    env.DB.prepare(
+      'SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM agent_uploads WHERE org_id = ?'
+    )
+      .bind(orgId)
+      .first<{ bytes: number }>()
+      .catch(() => null),
+    env.DB.prepare(
+      "SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM workspace_dataset_versions WHERE org_id = ? AND status <> 'purged'"
+    )
+      .bind(orgId)
+      .first<{ bytes: number }>()
+      .catch(() => null),
+    countSeats(env, orgId),
+    getEffectiveQuotas(env, orgId, plan),
+    env.DB.prepare(
+      "SELECT target_plan AS targetPlan, status, created_at AS createdAt FROM org_plan_requests WHERE org_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1"
+    )
+      .bind(orgId)
+      .first<{ targetPlan: string; status: string; createdAt: string }>()
+      .catch(() => null),
+    env.DB.prepare(
+      'SELECT COUNT(DISTINCT session_id) AS count FROM agent_model_invocations WHERE org_id = ? AND created_at >= ? AND created_at <= ?'
+    )
+      .bind(orgId, startISO, sumISO)
+      .first<{ count: number }>()
+      .catch(() => null)
+  ]);
 
   const totalTokens = tokensResult?.totalTokens ?? 0;
   const queryCount = queriesResult?.queryCount ?? 0;
@@ -378,8 +412,14 @@ export async function handleGetOrgBilling(env: Env, ctx: Identity, request: Requ
   });
 }
 
-export async function handleRequestOrgPlanChange(env: Env, ctx: Identity, request: Request, orgId: string) {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('Only workspace admins can request a plan change.', 403);
+export async function handleRequestOrgPlanChange(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  orgId: string
+) {
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('Only workspace admins can request a plan change.', 403);
   const mfaBlock = await requireMfaCompliance(env, ctx, request, orgId);
   if (mfaBlock) return mfaBlock;
 
@@ -393,7 +433,8 @@ export async function handleRequestOrgPlanChange(env: Env, ctx: Identity, reques
   if (!isKnownPlan(targetPlan)) return failure('target_plan must be one of: free, pro, team.', 400);
 
   const current = await getOrgPlanName(env, orgId);
-  if (targetPlan === current) return failure(`This workspace is already on the ${current} plan.`, 400);
+  if (targetPlan === current)
+    return failure(`This workspace is already on the ${current} plan.`, 400);
 
   const existing = await env.DB.prepare(
     "SELECT id FROM org_plan_requests WHERE org_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1"
@@ -417,5 +458,8 @@ export async function handleRequestOrgPlanChange(env: Env, ctx: Identity, reques
   } catch (error) {
     return failure('Could not record the upgrade request. Please try again.', 500);
   }
-  return json({ success: true, data: { id, org_id: orgId, target_plan: targetPlan, status: 'pending', created_at: createdAt } });
+  return json({
+    success: true,
+    data: { id, org_id: orgId, target_plan: targetPlan, status: 'pending', created_at: createdAt }
+  });
 }

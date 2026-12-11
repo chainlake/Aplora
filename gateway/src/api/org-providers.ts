@@ -79,7 +79,11 @@ function orgIdOf(ctx: Identity): string {
  *   - org scope: only Org Admin of the same org.
  *   - personal scope: only the owner user (same org).
  */
-async function canManageProvider(env: Env, ctx: Identity, provider: OrgProviderRow): Promise<boolean> {
+async function canManageProvider(
+  env: Env,
+  ctx: Identity,
+  provider: OrgProviderRow
+): Promise<boolean> {
   const orgId = orgIdOf(ctx);
   if (provider.orgId !== orgId) return false;
   if (provider.scope === 'personal') return provider.ownerUserId === ctx.sub;
@@ -126,13 +130,19 @@ async function loadModels(env: Env, providerId: string): Promise<OrgProviderMode
 }
 
 async function hasCredential(env: Env, providerId: string): Promise<boolean> {
-  const row = await env.DB.prepare('SELECT id FROM tenant_provider_credentials WHERE org_provider_id = ? LIMIT 1')
+  const row = await env.DB.prepare(
+    'SELECT id FROM tenant_provider_credentials WHERE org_provider_id = ? LIMIT 1'
+  )
     .bind(providerId)
     .first<{ id: string }>();
   return Boolean(row);
 }
 
-function toClient(provider: OrgProviderRow, models: OrgProviderModelRow[], configured: boolean): Record<string, unknown> {
+function toClient(
+  provider: OrgProviderRow,
+  models: OrgProviderModelRow[],
+  configured: boolean
+): Record<string, unknown> {
   return {
     id: provider.id,
     scope: provider.scope,
@@ -156,9 +166,7 @@ async function listOrgProviders(env: Env, ctx: Identity, url: URL): Promise<Resp
   const orgId = orgIdOf(ctx);
   const scopeParam = url.searchParams.get('scope');
   const scopes: ProviderScope[] =
-    scopeParam === 'org' || scopeParam === 'personal'
-      ? [scopeParam]
-      : ['org', 'personal'];
+    scopeParam === 'org' || scopeParam === 'personal' ? [scopeParam] : ['org', 'personal'];
 
   const conditions: string[] = [];
   const params: (string | number)[] = [];
@@ -186,7 +194,9 @@ async function listOrgProviders(env: Env, ctx: Identity, url: URL): Promise<Resp
 
   const result = [];
   for (const provider of rows.results) {
-    result.push(toClient(provider, await loadModels(env, provider.id), await hasCredential(env, provider.id)));
+    result.push(
+      toClient(provider, await loadModels(env, provider.id), await hasCredential(env, provider.id))
+    );
   }
   return json({ success: true, data: result });
 }
@@ -213,10 +223,15 @@ async function createOrgProvider(env: Env, ctx: Identity, request: Request): Pro
   }
 
   const name = asText(body.name, 'name', 80);
-  const providerType = body.providerType === 'native' || body.providerType === 'openai-compatible' ? body.providerType : undefined;
-  if (!providerType) return failure('providerType must be one of "native" or "openai-compatible".', 400);
+  const providerType =
+    body.providerType === 'native' || body.providerType === 'openai-compatible'
+      ? body.providerType
+      : undefined;
+  if (!providerType)
+    return failure('providerType must be one of "native" or "openai-compatible".', 400);
   const baseUrl = asText(body.baseUrl, 'baseUrl', 500, false);
-  const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined;
+  const apiKey =
+    typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined;
   if (apiKey && apiKey.length > 1024) return failure('apiKey is too long.', 400);
 
   // For native providers the frontend sends a catalog `slug`; verify it exists
@@ -225,7 +240,9 @@ async function createOrgProvider(env: Env, ctx: Identity, request: Request): Pro
   if (providerType === 'native') {
     const slug = typeof body.slug === 'string' && body.slug.trim() ? body.slug.trim() : undefined;
     if (!slug) return failure('slug is required for native providers.', 400);
-    const native = await env.DB.prepare('SELECT slug FROM ai_native_provider_catalog WHERE slug = ? AND is_active = 1 LIMIT 1')
+    const native = await env.DB.prepare(
+      'SELECT slug FROM ai_native_provider_catalog WHERE slug = ? AND is_active = 1 LIMIT 1'
+    )
       .bind(slug)
       .first<{ slug: string }>();
     if (!native) return failure('Select an enabled native provider from the catalog.', 400);
@@ -247,7 +264,19 @@ async function createOrgProvider(env: Env, ctx: Identity, request: Request): Pro
   await env.DB.prepare(
     'INSERT INTO org_providers (id, org_id, scope, owner_user_id, name, provider_type, base_url, native_provider_slug, is_active, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)'
   )
-    .bind(id, orgId, scope, ctx.sub, name, providerType, baseUrl ?? null, nativeProviderSlug, ctx.sub, now, now)
+    .bind(
+      id,
+      orgId,
+      scope,
+      ctx.sub,
+      name,
+      providerType,
+      baseUrl ?? null,
+      nativeProviderSlug,
+      ctx.sub,
+      now,
+      now
+    )
     .run();
 
   if (encryptedKey) {
@@ -263,18 +292,28 @@ async function createOrgProvider(env: Env, ctx: Identity, request: Request): Pro
             provider_type AS providerType, base_url AS baseUrl,
             native_provider_slug AS nativeProviderSlug, is_active AS isActive,
             created_at AS createdAt, updated_at AS updatedAt FROM org_providers WHERE id = ?`
-  ).bind(id).first<OrgProviderRow>();
-  return json({
-    success: true,
-    data: toClient(provider!, [], Boolean(apiKey))
-  }, 201);
+  )
+    .bind(id)
+    .first<OrgProviderRow>();
+  return json(
+    {
+      success: true,
+      data: toClient(provider!, [], Boolean(apiKey))
+    },
+    201
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Patch (name / baseUrl / is_active)
 // ---------------------------------------------------------------------------
 
-async function patchOrgProvider(env: Env, ctx: Identity, id: string, request: Request): Promise<Response> {
+async function patchOrgProvider(
+  env: Env,
+  ctx: Identity,
+  id: string,
+  request: Request
+): Promise<Response> {
   const loaded = await loadProviderForWrite(env, ctx, id);
   if (loaded instanceof Response) return loaded;
   const { provider } = loaded;
@@ -287,7 +326,10 @@ async function patchOrgProvider(env: Env, ctx: Identity, id: string, request: Re
   }
   const name = asText(body.name, 'name', 80, false) ?? provider.name;
   const isActive = asBool(body.isActive) ?? Boolean(provider.isActive);
-  const baseUrl = body.baseUrl === null || body.baseUrl === undefined ? provider.baseUrl : asText(body.baseUrl, 'baseUrl', 500);
+  const baseUrl =
+    body.baseUrl === null || body.baseUrl === undefined
+      ? provider.baseUrl
+      : asText(body.baseUrl, 'baseUrl', 500);
   // Only validate an explicitly-provided URL — a name-only PATCH must not
   // start failing because of a legacy stored value.
   if (typeof body.baseUrl === 'string') {
@@ -296,17 +338,31 @@ async function patchOrgProvider(env: Env, ctx: Identity, id: string, request: Re
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare('UPDATE org_providers SET name = ?, base_url = ?, is_active = ?, updated_at = ? WHERE id = ?')
+  await env.DB.prepare(
+    'UPDATE org_providers SET name = ?, base_url = ?, is_active = ?, updated_at = ? WHERE id = ?'
+  )
     .bind(name, baseUrl ?? null, Number(isActive), now, id)
     .run();
-  return json({ success: true, data: toClient({ ...provider, name, baseUrl: baseUrl ?? null, isActive: Number(isActive), updatedAt: now }, await loadModels(env, id), await hasCredential(env, id)) });
+  return json({
+    success: true,
+    data: toClient(
+      { ...provider, name, baseUrl: baseUrl ?? null, isActive: Number(isActive), updatedAt: now },
+      await loadModels(env, id),
+      await hasCredential(env, id)
+    )
+  });
 }
 
 // ---------------------------------------------------------------------------
 // Rotate credential
 // ---------------------------------------------------------------------------
 
-async function rotateOrgProviderCredential(env: Env, ctx: Identity, id: string, request: Request): Promise<Response> {
+async function rotateOrgProviderCredential(
+  env: Env,
+  ctx: Identity,
+  id: string,
+  request: Request
+): Promise<Response> {
   const loaded = await loadProviderForWrite(env, ctx, id);
   if (loaded instanceof Response) return loaded;
   const { provider } = loaded;
@@ -317,7 +373,8 @@ async function rotateOrgProviderCredential(env: Env, ctx: Identity, id: string, 
   } catch {
     return failure('Request body must be valid JSON.', 400);
   }
-  const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined;
+  const apiKey =
+    typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined;
   if (!apiKey) return failure('apiKey is required to rotate the credential.', 400);
   if (apiKey.length > 1024) return failure('apiKey is too long.', 400);
 
@@ -351,7 +408,12 @@ async function deleteOrgProvider(env: Env, ctx: Identity, id: string): Promise<R
 // Models
 // ---------------------------------------------------------------------------
 
-async function addProviderModel(env: Env, ctx: Identity, providerId: string, request: Request): Promise<Response> {
+async function addProviderModel(
+  env: Env,
+  ctx: Identity,
+  providerId: string,
+  request: Request
+): Promise<Response> {
   const loaded = await loadProviderForWrite(env, ctx, providerId);
   if (loaded instanceof Response) return loaded;
   const { provider } = loaded;
@@ -385,35 +447,54 @@ async function addProviderModel(env: Env, ctx: Identity, providerId: string, req
     }
     throw error;
   }
-  return json({ success: true, data: (await loadModels(env, providerId)).find((m) => m.id === id) }, 201);
+  return json(
+    { success: true, data: (await loadModels(env, providerId)).find((m) => m.id === id) },
+    201
+  );
 }
 
 /** Clear is_default on all sibling models of the same scope/owner group. */
 async function clearSiblingDefaults(env: Env, provider: OrgProviderRow): Promise<void> {
   // All models under the same provider (a provider is single-scope/owner), so
   // clearing within the provider's own model set is sufficient.
-  await env.DB.prepare('UPDATE org_provider_models SET is_default = 0 WHERE org_provider_id = ?').bind(provider.id).run();
+  await env.DB.prepare('UPDATE org_provider_models SET is_default = 0 WHERE org_provider_id = ?')
+    .bind(provider.id)
+    .run();
 }
 
-async function loadModelForWrite(env: Env, ctx: Identity, modelId: string): Promise<{ model: OrgProviderModelRow; provider: OrgProviderRow } | Response> {
+async function loadModelForWrite(
+  env: Env,
+  ctx: Identity,
+  modelId: string
+): Promise<{ model: OrgProviderModelRow; provider: OrgProviderRow } | Response> {
   const model = await env.DB.prepare(
     `SELECT id, org_provider_id AS orgProviderId, name, model, endpoint, is_active AS isActive,
             is_default AS isDefault, created_at AS createdAt, updated_at AS updatedAt
        FROM org_provider_models WHERE id = ? LIMIT 1`
-  ).bind(modelId).first<OrgProviderModelRow>();
+  )
+    .bind(modelId)
+    .first<OrgProviderModelRow>();
   if (!model) return failure('Model not found.', 404);
   const provider = await env.DB.prepare(
     `SELECT id, org_id AS orgId, scope, owner_user_id AS ownerUserId, name,
             provider_type AS providerType, base_url AS baseUrl,
             native_provider_slug AS nativeProviderSlug, is_active AS isActive,
             created_at AS createdAt, updated_at AS updatedAt FROM org_providers WHERE id = ?`
-  ).bind(model.orgProviderId).first<OrgProviderRow>();
+  )
+    .bind(model.orgProviderId)
+    .first<OrgProviderRow>();
   if (!provider) return failure('Model not found.', 404);
-  if (!(await canManageProvider(env, ctx, provider))) return failure('You are not allowed to manage this model.', 403);
+  if (!(await canManageProvider(env, ctx, provider)))
+    return failure('You are not allowed to manage this model.', 403);
   return { model, provider };
 }
 
-async function patchProviderModel(env: Env, ctx: Identity, modelId: string, request: Request): Promise<Response> {
+async function patchProviderModel(
+  env: Env,
+  ctx: Identity,
+  modelId: string,
+  request: Request
+): Promise<Response> {
   const loaded = await loadModelForWrite(env, ctx, modelId);
   if (loaded instanceof Response) return loaded;
   const { model, provider } = loaded;
@@ -436,10 +517,15 @@ async function patchProviderModel(env: Env, ctx: Identity, modelId: string, requ
   } else if (Boolean(model.isDefault) && body.isDefault === false) {
     isDefault = false;
   }
-  await env.DB.prepare('UPDATE org_provider_models SET name = ?, endpoint = ?, is_active = ?, is_default = ?, updated_at = ? WHERE id = ?')
+  await env.DB.prepare(
+    'UPDATE org_provider_models SET name = ?, endpoint = ?, is_active = ?, is_default = ?, updated_at = ? WHERE id = ?'
+  )
     .bind(name, endpoint ?? null, Number(isActive), Number(isDefault), now, modelId)
     .run();
-  return json({ success: true, data: (await loadModels(env, provider.id)).find((m) => m.id === modelId) });
+  return json({
+    success: true,
+    data: (await loadModels(env, provider.id)).find((m) => m.id === modelId)
+  });
 }
 
 async function deleteProviderModel(env: Env, ctx: Identity, modelId: string): Promise<Response> {
@@ -451,16 +537,147 @@ async function deleteProviderModel(env: Env, ctx: Identity, modelId: string): Pr
 }
 
 // ---------------------------------------------------------------------------
+// Fetch remote model list (pre-creation helper)
+// ---------------------------------------------------------------------------
+
+/**
+ * SSRF guard for the outbound /models probe. The gateway will call this
+ * base URL for inference anyway once the provider is saved, so this adds
+ * no new capability — it only blocks the never-legitimate targets:
+ * loopback, link-local (incl. cloud metadata 169.254.169.254), and
+ * non-http(s) schemes. Private LAN ranges stay allowed (self-hosted
+ * Ollama/LiteLLM on the tailnet is a first-class setup).
+ */
+function fetchModelsTargetError(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return 'baseUrl must be a valid http(s) URL.';
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return 'baseUrl must be a valid http(s) URL.';
+  }
+  if (url.username || url.password) return 'baseUrl must not embed credentials.';
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost'))
+    return 'baseUrl must not target localhost.';
+  if (host === '0.0.0.0' || host === '::') return 'baseUrl must not target the wildcard address.';
+  // IPv4 literal checks (decimal dots; hex/octal-encoded literals are
+  // rejected by URL parsing into non-numeric hosts and fail closed below).
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const octets = v4.slice(1).map(Number);
+    if (octets.some((n) => n > 255)) return 'baseUrl host is not a valid IP address.';
+    const [a, b] = octets;
+    if (a === 127) return 'baseUrl must not target loopback.';
+    if (a === 169 && b === 254) return 'baseUrl must not target link-local addresses.';
+    if (a === 0) return 'baseUrl must not target the wildcard address.';
+  }
+  // IPv6 loopback / unspecified (compressed and expanded forms).
+  if (host === '::1' || host === '0:0:0:0:0:0:0:1' || host === '::ffff:127.0.0.1') {
+    return 'baseUrl must not target loopback.';
+  }
+  return null;
+}
+
+/**
+ * POST /api/org-providers/fetch-models — probe an OpenAI-compatible
+ * `/models` endpoint and return its model ids so the connect form can
+ * offer a picker instead of free-text input. No persistence, no credential
+ * storage: the caller passes baseUrl (+ optional apiKey) explicitly.
+ * Any signed-in org member may call it (personal providers need it too).
+ */
+async function fetchProviderModels(env: Env, ctx: Identity, request: Request): Promise<Response> {
+  void env;
+  void ctx;
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return failure('Request body must be valid JSON.', 400);
+  }
+  const baseUrl = typeof body.baseUrl === 'string' ? body.baseUrl.trim() : '';
+  if (!baseUrl) return failure('baseUrl is required.', 400);
+  const shapeError = providerBaseUrlError(baseUrl);
+  if (shapeError) return failure(shapeError, 400);
+  const targetError = fetchModelsTargetError(baseUrl);
+  if (targetError) return failure(targetError, 400);
+  const apiKey =
+    typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined;
+
+  const endpoint = `${baseUrl.replace(/\/+$/, '')}/models`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  let upstream: Response;
+  try {
+    upstream = await fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
+      },
+      signal: controller.signal
+    });
+  } catch (error) {
+    clearTimeout(timer);
+    return failure(
+      error instanceof Error && error.name === 'AbortError'
+        ? 'The provider did not answer within 15 seconds.'
+        : `Could not reach the provider: ${error instanceof Error ? error.message : String(error)}`,
+      502
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!upstream.ok) {
+    return failure(
+      `The provider answered with HTTP ${upstream.status}. Check the base URL (and API key).`,
+      502
+    );
+  }
+  let payload: unknown;
+  try {
+    payload = await upstream.json();
+  } catch {
+    return failure('The provider did not return JSON for /models.', 502);
+  }
+  const data = (payload as { data?: unknown }).data;
+  if (!Array.isArray(data)) return failure('The provider /models response has no data array.', 502);
+  const models = data
+    .filter((entry): entry is { id: unknown } => !!entry && typeof entry === 'object')
+    .map((entry) =>
+      typeof (entry as { id?: unknown }).id === 'string' ? (entry as { id: string }).id : ''
+    )
+    .filter((id) => !!id)
+    .slice(0, 500);
+  return json({ success: true, data: { models } });
+}
+
+// ---------------------------------------------------------------------------
 // Dispatcher
 // ---------------------------------------------------------------------------
 
-export async function handleOrgProviders(env: Env, ctx: Identity, request: Request, path: string): Promise<Response> {
+export async function handleOrgProviders(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  path: string
+): Promise<Response> {
+  // Exact pre-creation helper (no provider id yet): must precede the
+  // `:id` matcher below or 'fetch-models' parses as a provider id.
+  if (path === '/api/org-providers/fetch-models') {
+    if (request.method === 'POST') return fetchProviderModels(env, ctx, request);
+    return failure('Unsupported org-provider operation.', 405);
+  }
   const providerMatch = path.match(/^\/api\/org-providers\/([^/]+)\/(credential|models)$/);
   if (providerMatch) {
     const id = decodeURIComponent(providerMatch[1]);
     const sub = providerMatch[2];
-    if (sub === 'credential' && request.method === 'PUT') return rotateOrgProviderCredential(env, ctx, id, request);
-    if (sub === 'models' && request.method === 'POST') return addProviderModel(env, ctx, id, request);
+    if (sub === 'credential' && request.method === 'PUT')
+      return rotateOrgProviderCredential(env, ctx, id, request);
+    if (sub === 'models' && request.method === 'POST')
+      return addProviderModel(env, ctx, id, request);
     return failure('Unsupported org-provider operation.', 405);
   }
   const providerSingleMatch = path.match(/^\/api\/org-providers\/([^/]+)$/);

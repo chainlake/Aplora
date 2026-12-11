@@ -1,5 +1,7 @@
 import { DashboardDSLSchema } from '../dashboard/dsl.ts';
 import { isSupersededByLaterValidCall } from './dashboard-card-select.ts';
+import { AppSpecSchema } from '../app/spec.ts';
+import { isSupersededByLaterValidAppCall } from './app-card-select.ts';
 import type { UIMessage } from 'ai';
 import type { AgentMessageRecord } from './api.ts';
 import type { AgentAttachment } from './attachments.ts';
@@ -304,6 +306,35 @@ export function toSeedMessages(messages: AgentMessage[]): UIMessage[] {
       parts.push({
         type: 'data-dashboard',
         data: superseded ? { ...parsed.data, superseded: true } : parsed.data
+      });
+    }
+    // Batch App-4: seed persisted render_app/patch_app calls as data-app
+    // parts so reloaded threads render the terminal app card. The persisted
+    // result already carries appId (convert.ts attaches it); seeds without
+    // one still render (versions UI simply hides).
+    for (const call of toolCalls) {
+      if (call.name !== 'render_app' && call.name !== 'patch_app') continue;
+      const raw = isRecord(call.result)
+        ? ((call.result as Record<string, unknown>).spec ??
+          (isRecord(call.args) ? (call.args as Record<string, unknown>).spec : undefined))
+        : undefined;
+      const parsed = AppSpecSchema.safeParse(raw);
+      if (!parsed.success) continue;
+      const callIndex = toolCalls.indexOf(call);
+      const superseded = isSupersededByLaterValidAppCall(
+        toolCalls as Parameters<typeof isSupersededByLaterValidAppCall>[0],
+        callIndex
+      );
+      const resultAppId = isRecord(call.result)
+        ? (call.result as Record<string, unknown>).appId
+        : undefined;
+      parts.push({
+        type: 'data-app',
+        data: {
+          ...parsed.data,
+          ...(typeof resultAppId === 'string' ? { appId: resultAppId } : {}),
+          ...(superseded ? { superseded: true } : {})
+        }
       });
     }
     for (const spec of (message.chartSpecs ?? []).filter(isRecord)) {

@@ -37,6 +37,7 @@ import {
   workspaceKeys,
   type WorkspaceDashboardItem,
   type WorkspaceDbTableItem,
+  type WorkspaceAppItem,
   type WorkspaceItem,
   type WorkspaceKnowledgeDocItem,
   type WorkspaceUploadItem
@@ -494,6 +495,35 @@ function DashboardCard({ item, onOpen }: { item: WorkspaceDashboardItem; onOpen:
   );
 }
 
+function AppCard({ item, onOpen }: { item: WorkspaceAppItem; onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type='button'
+      onClick={onOpen}
+      data-workspace-app-id={item.refId}
+      className='group flex w-full cursor-pointer gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:border-foreground/25'
+    >
+      <span className='bg-violet-500/15 text-violet-600 dark:text-violet-400 flex size-12 shrink-0 items-center justify-center rounded-lg'>
+        <Icons.gridView className='size-5' />
+      </span>
+      <span className='min-w-0 flex-1'>
+        <span className='block truncate text-[13.5px] font-medium text-foreground/90'>
+          {item.title}
+        </span>
+        <span className='text-muted-foreground mt-0.5 block text-xs'>
+          {item.kind === 'chart'
+            ? t('agent.appKindChart')
+            : item.kind === 'dashboard'
+              ? t('agent.appKindDashboard')
+              : t('agent.appKindCustom')}
+        </span>
+      </span>
+      <Icons.chevronRight className='size-4 shrink-0 self-center text-muted-foreground transition-transform group-hover:translate-x-0.5' />
+    </button>
+  );
+}
+
 function PinnedCard({
   workspaceId,
   threadId,
@@ -727,6 +757,7 @@ export function WorkspacePanel({
   fullscreen,
   onToggleFullscreen,
   onOpenDashboard,
+  onOpenApp,
   onOpenFile,
   // Kept for the prop contract (call sites unchanged): chart cards are no
   // longer listed — charts open through their dashboard — so this has no
@@ -742,6 +773,7 @@ export function WorkspacePanel({
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   onOpenDashboard: (refId: string) => void;
+  onOpenApp: (appId: string) => void;
   onOpenFile: (itemId: string) => void;
   onOpenChart: (itemId: string) => void;
   onCloseDetail: () => void;
@@ -809,7 +841,9 @@ export function WorkspacePanel({
           ? items.some((item) => item.id === detail.id)
           : detail.kind === 'dashboard'
             ? items.some((item) => item.itemType === 'dashboard' && item.refId === detail.refId)
-            : true;
+            : detail.kind === 'app'
+              ? items.some((item) => item.itemType === 'app' && item.appId === detail.appId)
+              : true;
     if (!stillThere) onCloseDetail();
   }, [items, detail, onCloseDetail]);
 
@@ -845,6 +879,13 @@ export function WorkspacePanel({
       items.findIndex((other) => other.itemType === 'dashboard' && other.refId === item.refId) ===
         index
   );
+  // Agent-generated apps share the Generated section with dashboards: the
+  // board card used to be the only entry point, now apps stand beside it.
+  const apps = items.filter(
+    (item, index): item is Extract<WorkspaceItem, { itemType: 'app' }> =>
+      item.itemType === 'app' &&
+      items.findIndex((other) => other.itemType === 'app' && other.refId === item.refId) === index
+  );
   const files = items.filter(
     (item): item is Extract<WorkspaceItem, { itemType: 'upload' }> => item.itemType === 'upload'
   );
@@ -873,6 +914,10 @@ export function WorkspacePanel({
         fullscreen={fullscreen}
         onToggleFullscreen={onToggleFullscreen}
         onBack={onCloseDetail}
+        onClose={() => {
+          onCloseDetail();
+          onToggleWorkspace();
+        }}
         onSelectDashboard={onOpenDashboard}
       />
     );
@@ -942,7 +987,7 @@ export function WorkspacePanel({
           </div>
         ) : (
           <div className='flex flex-col gap-4'>
-            {dashboards.length > 0 && (
+            {(dashboards.length > 0 || apps.length > 0) && (
               <section aria-label={t('workspace.generatedSection')}>
                 <h3 className='mb-2 text-xs font-semibold text-foreground/80'>
                   {t('workspace.generatedSection')}
@@ -954,6 +999,9 @@ export function WorkspacePanel({
                       item={item}
                       onOpen={() => onOpenDashboard(item.refId)}
                     />
+                  ))}
+                  {apps.map((item) => (
+                    <AppCard key={item.id} item={item} onOpen={() => onOpenApp(item.appId)} />
                   ))}
                 </div>
               </section>

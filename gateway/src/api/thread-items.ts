@@ -2,8 +2,16 @@ import type { Env, Identity } from '../types';
 import { ephemeralExpiryIso, pagesFromSchemaJson } from './agent-files';
 import { DashboardDSLSchema } from '../agents/dashboard-dsl';
 import { isOcrRunningFresh, ocrRunningTimeoutMs } from '../agents/file-digest';
+import { canView, getResourcePermission } from '../permissions';
 
-export type ThreadItemType = 'upload' | 'knowledge_doc' | 'db_table' | 'dashboard' | 'chart' | 'export';
+export type ThreadItemType =
+  | 'upload'
+  | 'knowledge_doc'
+  | 'db_table'
+  | 'dashboard'
+  | 'chart'
+  | 'export'
+  | 'app';
 export type ThreadItemAddedVia = 'user_upload' | 'user_pin' | 'agent_generated';
 
 export interface ThreadItemRow {
@@ -30,7 +38,14 @@ export async function upsertThreadItem(
   env: Env,
   ctx: Identity,
   threadId: string,
-  opts: { itemType: ThreadItemType; refId: string; addedVia: ThreadItemAddedVia; addedInMessageId?: string | null; metaJson?: string | null; keepInContext?: boolean }
+  opts: {
+    itemType: ThreadItemType;
+    refId: string;
+    addedVia: ThreadItemAddedVia;
+    addedInMessageId?: string | null;
+    metaJson?: string | null;
+    keepInContext?: boolean;
+  }
 ): Promise<string> {
   const now = new Date().toISOString();
   const live = await env.DB.prepare(
@@ -45,7 +60,12 @@ export async function upsertThreadItem(
     await env.DB.prepare(
       'UPDATE thread_items SET in_context = CASE WHEN ? THEN in_context ELSE 1 END, added_in_message_id = COALESCE(?, added_in_message_id), meta_json = COALESCE(?, meta_json) WHERE id = ?'
     )
-      .bind(opts.keepInContext ? 1 : 0, opts.addedInMessageId ?? null, opts.metaJson ?? null, live.id)
+      .bind(
+        opts.keepInContext ? 1 : 0,
+        opts.addedInMessageId ?? null,
+        opts.metaJson ?? null,
+        live.id
+      )
       .run();
     return live.id;
   }
@@ -67,14 +87,35 @@ export async function upsertThreadItem(
     await env.DB.prepare(
       'INSERT INTO thread_items (id, org_id, user_id, thread_id, item_type, ref_id, added_via, in_context, added_in_message_id, meta_json, added_at, removed_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, NULL)'
     )
-      .bind(id, ctx.orgId, ctx.sub, threadId, opts.itemType, opts.refId, opts.addedVia, opts.addedInMessageId ?? null, opts.metaJson ?? null, now)
+      .bind(
+        id,
+        ctx.orgId,
+        ctx.sub,
+        threadId,
+        opts.itemType,
+        opts.refId,
+        opts.addedVia,
+        opts.addedInMessageId ?? null,
+        opts.metaJson ?? null,
+        now
+      )
       .run();
   } catch {
     // Legacy databases predate the P3 meta_json column — retry without it.
     await env.DB.prepare(
       'INSERT INTO thread_items (id, org_id, user_id, thread_id, item_type, ref_id, added_via, in_context, added_in_message_id, added_at, removed_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NULL)'
     )
-      .bind(id, ctx.orgId, ctx.sub, threadId, opts.itemType, opts.refId, opts.addedVia, opts.addedInMessageId ?? null, now)
+      .bind(
+        id,
+        ctx.orgId,
+        ctx.sub,
+        threadId,
+        opts.itemType,
+        opts.refId,
+        opts.addedVia,
+        opts.addedInMessageId ?? null,
+        now
+      )
       .run();
   }
   return id;
@@ -89,7 +130,13 @@ export async function insertThreadItemIgnoreConflict(
   env: Env,
   ctx: Identity,
   threadId: string,
-  opts: { itemType: ThreadItemType; refId: string; addedVia: ThreadItemAddedVia; addedInMessageId?: string | null; addedAt?: string }
+  opts: {
+    itemType: ThreadItemType;
+    refId: string;
+    addedVia: ThreadItemAddedVia;
+    addedInMessageId?: string | null;
+    addedAt?: string;
+  }
 ): Promise<string | null> {
   const live = await env.DB.prepare(
     'SELECT id FROM thread_items WHERE thread_id = ? AND item_type = ? AND ref_id = ? AND org_id = ? AND user_id = ? AND removed_at IS NULL'
@@ -160,6 +207,17 @@ export interface WorkspaceChartItem extends WorkspaceItemBase {
   chartType: string;
 }
 
+/** Unified App artifact (Batch App-3): dialogue-created or saved app.
+ * Reload-time rendering reads the persisted apps row (current draft spec),
+ * never the trimmed history copy. */
+export interface WorkspaceAppItem extends WorkspaceItemBase {
+  itemType: 'app';
+  title: string;
+  kind: 'chart' | 'dashboard' | 'custom';
+  appId: string;
+  versionNo: number;
+}
+
 /** P3 pinned knowledge document (metadata only — content via read_file). */
 export interface WorkspaceKnowledgeDocItem extends WorkspaceItemBase {
   itemType: 'knowledge_doc';
@@ -184,7 +242,13 @@ export interface WorkspaceDbTableItem extends WorkspaceItemBase {
   available: boolean;
 }
 
-export type WorkspaceItem = WorkspaceUploadItem | WorkspaceDashboardItem | WorkspaceChartItem | WorkspaceKnowledgeDocItem | WorkspaceDbTableItem;
+export type WorkspaceItem =
+  | WorkspaceUploadItem
+  | WorkspaceDashboardItem
+  | WorkspaceChartItem
+  | WorkspaceKnowledgeDocItem
+  | WorkspaceDbTableItem
+  | WorkspaceAppItem;
 
 function isUploadExpiredNow(expiresAt: string): boolean {
   return Number.isFinite(Date.parse(expiresAt)) && Date.parse(expiresAt) <= Date.now();
@@ -195,7 +259,9 @@ export function ocrStatusOf(digestJson: string | null): string {
   if (!digestJson) return 'none';
   try {
     const status = (JSON.parse(digestJson) as { ocr?: { status?: unknown } }).ocr?.status;
-    return status === 'queued' || status === 'running' || status === 'ready' || status === 'failed' ? status : 'none';
+    return status === 'queued' || status === 'running' || status === 'ready' || status === 'failed'
+      ? status
+      : 'none';
   } catch {
     return 'none';
   }
@@ -210,7 +276,10 @@ export function ocrDisplayStatus(env: Env, digestJson: string | null, nowMs = Da
   const status = ocrStatusOf(digestJson);
   if (status !== 'running') return status;
   try {
-    const ocr = digestJson ? (JSON.parse(digestJson) as { ocr?: { status?: unknown; updatedAt?: unknown } }).ocr ?? null : null;
+    const ocr = digestJson
+      ? ((JSON.parse(digestJson) as { ocr?: { status?: unknown; updatedAt?: unknown } }).ocr ??
+        null)
+      : null;
     return isOcrRunningFresh(ocr, nowMs, ocrRunningTimeoutMs(env)) ? 'running' : 'failed';
   } catch {
     return 'failed';
@@ -223,12 +292,67 @@ function expiresInDays(expiresAt: string, nowMs: number): number | null {
   return Math.max(0, Math.ceil((ms - nowMs) / 86400000));
 }
 
-function indexStatusOf(docStatus: string | null, kind: string, isEphemeral: boolean): WorkspaceUploadItem['indexStatus'] {
+function indexStatusOf(
+  docStatus: string | null,
+  kind: string,
+  isEphemeral: boolean
+): WorkspaceUploadItem['indexStatus'] {
   if (kind !== 'document' && kind !== 'image') return 'none';
   if (!docStatus) return isEphemeral ? 'none' : 'queued';
   if (docStatus === 'ready') return 'ready';
   if (docStatus === 'failed') return 'failed';
   return 'running';
+}
+
+/**
+ * Resolve an app thread item. `app:<apps.id>` reads the persisted row
+ * (current draft spec); deleted/invisible apps resolve to null (hidden).
+ */
+async function resolveAppItem(
+  env: Env,
+  ctx: Identity,
+  _threadId: string,
+  item: ThreadItemRow
+): Promise<WorkspaceAppItem | null> {
+  const base = {
+    id: item.id,
+    itemType: 'app' as const,
+    refId: item.ref_id,
+    addedVia: item.added_via,
+    inContext: (item.in_context ?? 1) === 1,
+    addedAt: item.added_at
+  };
+  if (!item.ref_id.startsWith('app:')) return null;
+  const appId = item.ref_id.slice('app:'.length);
+  if (!appId) return null;
+  const orgId = ctx.organizationId ?? ctx.orgId;
+  const row = await env.DB.prepare('SELECT id, title, kind FROM apps WHERE id = ? AND org_id = ?')
+    .bind(appId, orgId)
+    .first<{ id: string; title: string; kind: 'chart' | 'dashboard' | 'custom' }>();
+  if (!row) return null;
+  const permission = await getResourcePermission(env, 'app', appId);
+  if (!permission || permission.orgId !== orgId) return null;
+  const view = {
+    identity: {
+      sub: ctx.sub,
+      orgId,
+      organizationRole: ctx.organizationRole,
+      platformRole: ctx.platformRole
+    }
+  };
+  if (permission.ownerUserId !== ctx.sub && !(await canView(view, permission))) return null;
+  const version = await env.DB.prepare(
+    'SELECT COALESCE(MAX(version_no), 0) AS maxNo FROM app_versions WHERE app_id = ?'
+  )
+    .bind(appId)
+    .first<{ maxNo: number }>();
+  return {
+    ...base,
+    title: row.title,
+    kind: row.kind,
+    appId: row.id,
+    versionNo: version?.maxNo ?? 0
+  };
 }
 
 /**
@@ -258,7 +382,9 @@ async function resolveDashboardItem(
       .bind(dashboardId, ctx.orgId, ctx.sub)
       .first<{ id: string; title: string }>();
     if (!row) return null;
-    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM dashboard_charts WHERE dashboard_id = ?')
+    const count = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM dashboard_charts WHERE dashboard_id = ?'
+    )
       .bind(row.id)
       .first<{ n: number }>();
     return { ...base, title: row.title, chartCount: count?.n ?? 0, dashboardId: row.id };
@@ -267,7 +393,7 @@ async function resolveDashboardItem(
     const callId = item.ref_id.slice('tool:'.length);
     if (!callId) return null;
     const rows = await env.DB.prepare(
-      "SELECT tool_calls_json AS toolCallsJson FROM agent_messages WHERE thread_id = ? AND tool_calls_json IS NOT NULL ORDER BY created_at DESC LIMIT 20"
+      'SELECT tool_calls_json AS toolCallsJson FROM agent_messages WHERE thread_id = ? AND tool_calls_json IS NOT NULL ORDER BY created_at DESC LIMIT 20'
     )
       .bind(threadId)
       .all<{ toolCallsJson: string }>();
@@ -292,7 +418,11 @@ async function resolveDashboardItem(
         // stay hidden.
         if (!isRecordableDashboardResult(result)) {
           const argsDsl = (record.args as Record<string, unknown> | undefined)?.dsl;
-          if (!argsDsl || typeof argsDsl !== 'object' || !DashboardDSLSchema.safeParse(argsDsl).success) {
+          if (
+            !argsDsl ||
+            typeof argsDsl !== 'object' ||
+            !DashboardDSLSchema.safeParse(argsDsl).success
+          ) {
             return null;
           }
         }
@@ -312,10 +442,13 @@ async function resolveDashboardItem(
               ? dsl.tabs.length
               : Array.isArray(dsl?.sections)
                 ? dsl.sections.filter(
-                    (s) => !!s && typeof s === 'object' && (s as { type?: unknown }).type === 'chart'
+                    (s) =>
+                      !!s && typeof s === 'object' && (s as { type?: unknown }).type === 'chart'
                   ).length
                 : 0;
-        const saved = result.saved as { dashboardId?: unknown; dashboard?: { id?: unknown } } | undefined;
+        const saved = result.saved as
+          | { dashboardId?: unknown; dashboard?: { id?: unknown } }
+          | undefined;
         const dashboardId =
           typeof saved?.dashboardId === 'string'
             ? saved.dashboardId
@@ -379,13 +512,17 @@ export async function resolveWorkspaceItems(
           digestNextRetryAt: string | null;
         }>();
       if (!upload) continue;
-      const doc = await env.DB.prepare('SELECT status FROM documents WHERE org_id = ? AND file_id = ?')
+      const doc = await env.DB.prepare(
+        'SELECT status FROM documents WHERE org_id = ? AND file_id = ?'
+      )
         .bind(ctx.orgId, upload.id)
         .first<{ status: string }>();
       const ephemeral = (upload.isEphemeral ?? 0) === 1;
       let sheets: WorkspaceUploadItem['sheets'] = [];
       try {
-        const parsed = upload.schemaJson ? (JSON.parse(upload.schemaJson) as { sheets?: unknown }) : null;
+        const parsed = upload.schemaJson
+          ? (JSON.parse(upload.schemaJson) as { sheets?: unknown })
+          : null;
         if (parsed && Array.isArray(parsed.sheets)) {
           sheets = parsed.sheets
             .filter((s): s is Record<string, unknown> => !!s && typeof s === 'object')
@@ -430,7 +567,15 @@ export async function resolveWorkspaceItems(
         'SELECT u.name, u.mime, u.kind, u.expires_at AS expiresAt, u.is_ephemeral AS isEphemeral, u.digest_json AS digestJson, d.status AS docStatus FROM agent_uploads u LEFT JOIN documents d ON d.org_id = u.org_id AND d.file_id = u.id WHERE u.id = ? AND u.org_id = ? AND u.user_id = ?'
       )
         .bind(item.ref_id, ctx.orgId, ctx.sub)
-        .first<{ name: string; mime: string; kind: string; expiresAt: string; isEphemeral: number | null; digestJson: string | null; docStatus: string | null }>();
+        .first<{
+          name: string;
+          mime: string;
+          kind: string;
+          expiresAt: string;
+          isEphemeral: number | null;
+          digestJson: string | null;
+          docStatus: string | null;
+        }>();
       let meta: { name?: unknown } = {};
       try {
         meta = item.meta_json ? (JSON.parse(item.meta_json) as { name?: unknown }) : {};
@@ -439,32 +584,57 @@ export async function resolveWorkspaceItems(
       }
       if (!doc || ((doc.isEphemeral ?? 0) !== 0 && isUploadExpiredNow(doc.expiresAt))) {
         out.push({
-          id: item.id, itemType: 'knowledge_doc', refId: item.ref_id, addedVia: item.added_via,
-          inContext: (item.in_context ?? 1) === 1, addedAt: item.added_at,
-          name: typeof meta.name === 'string' ? meta.name : item.ref_id, mime: '', pages: null, summary: null, available: false
+          id: item.id,
+          itemType: 'knowledge_doc',
+          refId: item.ref_id,
+          addedVia: item.added_via,
+          inContext: (item.in_context ?? 1) === 1,
+          addedAt: item.added_at,
+          name: typeof meta.name === 'string' ? meta.name : item.ref_id,
+          mime: '',
+          pages: null,
+          summary: null,
+          available: false
         });
         continue;
       }
       let pages: number | null = null;
       let summary: string | null = null;
       try {
-        const digest = doc.digestJson ? (JSON.parse(doc.digestJson) as { pages?: unknown; summary?: unknown }) : null;
+        const digest = doc.digestJson
+          ? (JSON.parse(doc.digestJson) as { pages?: unknown; summary?: unknown })
+          : null;
         pages = typeof digest?.pages === 'number' ? digest.pages : pagesFromSchemaJson(null);
         summary = typeof digest?.summary === 'string' ? digest.summary : null;
       } catch {
         // Digest unparseable — metadata still servable.
       }
       out.push({
-        id: item.id, itemType: 'knowledge_doc', refId: item.ref_id, addedVia: item.added_via,
-        inContext: (item.in_context ?? 1) === 1, addedAt: item.added_at,
-        name: doc.name, mime: doc.mime, pages, summary, available: true
+        id: item.id,
+        itemType: 'knowledge_doc',
+        refId: item.ref_id,
+        addedVia: item.added_via,
+        inContext: (item.in_context ?? 1) === 1,
+        addedAt: item.added_at,
+        name: doc.name,
+        mime: doc.mime,
+        pages,
+        summary,
+        available: true
       });
       continue;
     }
     // P3 pinned db table: connection visibility rechecked per resolve
     // (DB reads only — never a connector query); schema from pin snapshot.
     if (item.item_type === 'db_table') {
-      let meta: { connectionId?: unknown; connectionName?: unknown; database?: unknown; schema?: unknown; table?: unknown; columns?: unknown } = {};
+      let meta: {
+        connectionId?: unknown;
+        connectionName?: unknown;
+        database?: unknown;
+        schema?: unknown;
+        table?: unknown;
+        columns?: unknown;
+      } = {};
       try {
         meta = item.meta_json ? (JSON.parse(item.meta_json) as typeof meta) : {};
       } catch {
@@ -480,16 +650,24 @@ export async function resolveWorkspaceItems(
         visible = false;
       }
       const columns = Array.isArray(meta.columns)
-        ? (meta.columns as { name?: unknown; type?: unknown }[]).slice(0, 32).map((c) => ({ name: String(c.name ?? ''), type: String(c.type ?? 'unknown') }))
+        ? (meta.columns as { name?: unknown; type?: unknown }[])
+            .slice(0, 32)
+            .map((c) => ({ name: String(c.name ?? ''), type: String(c.type ?? 'unknown') }))
         : [];
       out.push({
-        id: item.id, itemType: 'db_table', refId: item.ref_id, addedVia: item.added_via,
-        inContext: (item.in_context ?? 1) === 1, addedAt: item.added_at,
-        connectionId, connectionName: typeof meta.connectionName === 'string' ? meta.connectionName : null,
+        id: item.id,
+        itemType: 'db_table',
+        refId: item.ref_id,
+        addedVia: item.added_via,
+        inContext: (item.in_context ?? 1) === 1,
+        addedAt: item.added_at,
+        connectionId,
+        connectionName: typeof meta.connectionName === 'string' ? meta.connectionName : null,
         database: typeof meta.database === 'string' ? meta.database : '',
         schema: typeof meta.schema === 'string' ? meta.schema : null,
         table: typeof meta.table === 'string' ? meta.table : item.ref_id,
-        columns, available: visible && !!connectionId
+        columns,
+        available: visible && !!connectionId
       });
       continue;
     }
@@ -498,10 +676,17 @@ export async function resolveWorkspaceItems(
       if (resolved) out.push(resolved);
       continue;
     }
+    if (item.item_type === 'app') {
+      const resolved = await resolveAppItem(env, ctx, threadId, item);
+      if (resolved) out.push(resolved);
+      continue;
+    }
     if (item.item_type === 'chart') {
       const chartId = item.ref_id.startsWith('chart:') ? item.ref_id.slice('chart:'.length) : null;
       if (!chartId) continue;
-      const chart = await env.DB.prepare('SELECT id, title, chart_type AS chartType FROM charts WHERE id = ? AND org_id = ?')
+      const chart = await env.DB.prepare(
+        'SELECT id, title, chart_type AS chartType FROM charts WHERE id = ? AND org_id = ?'
+      )
         .bind(chartId, ctx.orgId)
         .first<{ id: string; title: string; chartType: string }>();
       if (!chart) continue;
@@ -531,7 +716,9 @@ export async function slideUploadExpiry(
   nowMs = Date.now()
 ): Promise<void> {
   const expiresAt = ephemeralExpiryIso(nowMs, Date.parse(createdAt));
-  await env.DB.prepare('UPDATE agent_uploads SET expires_at = ? WHERE id = ? AND org_id = ? AND user_id = ? AND is_ephemeral = 1')
+  await env.DB.prepare(
+    'UPDATE agent_uploads SET expires_at = ? WHERE id = ? AND org_id = ? AND user_id = ? AND is_ephemeral = 1'
+  )
     .bind(expiresAt, fileId, ctx.orgId, ctx.sub)
     .run();
 }
@@ -559,6 +746,18 @@ export function isRecordableDashboardResult(result: unknown): result is Record<s
   );
 }
 
+/** Batch App-3: a render_app/patch_app result worth a workspace item —
+ * ok:true with a persisted appId. Failed calls ({error} or ok:false) create
+ * no item and emit no event. Exported for tests. */
+export function isRecordableAppResult(
+  result: unknown
+): result is Record<string, unknown> & { appId: string } {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  const record = result as Record<string, unknown>;
+  if (record.ok !== true || 'error' in record) return false;
+  return typeof record.appId === 'string' && !!record.appId;
+}
+
 export async function recordAgentToolItems(
   env: Env,
   ctx: Identity,
@@ -573,32 +772,72 @@ export async function recordAgentToolItems(
     // within one turn only the LAST valid render_dashboard call is current;
     // earlier ones are superseded and get no dashboard item. Chart assets
     // are independent and still recorded per valid call.
+    //
+    // Batch App-3: same rule for render_app/patch_app — only the LAST valid
+    // call gets an `app:<id>` item (DB-backed, so history trims cannot break
+    // reload rendering).
     let lastValidDashboardId: string | null = null;
+    let lastValidAppCallId: string | null = null;
     for (const call of toolCalls) {
       if (!call || typeof call !== 'object') continue;
       const record = call as { id?: unknown; name?: unknown; status?: unknown; result?: unknown };
-      if (typeof record.id !== 'string' || record.name !== 'render_dashboard' || record.status !== 'complete') {
-        continue;
+      if (typeof record.id !== 'string' || record.status !== 'complete') continue;
+      if (record.name === 'render_dashboard') {
+        // 2.2 (post-review): only record VALID results. service.ts marks
+        // every finished call `complete` — including {error} results — so
+        // status alone cannot distinguish success from failure. Failed calls
+        // (and foreign shapes) create no item and emit no event.
+        if (!isRecordableDashboardResult(record.result)) continue;
+        lastValidDashboardId = record.id;
+      } else if (record.name === 'render_app' || record.name === 'patch_app') {
+        if (!isRecordableAppResult(record.result)) continue;
+        lastValidAppCallId = record.id;
       }
-      // 2.2 (post-review): only record VALID results. service.ts marks
-      // every finished call `complete` — including {error} results — so
-      // status alone cannot distinguish success from failure. Failed calls
-      // (and foreign shapes) create no item and emit no event.
-      if (!isRecordableDashboardResult(record.result)) continue;
-      lastValidDashboardId = record.id;
     }
     for (const call of toolCalls) {
       if (!call || typeof call !== 'object') continue;
       const record = call as { id?: unknown; name?: unknown; status?: unknown; result?: unknown };
-      if (typeof record.id !== 'string' || record.name !== 'render_dashboard' || record.status !== 'complete') {
+      if (typeof record.id !== 'string' || record.status !== 'complete') continue;
+      // Batch App-3: only the LAST valid render_app/patch_app call of the
+      // turn gets a workspace item (same superseded rule as dashboards).
+      // The ref points at the persisted apps row, so reload rendering reads
+      // the DB and never depends on the trimmed history copy.
+      if (
+        (record.name === 'render_app' || record.name === 'patch_app') &&
+        record.id === lastValidAppCallId
+      ) {
+        if (!isRecordableAppResult(record.result)) continue;
+        const appId = record.result.appId;
+        const appTitle =
+          typeof record.result.title === 'string' && record.result.title
+            ? record.result.title
+            : 'Untitled app';
+        const appItemId = await upsertThreadItem(env, ctx, threadId, {
+          itemType: 'app',
+          refId: `app:${appId}`,
+          addedVia: 'agent_generated',
+          addedInMessageId: messageId
+        });
+        emit({
+          type: 'workspace_item_added',
+          itemType: 'app',
+          itemId: appItemId,
+          refId: `app:${appId}`,
+          title: appTitle,
+          appId
+        });
+        continue;
+      }
+      if (record.name !== 'render_dashboard') {
         continue;
       }
       if (!isRecordableDashboardResult(record.result)) continue;
       const result = (record.result ?? {}) as Record<string, unknown>;
-      const title =
-        (typeof result.title === 'string' && result.title) || 'Untitled dashboard';
+      const title = (typeof result.title === 'string' && result.title) || 'Untitled dashboard';
       const chartCount = typeof result.charts === 'number' ? result.charts : 0;
-      const saved = result.saved as { dashboardId?: unknown; dashboard?: { id?: unknown } } | undefined;
+      const saved = result.saved as
+        | { dashboardId?: unknown; dashboard?: { id?: unknown } }
+        | undefined;
       const dashboardId =
         typeof saved?.dashboardId === 'string'
           ? saved.dashboardId

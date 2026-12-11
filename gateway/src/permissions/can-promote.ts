@@ -14,20 +14,11 @@ interface PromoteIdentity {
   sub: string;
   organizationRole?: string;
   /**
-   * Precomputed by the caller (read off `Identity.platformRole` per
-   * `browser-identity.ts`'s `resolvePlatformRole`) rather than a raw role
-   * string, so this function can stay pure/sync and doesn't need an Env to
-   * look up the operator org itself. The two values match `Identity.platformRole`
-   * one-for-one: `'platform_admin'` if the user holds the Zitadel Project
-   * Role of the same name, `'user'` otherwise.
-   *
-   * Per docs §3.3 this flag is completely independent of `organizationRole`
-   * -- a user can hold platform_admin without being any kind of org admin
-   * (in which case there's nothing for them to promote), and an org admin
-   * of some org can lack platform_admin (in which case they can promote
-   * to org scope, but not to platform).
+   * Retired: the platform tier was removed (org admins are the top of the
+   * hierarchy). Kept as a constant 'user' so historical call sites keep
+   * compiling; no rule may branch on it anymore.
    */
-  platformRole: 'platform_admin' | 'user';
+  platformRole: 'user';
 }
 
 /**
@@ -37,9 +28,10 @@ interface PromoteIdentity {
  * is impossible", it means "you need to go through a promotion request".
  *
  * Rules (see docs/chainlake-permission-model.md §1, §3.1, §3.3, §6):
- *   - target === 'platform': the actor must hold the `platform_admin`
- *     Zitadel Project Role (`platformRole === 'platform_admin'`). There
- *     is no approval path for anyone else to reach platform scope.
+ *   - target === 'platform': the actor must be an `org:admin` of their
+ *     active org. The platform tier was removed — org admins are the top
+ *     of the hierarchy, so they promote to platform scope directly.
+ *     There is no approval path for anyone else to reach platform scope.
  *   - target === 'org':
  *       - `organizationRole === 'org:admin'` -> true (direct).
  *       - The resource owner -> true (direct, the owner is also an
@@ -54,7 +46,7 @@ export function canPromote(
   targetScope: Scope
 ): boolean {
   if (targetScope === 'platform') {
-    return actor.platformRole === 'platform_admin';
+    return actor.organizationRole === 'org:admin';
   }
 
   if (targetScope === 'org') {

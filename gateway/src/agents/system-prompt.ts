@@ -36,7 +36,9 @@ export async function buildDataSourcesSection(
       `- ${candidate.name} (${candidate.db_type}, id \`${candidate.id}\`)${candidate.id === defaultId ? ' [default]' : ''}`
   );
   if (visible.some((candidate) => candidate.id === '__workspace_datasets__')) {
-    lines.push('- Workspace datasets use the fixed `datasets` database; inspect its generated `ds_<dataset-id>_v<version>` table names with list_tables and query them only through dataConnectionId `__workspace_datasets__`.');
+    lines.push(
+      '- Workspace datasets use the fixed `datasets` database; inspect its generated `ds_<dataset-id>_v<version>` table names with list_tables and query them only through dataConnectionId `__workspace_datasets__`.'
+    );
   }
   const engines = [...new Set(visible.map((candidate) => candidate.db_type.toLowerCase()))];
   const dialectBlocks = engines.map((engine) => {
@@ -111,9 +113,13 @@ export function formatSemanticCatalogSection(
   }
   const lines = ['## Reusable semantic layer', ''];
   if (shownModels.length > 0) {
-    lines.push('Models (validated table + dimension sets — build metrics on these instead of re-exploring raw tables):');
+    lines.push(
+      'Models (validated table + dimension sets — build metrics on these instead of re-exploring raw tables):'
+    );
     for (const m of shownModels) {
-      lines.push(`- ${m.name} (base \`${m.baseTable}\`, dims: ${m.dimensions.join(', ') || '—'}) — id \`${m.id}\``);
+      lines.push(
+        `- ${m.name} (base \`${m.baseTable}\`, dims: ${m.dimensions.join(', ') || '—'}) — id \`${m.id}\``
+      );
       for (const relationship of relationshipsBySource.get(m.id) ?? []) {
         lines.push(
           `  relationships: → ${relationship.targetModelName} (${relationship.cardinality}: ${relationship.sourceColumns.join(', ')} = ${relationship.targetColumns.join(', ')}${relationship.isActive ? ', active' : ', inactive'})`
@@ -126,14 +132,20 @@ export function formatSemanticCatalogSection(
     lines.push('');
   }
   if (shownMetrics.length > 0) {
-    lines.push('Metrics (validated aggregations — answer matching questions with a render_dashboard section using { query: { metric } }, no table exploration needed):');
+    lines.push(
+      'Metrics (validated aggregations — answer matching questions with a render_dashboard section using { query: { metric } }, no table exploration needed):'
+    );
     for (const met of shownMetrics) {
       const modelName = nameById.get(met.modelId) ?? met.modelId;
       const expr = met.expression ? `(${met.expression})` : '';
-      lines.push(`- ${met.name} (${met.aggregation}${expr} on ${modelName}) — metricId \`${met.id}\``);
+      lines.push(
+        `- ${met.name} (${met.aggregation}${expr} on ${modelName}) — metricId \`${met.id}\``
+      );
     }
     if (metrics.length > shownMetrics.length) {
-      lines.push(`- …and ${metrics.length - shownMetrics.length} more — call list_metrics to browse.`);
+      lines.push(
+        `- …and ${metrics.length - shownMetrics.length} more — call list_metrics to browse.`
+      );
     }
     lines.push('');
   }
@@ -148,7 +160,9 @@ export function formatSemanticCatalogSection(
     );
     lines.push('');
   }
-  lines.push('When a question matches a listed metric, answer it with a render_dashboard chart section using { query: { metric } } — no table exploration, no separate query call. When it matches a model but no metric, define_metric on that model instead of hand-writing the aggregation. Only explore raw tables for questions nothing here covers — and when a hand-written aggregation proves recurring, save it with define_model/define_metric so future turns reuse it.');
+  lines.push(
+    'When a question matches a listed metric, answer it with a render_dashboard chart section using { query: { metric } } — no table exploration, no separate query call. When it matches a model but no metric, define_metric on that model instead of hand-writing the aggregation. Only explore raw tables for questions nothing here covers — and when a hand-written aggregation proves recurring, save it with define_model/define_metric so future turns reuse it.'
+  );
   return lines.join('\n');
 }
 
@@ -168,19 +182,19 @@ async function readCatalogList<T>(response: Response): Promise<T[]> {
  * failure yields '' so a missing/unreadable semantic layer can never break
  * a turn. Called once per analysis request.
  */
-export async function buildSemanticCatalogSection(
-  env: Env,
-  ctx: Identity
-): Promise<string> {
+export async function buildSemanticCatalogSection(env: Env, ctx: Identity): Promise<string> {
   try {
     const modelsUrl = new URL('https://gateway.internal/api/models');
     const metricsUrl = new URL('https://gateway.internal/api/metrics');
     const relationshipsUrl = new URL('https://gateway.internal/api/relationships');
     const get = (url: URL) => new Request(url.toString(), { method: 'GET' });
     const [models, metrics, relationships] = await Promise.all([
-      readCatalogList<{ id: string; name: string; baseTable: string; dimensions: Array<{ name: string }> }>(
-        await handleModels(env, ctx, get(modelsUrl), modelsUrl)
-      ).then((rows) =>
+      readCatalogList<{
+        id: string;
+        name: string;
+        baseTable: string;
+        dimensions: Array<{ name: string }>;
+      }>(await handleModels(env, ctx, get(modelsUrl), modelsUrl)).then((rows) =>
         rows.map((m) => ({
           id: m.id,
           name: m.name,
@@ -188,7 +202,9 @@ export async function buildSemanticCatalogSection(
           dimensions: Array.isArray(m.dimensions) ? m.dimensions.map((d) => d.name) : []
         }))
       ),
-      readCatalogList<SemanticCatalogMetric>(await handleMetrics(env, ctx, get(metricsUrl), metricsUrl)),
+      readCatalogList<SemanticCatalogMetric>(
+        await handleMetrics(env, ctx, get(metricsUrl), metricsUrl)
+      ),
       readCatalogList<SemanticCatalogRelationship>(
         await handleRelationships(env, ctx, get(relationshipsUrl), relationshipsUrl)
       )
@@ -215,7 +231,12 @@ export function queryFileSheetsOf(schemaJson: string | null): QueryFileSheet[] {
   if (!schemaJson) return [];
   try {
     const parsed: unknown = JSON.parse(schemaJson);
-    if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { sheets?: unknown }).sheets)) return [];
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !Array.isArray((parsed as { sheets?: unknown }).sheets)
+    )
+      return [];
     const out: QueryFileSheet[] = [];
     for (const entry of (parsed as { sheets: unknown[] }).sheets) {
       if (!entry || typeof entry !== 'object') continue;
@@ -259,14 +280,17 @@ function inferColumnTypes(columns: string[], previewRows: unknown[][]): string[]
     )
       return 'number';
     if (values.every((value) => typeof value === 'boolean')) return 'boolean';
-    if (values.every((value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value))) return 'date';
+    if (values.every((value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)))
+      return 'date';
     return 'string';
   });
 }
 
 function formatCell(value: unknown): string {
   if (typeof value !== 'string') return JSON.stringify(value) ?? 'null';
-  return value.length > TABLE_SUMMARY_CELL_CHARS ? `${value.slice(0, TABLE_SUMMARY_CELL_CHARS)}…` : value;
+  return value.length > TABLE_SUMMARY_CELL_CHARS
+    ? `${value.slice(0, TABLE_SUMMARY_CELL_CHARS)}…`
+    : value;
 }
 
 /**
@@ -315,21 +339,29 @@ export function buildAttachmentsPromptSection(
           const types = inferColumnTypes(sheet.columns, sheet.previewRows);
           const cols = sheet.columns.map((name, index) => `${name} (${types[index] ?? 'unknown'})`);
           const colText =
-            cols.length > 12 ? `${cols.slice(0, 12).join(', ')}… +${cols.length - 12} more` : cols.join(', ');
-          const samples = sheet.previewRows.slice(0, TABLE_SUMMARY_SAMPLE_ROWS).map(
-            (row) =>
-              `[${(Array.isArray(row) ? row : []).slice(0, sheet.columns.length).map(formatCell).join(', ')}]`
-          );
+            cols.length > 12
+              ? `${cols.slice(0, 12).join(', ')}… +${cols.length - 12} more`
+              : cols.join(', ');
+          const samples = sheet.previewRows
+            .slice(0, TABLE_SUMMARY_SAMPLE_ROWS)
+            .map(
+              (row) =>
+                `[${(Array.isArray(row) ? row : []).slice(0, sheet.columns.length).map(formatCell).join(', ')}]`
+            );
           const sampleText = samples.length ? ` sample rows: ${samples.join('; ')}` : '';
           return `${sheet.name} (${sheet.rowCount} rows; S3 \`${queryFileS3Uri(env, key)}\`; columns: ${colText}${sampleText})`;
         })
         .join('; ');
-      currentLines.push(`- "${table.name}" (table, fileId \`${table.fileId}\`) sheets: ${perSheet} — queryable with the \`query_file\` tool ({ fileId, sql, sheet? }); pass \`sheet\` to select one.`);
+      currentLines.push(
+        `- "${table.name}" (table, fileId \`${table.fileId}\`) sheets: ${perSheet} — queryable with the \`query_file\` tool ({ fileId, sql, sheet? }); pass \`sheet\` to select one.`
+      );
       continue;
     }
     const schema = (table.schemaJson || '').trim();
     const shortSchema = schema.length > 2000 ? `${schema.slice(0, 2000)}…[truncated]` : schema;
-    currentLines.push(`- "${table.name}" (table, fileId \`${table.fileId}\`, S3 \`${queryFileS3Uri(env, table.storageKey)}\`)${shortSchema ? ` schema: ${shortSchema}` : ''} — queryable with the \`query_file\` tool ({ fileId, sql }).`);
+    currentLines.push(
+      `- "${table.name}" (table, fileId \`${table.fileId}\`, S3 \`${queryFileS3Uri(env, table.storageKey)}\`)${shortSchema ? ` schema: ${shortSchema}` : ''} — queryable with the \`query_file\` tool ({ fileId, sql }).`
+    );
   }
   const sections: string[] = [];
   if (currentLines.length) {
@@ -353,24 +385,31 @@ export function buildAttachmentsPromptSection(
       [
         '## Attached earlier in this thread (re-included as pixels below)',
         'The user is asking about image(s) attached to an earlier message in this conversation. They are appended to the current user message as full-resolution pixels for reference — same fidelity as a fresh attachment. Answer from them directly; do not ask for a re-upload, and do not fall back to auto-generated captions when the pixels are present.',
-        ...historyImageNames.map((name) => `- "${name}" (earlier attachment, pixels included below)`)
+        ...historyImageNames.map(
+          (name) => `- "${name}" (earlier attachment, pixels included below)`
+        )
       ].join('\n')
     );
   }
   return sections.join('\n');
 }
 
-
 /**
- * Dashboard routing (no Data Apps family: removed 2026-11-20).
+ * Unified App output routing (Batch App-3; replaces the removed Data Apps
+ * family and the frozen dashboard creation tools).
  *
- * New dashboard-like requests go through the dashboard tools:
- * `list_dashboards` to resolve the board, `get_dashboard_spec` to read it,
- * `patch_dashboard` for structural edits and `update_dashboard_filter`
- * for filters. English only (prompt-language gate).
+ * Every visual result of a turn — chart, dashboard, or custom interactive
+ * view — is produced with the app tools only: `render_app` to create (kind
+ * 'chart' | 'dashboard' | 'custom'), `get_app_spec` to read, `patch_app`
+ * to revise. `render_dashboard`, `create_dashboard_from_spec` and
+ * `update_dashboard_filter` are frozen and no longer bound; existing boards
+ * stay viewable and `get_dashboard_spec` / `patch_dashboard` remain for
+ * legacy maintenance only. English only (prompt-language gate).
  */
-export const DASHBOARD_SECTION = `## Dashboards
-Dashboard-like requests are served by the dashboard tools only: call \`list_dashboards\` to find the board (optionally with a title keyword), \`get_dashboard_spec\` to read its structure, \`patch_dashboard\` for structural edits and \`update_dashboard_filter\` for filters. There is no separate apps family — never reference Data Apps, \`create_data_app\`, \`modify_data_app\` or \`validate_data_app_definition\`.`;
+export const DASHBOARD_SECTION = `## Apps (unified visual output)
+All visualisation requests are served by the app tools only: call \`run_select_query\` (or a metric tool) first for the data, then \`render_app\` with kind 'chart' | 'dashboard' | 'custom' and the rows embedded as spec.data.snapshot (chart kind requires it). Use \`get_app_spec\` + \`patch_app\` (with the returned baseVersion) for follow-up revisions — never re-create an app to change it. There is no separate chart/dashboard output: never reference \`render_dashboard\`, \`create_dashboard_from_spec\`, \`update_dashboard_filter\`, Data Apps, \`create_data_app\`, \`modify_data_app\` or \`validate_data_app_definition\`. Legacy boards are managed with \`get_dashboard_spec\` / \`patch_dashboard\` only. Every chart mark in a custom/chart app (bar, slice, point, line segment, table row cell that represents a value) must carry a \`data-tip="<label>: <value>"\` attribute: the sandbox shows it as a live tooltip on hover, the same way a built-in chart tooltip works.
+
+\`source\` must be a complete, responsive single-file HTML document. Include \`<meta name="viewport" content="width=device-width,initial-scale=1">\`, size the layout with fluid units (%, flex, grid) instead of a fixed desktop canvas width, let tall views fill the viewport height (min-height: 100vh or 100%), and add a media query for narrow viewports. The same document is shown in a narrow side panel (about 480px) and in fullscreen, so it must reflow between the two rather than clipping or leaving a fixed-width column.`;
 
 export interface SystemPromptAssemblyInput {
   dashboardId?: string;
@@ -398,78 +437,96 @@ export async function assembleSystemPrompt(
   const { conn, uploadsProbe, fileOnlyMode } = requestCtx;
   const attachments = input.attachments;
   const historyImageNames = input.historyImageNames ?? [];
-// File-only mode has no connection: query_file executes DuckDB
-// SQL through the connector, so the DuckDB dialect notes apply.
-const dialectSection = conn ? buildDialectSection(conn.db_type) : buildDialectSection('duckdb');
-// Multi-source listing (replaces nothing — the default-engine dialect
-// above stays first-class): every visible connection plus the dialect
-// rules of each distinct engine, so non-default sources are queryable
-// with correct syntax. Single-source setups render exactly one line
-// and one dialect block.
-const sourcesSection = conn
-  ? await buildDataSourcesSection(env, ctx, conn.id)
-  : '';
-// Append the per-session "repeated aggregation pattern" hint when the
-// tracker has already seen patterns cross the threshold. This is the
-// trigger condition for `define_metric` (Batch 5 §2.1) and is purely
-// a hint: the LLM decides whether to call define_metric, and the
-// budget loop is unchanged. See ./metric-pattern-tracker.ts.
-const patternHint = metricPatternTracker.hint(input.threadId);
-const contextSection = input.dashboardId
-  ? `## Current session context\nYou are currently on dashboard **${input.dashboardId}**. When the user asks to create, apply, or update a filter "on this dashboard" / "here" / without naming a different dashboard, use this dashboardId directly with update_dashboard_filter — do NOT ask the user which dashboard they mean. If the user names a *different* dashboard (by title or keyword) than this one, first call list_dashboards to resolve that dashboard's id, then pass the resolved id to update_dashboard_filter — do not reuse this context id for a differently-named dashboard.`
-  : `## Current session context\nThis conversation was not opened from a specific dashboard page, so you have no dashboard context. If the user asks you to create or apply a dashboard filter, call list_dashboards (optionally with a title keyword) to resolve the target dashboard's id by name — do NOT ask the user for a raw id and do NOT guess one. Only if list_dashboards returns no matching dashboard should you ask the user to confirm the name or paste its id.`;
-// Plan 008: one short paragraph where the prompt lists tools —
-// attached tables are queryable via query_file (schema from
-// schema_json, always SELECT + LIMIT 200). Empty otherwise. Earlier-
-// thread images re-included as pixels are annotated by the builder.
-const attachmentsSection = buildAttachmentsPromptSection(env, attachments, historyImageNames);
-// P2: unified thread files manifest (current pointers + earlier + generated +
-// knowledge hint). Replaces the old upload-documents paragraph —
-// buildUploadDocumentsSection listed the same files a second time with
-// contradictory guidance. The manifest is the single files section.
-const manifestSection = await buildThreadFilesManifest(env, ctx, input.threadId, attachments, historyImageNames, input.mentionRefs).catch(() => '');
-// P2 manifest folded into attachmentsSection above (single files section);
-// the old separate upload-documents paragraph is intentionally dropped.
-const documentsSection = '';
-// Plan 011: the caller's persistent upload tables (My Uploads source).
-// Empty when the caller has no tables. In file-only mode reuse the
-// probe from above instead of reading the catalog twice.
-const uploadsSection =
-  conn === null ? uploadsProbe : await buildUploadsPromptSection(env, ctx);
-// Knowledge retrieval hint: only when at least one document reached
-// `ready` (i.e. has embeddings to search). Listing it here — rather
-// than in the documents section — keeps unindexed-only callers from
-// calling a tool that can only return empty hits.
-const knowledgeSection = await hasIndexedDocuments(env, ctx)
-  .then((found) =>
-    found
-      ? '## Knowledge base\nSome uploads are indexed for semantic search (documents, plus images via their auto-generated captions). For targeted questions answerable from a passage, call `search_knowledge` (top passages with title + section) instead of reading whole documents. Cite the document title and section in the reply.'
-      : ''
-  )
-  .catch(() => '');
-// File-only mode: the standard instructions assume live data tools,
-// so scope the model explicitly — files are answerable, everything
-// else still needs a real data source.
-const fileOnlyNote = fileOnlyMode
-  ? 'No data source is connected in this workspace. Answer from the user\'s files only: attached table files (listed under "Attached files (this turn)" above) via the `query_file` tool, persistent upload tables (listed under "Files" above) via the data tools with dataConnectionId "__uploads__" — always pass that id explicitly, there is no default connection, thread files (listed under "Thread files" above, if any) via the `read_file` / `describe_file` / `view_image` tools by fileId, and indexed passages (see "Knowledge base" above, if present) via `search_knowledge`. Do not claim to query live databases or list live schemas. Charts over file data via `render_dashboard` (inline data, or a `{ query: { sql } }` section over uploads) are fine. If the request needs anything beyond these files, briefly mention the "Add data source" button in the Data Explorer sidebar.'
-  : '';
-// Reusable semantic layer (models/metrics defined earlier by the
-// user or by previous agent turns — the Agentic BI memory). Listed
-// every turn so the model reuses instead of re-exploring raw tables.
-// Skipped without a live source (metric queries need a connection).
-const semanticSection =
-  conn === null
-    ? ''
-    : await buildSemanticCatalogSection(env, ctx).catch(() => '');
-// Agent Skills discovery (metadata only — bodies load via load_skill).
-// Best-effort: a broken skills dir yields '' and never breaks a turn.
-let skillsSection = '';
-try {
-  skillsSection = buildSkillPromptSection();
-} catch {
-  skillsSection = '';
-}
-return [dialectSection, sourcesSection, contextSection, REFERENCE_RESOLUTION_RULE, attachmentsSection, manifestSection, uploadsSection, documentsSection, knowledgeSection, semanticSection, DASHBOARD_SECTION, skillsSection, fileOnlyNote, DEFAULT_AGENT_PROFILE.instructions, patternHint]
-  .filter(Boolean)
-  .join('\n\n');
+  // File-only mode has no connection: query_file executes DuckDB
+  // SQL through the connector, so the DuckDB dialect notes apply.
+  const dialectSection = conn ? buildDialectSection(conn.db_type) : buildDialectSection('duckdb');
+  // Multi-source listing (replaces nothing — the default-engine dialect
+  // above stays first-class): every visible connection plus the dialect
+  // rules of each distinct engine, so non-default sources are queryable
+  // with correct syntax. Single-source setups render exactly one line
+  // and one dialect block.
+  const sourcesSection = conn ? await buildDataSourcesSection(env, ctx, conn.id) : '';
+  // Append the per-session "repeated aggregation pattern" hint when the
+  // tracker has already seen patterns cross the threshold. This is the
+  // trigger condition for `define_metric` (Batch 5 §2.1) and is purely
+  // a hint: the LLM decides whether to call define_metric, and the
+  // budget loop is unchanged. See ./metric-pattern-tracker.ts.
+  const patternHint = metricPatternTracker.hint(input.threadId);
+  const contextSection = input.dashboardId
+    ? `## Current session context\nYou are currently on dashboard **${input.dashboardId}**. When the user asks to create, apply, or update a filter "on this dashboard" / "here" / without naming a different dashboard, use this dashboardId directly with update_dashboard_filter — do NOT ask the user which dashboard they mean. If the user names a *different* dashboard (by title or keyword) than this one, first call list_dashboards to resolve that dashboard's id, then pass the resolved id to update_dashboard_filter — do not reuse this context id for a differently-named dashboard.`
+    : `## Current session context\nThis conversation was not opened from a specific dashboard page, so you have no dashboard context. If the user asks you to create or apply a dashboard filter, call list_dashboards (optionally with a title keyword) to resolve the target dashboard's id by name — do NOT ask the user for a raw id and do NOT guess one. Only if list_dashboards returns no matching dashboard should you ask the user to confirm the name or paste its id.`;
+  // Plan 008: one short paragraph where the prompt lists tools —
+  // attached tables are queryable via query_file (schema from
+  // schema_json, always SELECT + LIMIT 200). Empty otherwise. Earlier-
+  // thread images re-included as pixels are annotated by the builder.
+  const attachmentsSection = buildAttachmentsPromptSection(env, attachments, historyImageNames);
+  // P2: unified thread files manifest (current pointers + earlier + generated +
+  // knowledge hint). Replaces the old upload-documents paragraph —
+  // buildUploadDocumentsSection listed the same files a second time with
+  // contradictory guidance. The manifest is the single files section.
+  const manifestSection = await buildThreadFilesManifest(
+    env,
+    ctx,
+    input.threadId,
+    attachments,
+    historyImageNames,
+    input.mentionRefs
+  ).catch(() => '');
+  // P2 manifest folded into attachmentsSection above (single files section);
+  // the old separate upload-documents paragraph is intentionally dropped.
+  const documentsSection = '';
+  // Plan 011: the caller's persistent upload tables (My Uploads source).
+  // Empty when the caller has no tables. In file-only mode reuse the
+  // probe from above instead of reading the catalog twice.
+  const uploadsSection = conn === null ? uploadsProbe : await buildUploadsPromptSection(env, ctx);
+  // Knowledge retrieval hint: only when at least one document reached
+  // `ready` (i.e. has embeddings to search). Listing it here — rather
+  // than in the documents section — keeps unindexed-only callers from
+  // calling a tool that can only return empty hits.
+  const knowledgeSection = await hasIndexedDocuments(env, ctx)
+    .then((found) =>
+      found
+        ? '## Knowledge base\nSome uploads are indexed for semantic search (documents, plus images via their auto-generated captions). For targeted questions answerable from a passage, call `search_knowledge` (top passages with title + section) instead of reading whole documents. Cite the document title and section in the reply.'
+        : ''
+    )
+    .catch(() => '');
+  // File-only mode: the standard instructions assume live data tools,
+  // so scope the model explicitly — files are answerable, everything
+  // else still needs a real data source.
+  const fileOnlyNote = fileOnlyMode
+    ? 'No data source is connected in this workspace. Answer from the user\'s files only: attached table files (listed under "Attached files (this turn)" above) via the `query_file` tool, persistent upload tables (listed under "Files" above) via the data tools with dataConnectionId "__uploads__" — always pass that id explicitly, there is no default connection, thread files (listed under "Thread files" above, if any) via the `read_file` / `describe_file` / `view_image` tools by fileId, and indexed passages (see "Knowledge base" above, if present) via `search_knowledge`. Do not claim to query live databases or list live schemas. Charts over file data via `render_dashboard` (inline data, or a `{ query: { sql } }` section over uploads) are fine. If the request needs anything beyond these files, briefly mention the "Add data source" button in the Data Explorer sidebar.'
+    : '';
+  // Reusable semantic layer (models/metrics defined earlier by the
+  // user or by previous agent turns — the Agentic BI memory). Listed
+  // every turn so the model reuses instead of re-exploring raw tables.
+  // Skipped without a live source (metric queries need a connection).
+  const semanticSection =
+    conn === null ? '' : await buildSemanticCatalogSection(env, ctx).catch(() => '');
+  // Agent Skills discovery (metadata only — bodies load via load_skill).
+  // Best-effort: a broken skills dir yields '' and never breaks a turn.
+  let skillsSection = '';
+  try {
+    skillsSection = buildSkillPromptSection();
+  } catch {
+    skillsSection = '';
+  }
+  return [
+    dialectSection,
+    sourcesSection,
+    contextSection,
+    REFERENCE_RESOLUTION_RULE,
+    attachmentsSection,
+    manifestSection,
+    uploadsSection,
+    documentsSection,
+    knowledgeSection,
+    semanticSection,
+    DASHBOARD_SECTION,
+    skillsSection,
+    fileOnlyNote,
+    DEFAULT_AGENT_PROFILE.instructions,
+    patternHint
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

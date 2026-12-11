@@ -23,9 +23,7 @@ function leaves(node: unknown, prefix: string, out: string[]): void {
 }
 
 function isPluralStem(key: string, leafSet: Set<string>): boolean {
-  return PLURAL_SUFFIXES.some(
-    (suffix) => leafSet.has(`${key}${suffix}`) && key.length > 0
-  );
+  return PLURAL_SUFFIXES.some((suffix) => leafSet.has(`${key}${suffix}`) && key.length > 0);
 }
 
 describe('i18n-keys freshness', () => {

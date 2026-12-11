@@ -424,13 +424,13 @@ function BillingContent({
 // plans the same way PLAN_QUOTAS does in the gateway).
 const PLAN_QUOTAS_FALLBACK = {
   pro: {
-    monthlyTokens: 10_000_000,
+    monthlyTokens: 100_000_000,
     monthlyQueries: 50_000,
     storageBytes: 50 * 1024 * 1024 * 1024,
     seats: 25
   },
   team: {
-    monthlyTokens: 100_000_000,
+    monthlyTokens: 1_000_000_000,
     monthlyQueries: 500_000,
     storageBytes: 500 * 1024 * 1024 * 1024,
     seats: -1

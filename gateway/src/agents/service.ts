@@ -5,7 +5,11 @@ import type { Env, Identity } from '../types';
 import { uploadOwnerOrgIds } from '../api/upload-scope';
 import { billingOrgId } from '../api/org-billing';
 import type { VerifiedAttachment } from '../api/agent';
-import { DEFAULT_CONNECTOR_URL, headersFn, isDataSourceAccessDeniedError } from '../connectors/connector';
+import {
+  DEFAULT_CONNECTOR_URL,
+  headersFn,
+  isDataSourceAccessDeniedError
+} from '../connectors/connector';
 import {
   CAPABILITIES_PROMPT,
   NO_DATA_SOURCE_PROMPT,
@@ -30,13 +34,8 @@ import { recordAgentToolItems } from '../api/thread-items';
 import { resolveRequestContext } from './request-context';
 import { resolveGatewayAgentModel, inferVisionSupport, type GatewayAgentModel } from './models';
 import { resolveTransport } from './model-transport';
-import {
-  createAgentTools,
-  type AgentTool,
-  type AgentToolObserver
-} from './tools';
+import { createAgentTools, type AgentTool, type AgentToolObserver } from './tools';
 import { FILE_TOOL_NAMES } from './file-tools';
-
 
 export async function persistModelUsage(
   env: Env,
@@ -49,15 +48,39 @@ export async function persistModelUsage(
     durationMs?: number;
   }
 ): Promise<{ inputTokens: number; outputTokens: number; totalTokens: number }> {
-  const summary = input.usages.reduce<{ inputTokens: number; outputTokens: number; totalTokens: number }>(
-    (total, usage) => ({ inputTokens: total.inputTokens + (usage.inputTokens ?? 0), outputTokens: total.outputTokens + (usage.outputTokens ?? 0), totalTokens: total.totalTokens + (usage.totalTokens ?? 0) }),
+  const summary = input.usages.reduce<{
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  }>(
+    (total, usage) => ({
+      inputTokens: total.inputTokens + (usage.inputTokens ?? 0),
+      outputTokens: total.outputTokens + (usage.outputTokens ?? 0),
+      totalTokens: total.totalTokens + (usage.totalTokens ?? 0)
+    }),
     { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
   );
   if (!input.usages.length) return summary;
   const now = new Date().toISOString();
-  await env.DB.batch(input.usages.map((usage) => env.DB.prepare(
-    'INSERT INTO agent_model_invocations (id, org_id, session_id, provider, model_id, input_tokens, output_tokens, total_tokens, status, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(crypto.randomUUID(), billingOrgId(ctx), input.sessionId, input.provider, input.modelId, usage.inputTokens, usage.outputTokens, usage.totalTokens, 'ok', input.durationMs ?? null, now)));
+  await env.DB.batch(
+    input.usages.map((usage) =>
+      env.DB.prepare(
+        'INSERT INTO agent_model_invocations (id, org_id, session_id, provider, model_id, input_tokens, output_tokens, total_tokens, status, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(
+        crypto.randomUUID(),
+        billingOrgId(ctx),
+        input.sessionId,
+        input.provider,
+        input.modelId,
+        usage.inputTokens,
+        usage.outputTokens,
+        usage.totalTokens,
+        'ok',
+        input.durationMs ?? null,
+        now
+      )
+    )
+  );
   return summary;
 }
 
@@ -69,25 +92,33 @@ export async function persistModelUsage(
 export async function persistInvocationError(
   env: Env,
   ctx: Identity,
-  input: { sessionId: string; provider: string; modelId: string; error: unknown; durationMs?: number }
+  input: {
+    sessionId: string;
+    provider: string;
+    modelId: string;
+    error: unknown;
+    durationMs?: number;
+  }
 ): Promise<void> {
   try {
     const message = input.error instanceof Error ? input.error.message : 'Agent request failed.';
     const status = (input.error as { status?: unknown })?.status;
     await env.DB.prepare(
       'INSERT INTO agent_model_invocations (id, org_id, session_id, provider, model_id, input_tokens, output_tokens, total_tokens, status, status_code, error_message, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?)'
-    ).bind(
-      crypto.randomUUID(),
-      billingOrgId(ctx),
-      input.sessionId,
-      input.provider,
-      input.modelId,
-      'error',
-      typeof status === 'number' ? status : null,
-      message.slice(0, 500),
-      input.durationMs ?? null,
-      new Date().toISOString()
-    ).run();
+    )
+      .bind(
+        crypto.randomUUID(),
+        billingOrgId(ctx),
+        input.sessionId,
+        input.provider,
+        input.modelId,
+        'error',
+        typeof status === 'number' ? status : null,
+        message.slice(0, 500),
+        input.durationMs ?? null,
+        new Date().toISOString()
+      )
+      .run();
   } catch {
     // Observability must never break the user-facing error path.
   }
@@ -110,6 +141,51 @@ const TRIM_DASHBOARD_SERIES_POINTS = 100;
 const TRIM_DASHBOARD_TABLE_ROWS = 25;
 const TRIM_DASHBOARD_TEXT_CHARS = 2000;
 const TRIM_DASHBOARD_ANNOUNCE_CHARS = 500;
+/** App trim: the persisted apps row (not history) is the renderable copy —
+ * history keeps only the rebuild handle (appId + versionNo + title/kind)
+ * plus a small spec fingerprint. Rationale: App `source` HTML is routinely
+ * 50–500KB; embedding it per turn would blow the 32KB history budget on the
+ * first render and starve every later turn. Reload-time rendering resolves
+ * `app:<id>` thread items from the DB, never from this copy. */
+
+/** 2.3-style App result trim: keep the rebuild handle, drop the source. */
+function trimRenderAppResult(result: Record<string, unknown>): Record<string, unknown> {
+  const spec = (result.spec ?? {}) as Record<string, unknown>;
+  const data = (spec.data ?? {}) as Record<string, unknown>;
+  const snapshot = (data.snapshot ?? {}) as Record<string, unknown>;
+  const rows = Array.isArray(snapshot.rows) ? (snapshot.rows as unknown[]) : [];
+  return {
+    ok: result.ok,
+    appId: result.appId,
+    versionNo: result.versionNo,
+    title: result.title,
+    kind: result.kind,
+    specFingerprint: {
+      kind: spec.kind,
+      title: spec.title,
+      hasSnapshot: !!snapshot.rows,
+      snapshotRows: rows.length,
+      sourceChars: typeof spec.source === 'string' ? spec.source.length : 0
+    },
+    ...(typeof result.error === 'string'
+      ? { error: capText(result.error, TRIM_DASHBOARD_ANNOUNCE_CHARS) }
+      : {})
+  };
+}
+
+/** True for render_app / patch_app results (full spec present). Exported for tests. */
+export function isRecordableAppResultShape(result: unknown): result is Record<string, unknown> {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  const record = result as Record<string, unknown>;
+  if (record.ok !== true || typeof record.appId !== 'string' || !record.appId) return false;
+  const spec = record.spec;
+  return (
+    !!spec &&
+    typeof spec === 'object' &&
+    !Array.isArray(spec) &&
+    typeof (spec as Record<string, unknown>).source === 'string'
+  );
+}
 
 function capText(value: unknown, cap: number): unknown {
   if (typeof value !== 'string' || value.length <= cap) return value;
@@ -120,7 +196,8 @@ function trimChartData(data: unknown): unknown {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
   const record = data as Record<string, unknown>;
   const out: Record<string, unknown> = { ...record };
-  if (Array.isArray(record.categories)) out.categories = record.categories.slice(0, TRIM_DASHBOARD_SERIES_POINTS);
+  if (Array.isArray(record.categories))
+    out.categories = record.categories.slice(0, TRIM_DASHBOARD_SERIES_POINTS);
   if (Array.isArray(record.series)) {
     out.series = record.series.map((entry) => {
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
@@ -164,7 +241,10 @@ function trimDashboardDsl(dsl: unknown): unknown {
   if (Array.isArray(record.sections)) out.sections = trimList(record.sections);
   if (Array.isArray(record.tabs)) {
     out.tabs = (record.tabs as Record<string, unknown>[]).map((tab) =>
-      tab && typeof tab === 'object' && !Array.isArray(tab) && Array.isArray((tab as Record<string, unknown>).sections)
+      tab &&
+      typeof tab === 'object' &&
+      !Array.isArray(tab) &&
+      Array.isArray((tab as Record<string, unknown>).sections)
         ? { ...tab, sections: trimList((tab as Record<string, unknown>).sections) }
         : tab
     );
@@ -184,9 +264,12 @@ function trimRenderDashboardResult(result: Record<string, unknown>): Record<stri
         if (!section || typeof section !== 'object' || Array.isArray(section)) return section;
         const record = section as Record<string, unknown>;
         const out: Record<string, unknown> = { ...record };
-        if (record.note !== undefined) out.note = capText(record.note, TRIM_DASHBOARD_ANNOUNCE_CHARS);
-        if (record.diagnostics !== undefined) out.diagnostics = capText(record.diagnostics, TRIM_DASHBOARD_ANNOUNCE_CHARS);
-        if (record.error !== undefined) out.error = capText(record.error, TRIM_DASHBOARD_ANNOUNCE_CHARS);
+        if (record.note !== undefined)
+          out.note = capText(record.note, TRIM_DASHBOARD_ANNOUNCE_CHARS);
+        if (record.diagnostics !== undefined)
+          out.diagnostics = capText(record.diagnostics, TRIM_DASHBOARD_ANNOUNCE_CHARS);
+        if (record.error !== undefined)
+          out.error = capText(record.error, TRIM_DASHBOARD_ANNOUNCE_CHARS);
         return out;
       })
     : result.sections;
@@ -202,7 +285,9 @@ function trimRenderDashboardResult(result: Record<string, unknown>): Record<stri
     sections: trimmedSections,
     ...(result.source !== undefined ? { source: result.source } : {}),
     ...(result.saved !== undefined ? { saved: result.saved } : {}),
-    ...(result.caveat !== undefined ? { caveat: capText(result.caveat, TRIM_DASHBOARD_ANNOUNCE_CHARS) } : {}),
+    ...(result.caveat !== undefined
+      ? { caveat: capText(result.caveat, TRIM_DASHBOARD_ANNOUNCE_CHARS) }
+      : {}),
     ...(result.announcement !== undefined
       ? { announcement: capText(result.announcement, TRIM_DASHBOARD_ANNOUNCE_CHARS) }
       : {}),
@@ -248,7 +333,19 @@ export function trimToolResultForHistory(result: unknown): unknown {
   // persisted copy must stay renderable (title/counts/parseable dsl).
   if (!Array.isArray(result)) {
     const record = result as Record<string, unknown>;
-    if (record.dsl !== undefined && typeof record.dsl === 'object' && record.dsl !== null && Array.isArray(record.sections)) {
+    if (isRecordableAppResultShape(record)) {
+      try {
+        return trimRenderAppResult(record);
+      } catch {
+        // Fall through to the generic path on unexpected shapes.
+      }
+    }
+    if (
+      record.dsl !== undefined &&
+      typeof record.dsl === 'object' &&
+      record.dsl !== null &&
+      Array.isArray(record.sections)
+    ) {
       try {
         return trimRenderDashboardResult(record);
       } catch {
@@ -295,14 +392,14 @@ export async function persistAssistantReply(
     .sort((a, b) => a.step - b.step);
   const commentaryJson = orderedCommentary.length ? JSON.stringify(orderedCommentary) : null;
   const digest = toolDigest ? toolDigest.slice(0, TOOL_DIGEST_MAX_CHARS) : null;
-  const duration = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0
-    ? Math.round(durationMs)
-    : null;
+  const duration =
+    typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0
+      ? Math.round(durationMs)
+      : null;
   try {
-    await env.DB
-      .prepare(
-        'INSERT INTO agent_messages (id, thread_id, role, content, chart_specs_json, tool_calls_json, thinking_json, tool_digest, commentary_json, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-      )
+    await env.DB.prepare(
+      'INSERT INTO agent_messages (id, thread_id, role, content, chart_specs_json, tool_calls_json, thinking_json, tool_digest, commentary_json, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )
       .bind(
         messageId,
         threadId,
@@ -321,10 +418,9 @@ export async function persistAssistantReply(
     // Legacy databases predate the P2 tool_digest column — keep the turn
     // working without it (same pattern as the plan-008 attachments_json
     // fallback in api/agent.ts).
-    await env.DB
-      .prepare(
-        'INSERT INTO agent_messages (id, thread_id, role, content, chart_specs_json, tool_calls_json, thinking_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-      )
+    await env.DB.prepare(
+      'INSERT INTO agent_messages (id, thread_id, role, content, chart_specs_json, tool_calls_json, thinking_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
       .bind(
         messageId,
         threadId,
@@ -337,8 +433,7 @@ export async function persistAssistantReply(
       )
       .run();
   }
-  await env.DB
-    .prepare('UPDATE agent_threads SET updated_at = ? WHERE id = ?')
+  await env.DB.prepare('UPDATE agent_threads SET updated_at = ? WHERE id = ?')
     .bind(now, threadId)
     .run();
   return messageId;
@@ -455,10 +550,14 @@ export function buildToolDigest(calls: Record<string, unknown>[]): string {
     } catch {
       // ids are best-effort.
     }
-    lines.push(`• ${name}(${argSketch}): ${resultSketch}${ids.length ? ` [${[...new Set(ids)].join(', ')}]` : ''}`);
+    lines.push(
+      `• ${name}(${argSketch}): ${resultSketch}${ids.length ? ` [${[...new Set(ids)].join(', ')}]` : ''}`
+    );
   }
   const joined = lines.join('\n');
-  return joined.length > TOOL_DIGEST_MAX_CHARS ? `${joined.slice(0, TOOL_DIGEST_MAX_CHARS)}…` : joined;
+  return joined.length > TOOL_DIGEST_MAX_CHARS
+    ? `${joined.slice(0, TOOL_DIGEST_MAX_CHARS)}…`
+    : joined;
 }
 
 /**
@@ -473,29 +572,33 @@ export function buildToolDigest(calls: Record<string, unknown>[]): string {
  *
  * Exported for tests.
  */
-export function scopeToolsForRequest<T extends { name: string; category: 'navigation' | 'substantive' }>(
-  tools: T[],
-  message: string,
-  alwaysKeep: string[] = []
-): T[] {
+export function scopeToolsForRequest<
+  T extends { name: string; category: 'navigation' | 'substantive' }
+>(tools: T[], message: string, alwaysKeep: string[] = []): T[] {
   const text = message.toLowerCase().trim();
   // NOTE: "how many" is deliberately NOT an exploration trigger — counting
   // ("how many rows/orders") needs a query; only "how many <catalog nouns>"
   // would be exploration and the two are indistinguishable cheaply, so both
   // take the full set.
-  const explores = /^(list|show|what|which|describe|有哪些|有什么|看看|列出|介绍|查询有哪些|当前有)/.test(text) ||
-    /(what|which) (tables|databases|data sources?|models?|metrics?|dashboards?|columns?|fields?)/.test(text) ||
+  const explores =
+    /^(list|show|what|which|describe|有哪些|有什么|看看|列出|介绍|查询有哪些|当前有)/.test(text) ||
+    /(what|which) (tables|databases|data sources?|models?|metrics?|dashboards?|columns?|fields?)/.test(
+      text
+    ) ||
     /(有哪些|有什么).{0,12}(表|库|数据源|模型|指标|看板|字段)/.test(text);
   if (!explores) return tools;
   // Action verbs anywhere in the message veto narrowing: "list then query",
   // "list then publish a cleaned dataset", "查一下销售额", "画个图",
   // "预览清洗结果", "对比", "计算", "多少"...
   // ("多少/how many" alone still needs a query to count.)
-  const acts = /(create|update|define|delete|query|querie|chart|plot|analy|filter|compar|calculat|prepare|prep|clean|transform|profile|preview|publish|save|purge|查|分析|创建|新建|更新|定义|画|删除|过滤|对比|计算|多少|趋势|预测|导出|修改|清洗|清理|整理|转换|处理|剖析|预览|发布|保存|加|求)/.test(
-    text.replace(/(有哪些|有什么|查询有哪些)/g, '')
-  );
+  const acts =
+    /(create|update|define|delete|query|querie|chart|plot|analy|filter|compar|calculat|prepare|prep|clean|transform|profile|preview|publish|save|purge|查|分析|创建|新建|更新|定义|画|删除|过滤|对比|计算|多少|趋势|预测|导出|修改|清洗|清理|整理|转换|处理|剖析|预览|发布|保存|加|求)/.test(
+      text.replace(/(有哪些|有什么|查询有哪些)/g, '')
+    );
   if (acts) return tools;
-  const narrowed = tools.filter((tool) => tool.category === 'navigation' || alwaysKeep.includes(tool.name));
+  const narrowed = tools.filter(
+    (tool) => tool.category === 'navigation' || alwaysKeep.includes(tool.name)
+  );
   return narrowed.length > 0 ? narrowed : tools;
 }
 
@@ -517,7 +620,7 @@ import {
   agentBucketFor,
   ATTACHMENT_DOC_TEXT_CAP,
   fetchAttachmentDocText,
-  readAttachmentBytes,
+  readAttachmentBytes
 } from './attachment-docs';
 
 /** Test hook — same pattern as `__setS3ClientForTests` in src/api/agent-files.ts. */
@@ -599,21 +702,32 @@ export async function resolveAttachmentContext(
   for (const attachment of attachments ?? []) {
     if (attachment.kind === 'image') {
       if (!opts.vision) {
-        emit({ type: 'status', status: `Attached image "${attachment.name}" needs a vision-capable model — continuing with text only.` });
+        emit({
+          type: 'status',
+          status: `Attached image "${attachment.name}" needs a vision-capable model — continuing with text only.`
+        });
         continue;
       }
       try {
         const bytes = await readAttachmentBytes(env, attachment.storageKey);
         if (bytes.length > ATTACHMENT_VISION_MAX_BYTES) {
-          emit({ type: 'status', status: `Attached image "${attachment.name}" exceeds 10MB — skipped.` });
+          emit({
+            type: 'status',
+            status: `Attached image "${attachment.name}" exceeds 10MB — skipped.`
+          });
           continue;
         }
         resolved.imageParts.push({
           type: 'image_url',
-          image_url: { url: `data:${attachment.mime || 'application/octet-stream'};base64,${base64Encode(bytes)}` }
+          image_url: {
+            url: `data:${attachment.mime || 'application/octet-stream'};base64,${base64Encode(bytes)}`
+          }
         });
       } catch {
-        emit({ type: 'status', status: `Attached image "${attachment.name}" could not be loaded — continuing with text only.` });
+        emit({
+          type: 'status',
+          status: `Attached image "${attachment.name}" could not be loaded — continuing with text only.`
+        });
       }
     } else if (attachment.kind === 'document') {
       try {
@@ -621,7 +735,10 @@ export async function resolveAttachmentContext(
         docBlocks.push(`--- attachment: ${attachment.name} ---\n${text}\n--- end ---`);
         docNames.push(attachment.name);
       } catch {
-        emit({ type: 'status', status: `Attached document "${attachment.name}" could not be read — continuing without it.` });
+        emit({
+          type: 'status',
+          status: `Attached document "${attachment.name}" could not be read — continuing without it.`
+        });
       }
     }
     // `table` resolves via the query_file tool; `audio` arrives transcribed —
@@ -643,7 +760,9 @@ export async function resolveAttachmentContext(
       if (bytes.length > ATTACHMENT_VISION_MAX_BYTES) continue;
       resolved.imageParts.push({
         type: 'image_url',
-        image_url: { url: `data:${attachment.mime || 'application/octet-stream'};base64,${base64Encode(bytes)}` }
+        image_url: {
+          url: `data:${attachment.mime || 'application/octet-stream'};base64,${base64Encode(bytes)}`
+        }
       });
       resolved.historyIncluded.push(attachment.name);
     } catch {
@@ -728,10 +847,11 @@ const QUERY_FILE_CELL_MAX = 1000;
 const QUERY_FILE_OUTPUT_MAX = 50_000;
 
 const QUERY_FILE_DESCRIPTION =
-  'Query an attached table file (CSV/spreadsheet) with read-only SQL. Pass the fileId of an attached table and a SELECT/WITH query that reads ONLY that file\'s S3 key (e.g. SELECT * FROM read_csv_auto(\'s3://bucket/key\') LIMIT 200). Always SELECT with LIMIT 200 unless the user asks for a full export. The per-file S3 keys and schemas are listed in the system prompt under "Attached files (this turn)".';
+  "Query an attached table file (CSV/spreadsheet) with read-only SQL. Pass the fileId of an attached table and a SELECT/WITH query that reads ONLY that file's S3 key (e.g. SELECT * FROM read_csv_auto('s3://bucket/key') LIMIT 200). Always SELECT with LIMIT 200 unless the user asks for a full export. The per-file S3 keys and schemas are listed in the system prompt under \"Attached files (this turn)\".";
 
 const QUERY_FILE_READONLY_RE = /^\s*(select|with)\b/i;
-const QUERY_FILE_FORBIDDEN_RE = /\b(insert|update|delete|drop|create|alter|truncate|copy|grant|revoke|attach|detach|install|load|call|execute)\b/i;
+const QUERY_FILE_FORBIDDEN_RE =
+  /\b(insert|update|delete|drop|create|alter|truncate|copy|grant|revoke|attach|detach|install|load|call|execute)\b/i;
 
 /** Connector timeout for query_file (ms). Override via CONNECTOR_QUERY_TIMEOUT_MS. */
 function queryFileTimeoutMs(env: Env): number {
@@ -903,7 +1023,9 @@ async function runQueryFileInner(
   // found" — never 403-style leaks, same as the upload handlers.
   const row = await env.DB.prepare(
     'SELECT id, name, kind, storage_key, schema_json, expires_at, is_ephemeral FROM agent_uploads WHERE id = ? AND org_id IN (?, ?) AND user_id = ?'
-  ).bind(fileId, ...uploadOwnerOrgIds(ctx), ctx.sub).first<QueryFileUploadRow>();
+  )
+    .bind(fileId, ...uploadOwnerOrgIds(ctx), ctx.sub)
+    .first<QueryFileUploadRow>();
   if (!row) return { error: 'query_file error: file not found.' };
   // Saved uploads never expire (only ephemeral rows age out).
   if (
@@ -914,19 +1036,25 @@ async function runQueryFileInner(
     return { error: 'query_file error: file expired.' };
   }
   if (row.kind !== 'table') {
-    return { error: `query_file error: "${row.name}" is not a table file (kind: ${row.kind}). query_file only queries attached table files (CSV/spreadsheets).` };
+    return {
+      error: `query_file error: "${row.name}" is not a table file (kind: ${row.kind}). query_file only queries attached table files (CSV/spreadsheets).`
+    };
   }
   if (!QUERY_FILE_READONLY_RE.test(sql)) {
     return { error: 'query_file error: only read-only SELECT/WITH queries are allowed.' };
   }
   if (QUERY_FILE_FORBIDDEN_RE.test(sql)) {
-    return { error: 'query_file error: only read-only SELECT queries are allowed — the statement contains a forbidden keyword.' };
+    return {
+      error:
+        'query_file error: only read-only SELECT queries are allowed — the statement contains a forbidden keyword.'
+    };
   }
   // Plan 009: per-sheet scope. Empty schema_json keeps EXACT legacy
   // behavior (raw-key scope); a null-derived sheet (CSV) falls back to the
   // same raw-key path; otherwise the allowlist is ALL derived sheet URIs.
   const sheets = queryFileSheetsOf(row.schema_json);
-  const sheetArg = typeof args.sheet === 'string' && args.sheet.trim() ? args.sheet.trim() : undefined;
+  const sheetArg =
+    typeof args.sheet === 'string' && args.sheet.trim() ? args.sheet.trim() : undefined;
   let expected = queryFileS3Uri(env, row.storage_key);
   let allow: Set<string>;
   if (!sheets.length) {
@@ -935,20 +1063,25 @@ async function runQueryFileInner(
     if (sheetArg !== undefined) {
       const match = sheets.find((sheet) => sheet.name === sheetArg);
       if (!match) {
-        return { error: `query_file error: unknown sheet "${sheetArg}" for file "${row.name}" — available: ${sheets.map((sheet) => sheet.name).join(', ') || 'none'}.` };
+        return {
+          error: `query_file error: unknown sheet "${sheetArg}" for file "${row.name}" — available: ${sheets.map((sheet) => sheet.name).join(', ') || 'none'}.`
+        };
       }
       if (match.derivedKey) expected = queryFileS3Uri(env, match.derivedKey);
     }
-    const derivedKeys = sheets.map((sheet) => sheet.derivedKey).filter((key): key is string => Boolean(key));
+    const derivedKeys = sheets
+      .map((sheet) => sheet.derivedKey)
+      .filter((key): key is string => Boolean(key));
     if (!derivedKeys.length) {
       allow = allowedQueryFileUris(env, row.storage_key);
     } else {
       const keys = [...derivedKeys];
       if (sheets.some((sheet) => !sheet.derivedKey)) keys.push(row.storage_key);
       allow = allowedQueryFileUrisForKeys(env, keys);
-      const primaryDerived = sheetArg !== undefined
-        ? sheets.find((sheet) => sheet.name === sheetArg)?.derivedKey
-        : sheets[0]?.derivedKey;
+      const primaryDerived =
+        sheetArg !== undefined
+          ? sheets.find((sheet) => sheet.name === sheetArg)?.derivedKey
+          : sheets[0]?.derivedKey;
       if (primaryDerived) expected = queryFileS3Uri(env, primaryDerived);
     }
   }
@@ -961,7 +1094,9 @@ async function runQueryFileInner(
   // a longer key sharing the allowed prefix (`.../k-evil`) fails the
   // terminator check and is still rejected.
   if (!referencesOnlyAllowed(sql, allow)) {
-    return { error: `query_file error: SQL must read only the attached file "${expected}" — no other storage references are allowed.` };
+    return {
+      error: `query_file error: SQL must read only the attached file "${expected}" — no other storage references are allowed.`
+    };
   }
   const baseUrl = env.CONNECTOR_ORIGIN || DEFAULT_CONNECTOR_URL;
   const timeoutMs = queryFileTimeoutMs(env);
@@ -992,14 +1127,21 @@ async function runQueryFileInner(
     console.error('query_file backend unreachable', {
       fileId,
       orgId: ctx.orgId,
-      error: error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : String(error).slice(0, 200)
+      error:
+        error instanceof Error
+          ? `${error.name}: ${error.message.slice(0, 200)}`
+          : String(error).slice(0, 200)
     });
     return {
-      error: 'query_file error: file query backend is unreachable (network error). You can still answer from the attached table\'s schema/columns listed in the prompt, or retry the query shortly.'
+      error:
+        "query_file error: file query backend is unreachable (network error). You can still answer from the attached table's schema/columns listed in the prompt, or retry the query shortly."
     };
   }
   if (!response.ok) {
-    const detail = await response.text().then((text) => text.slice(0, 500), () => '');
+    const detail = await response.text().then(
+      (text) => text.slice(0, 500),
+      () => ''
+    );
     if (response.status >= 500) {
       console.error('query_file backend failed', {
         fileId,
@@ -1011,7 +1153,9 @@ async function runQueryFileInner(
         error: `query_file error: backend failed (${response.status})${detail ? `: ${detail}` : '.'} You can still answer from the attached table's schema/columns listed in the prompt, or retry the query shortly.`
       };
     }
-    return { error: `query_file error: backend rejected the request (${response.status})${detail ? `: ${detail}` : '.'} Check the SQL against the attached schema (table and column names must match exactly) and retry.` };
+    return {
+      error: `query_file error: backend rejected the request (${response.status})${detail ? `: ${detail}` : '.'} Check the SQL against the attached schema (table and column names must match exactly) and retry.`
+    };
   }
   const payload = (await response.json()) as {
     columns?: unknown;
@@ -1019,8 +1163,12 @@ async function runQueryFileInner(
     rows?: unknown;
     row_count?: unknown;
   };
-  const columns = Array.isArray(payload.columns) ? payload.columns.map((column) => String(column)) : [];
-  const columnTypes = Array.isArray(payload.column_types) ? (payload.column_types as unknown[]) : [];
+  const columns = Array.isArray(payload.columns)
+    ? payload.columns.map((column) => String(column))
+    : [];
+  const columnTypes = Array.isArray(payload.column_types)
+    ? (payload.column_types as unknown[])
+    : [];
   const rawRows = Array.isArray(payload.rows) ? (payload.rows as unknown[][]) : [];
   let outRows = rawRows.slice(0, QUERY_FILE_ROW_LIMIT).map((raw) => {
     const record: Record<string, unknown> = {};
@@ -1030,14 +1178,19 @@ async function runQueryFileInner(
     return record;
   });
   let truncatedNote: string | null =
-    rawRows.length > QUERY_FILE_ROW_LIMIT ? `showing ${QUERY_FILE_ROW_LIMIT} of ${rawRows.length} rows…` : null;
+    rawRows.length > QUERY_FILE_ROW_LIMIT
+      ? `showing ${QUERY_FILE_ROW_LIMIT} of ${rawRows.length} rows…`
+      : null;
   while (JSON.stringify(outRows).length > QUERY_FILE_OUTPUT_MAX && outRows.length > 1) {
     outRows = outRows.slice(0, Math.ceil(outRows.length / 2));
     truncatedNote = `showing ${outRows.length} rows (output capped at ${QUERY_FILE_OUTPUT_MAX} chars)…`;
   }
   return {
     file: { id: row.id, name: row.name },
-    columns: columns.map((name, index) => ({ name, type: typeof columnTypes[index] === 'string' ? columnTypes[index] : 'String' })),
+    columns: columns.map((name, index) => ({
+      name,
+      type: typeof columnTypes[index] === 'string' ? columnTypes[index] : 'String'
+    })),
     rows: outRows,
     rowCount: typeof payload.row_count === 'number' ? payload.row_count : rawRows.length,
     ...(truncatedNote ? { truncated: truncatedNote } : {})
@@ -1085,7 +1238,22 @@ export function createQueryFileTool(
   };
 }
 
-export async function streamAgentReply(env: Env, ctx: Identity, input: { threadId: string; message: string; messages?: { role: string; content: string }[]; modelId?: string; dashboardId?: string; reasoningEffort?: string; locale?: string; attachments?: import('../api/agent').VerifiedAttachment[]; historyAttachments?: import('../api/agent').VerifiedAttachment[]; mentionRefs?: string[] }): Promise<Response> {
+export async function streamAgentReply(
+  env: Env,
+  ctx: Identity,
+  input: {
+    threadId: string;
+    message: string;
+    messages?: { role: string; content: string }[];
+    modelId?: string;
+    dashboardId?: string;
+    reasoningEffort?: string;
+    locale?: string;
+    attachments?: import('../api/agent').VerifiedAttachment[];
+    historyAttachments?: import('../api/agent').VerifiedAttachment[];
+    mentionRefs?: string[];
+  }
+): Promise<Response> {
   // TTFT observability (Oct 2026: users report ~4s to first thinking on
   // thin networks). One log line per message: pre = model/history setup
   // before streaming starts, ttft = setup-to-first visible delta.
@@ -1117,7 +1285,10 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
   // TTFT degrading as the chat grew. Budget newest-first instead: always
   // the newest turn, older turns while they fit. ~6k chars ≈ 1.5k tokens.
   const rawHistory = (input.messages || [])
-    .filter((item): item is { role: 'user' | 'assistant'; content: string } => (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
+    .filter(
+      (item): item is { role: 'user' | 'assistant'; content: string } =>
+        (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string'
+    )
     .slice(-12);
   const messages = compactConversationHistory(rawHistory, input.message, historyMaxChars(env));
 
@@ -1164,7 +1335,11 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           { vision: modelHasVision(selectedModel), historyImages: historyAttachments },
           emit
         );
-        const requestMessages = withAttachmentPrefix(messages, attachmentCtx.textPrefix, attachmentCtx.manifestPrefix);
+        const requestMessages = withAttachmentPrefix(
+          messages,
+          attachmentCtx.textPrefix,
+          attachmentCtx.manifestPrefix
+        );
         const requestMode =
           attachments.length + historyAttachments.length > 0
             ? 'analysis'
@@ -1181,17 +1356,39 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           emit({ type: 'status', status: 'Preparing a concise overview…' });
           let outCap: Awaited<ReturnType<typeof generateAiText>>;
           try {
-            const aiModelCap = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined);
+            const aiModelCap = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined
+            );
             outCap = await generateAiText(aiModelCap, [
               { role: 'system', content: CAPABILITIES_PROMPT },
               ...requestMessages
             ]);
           } catch (error) {
             if (!isProtocolMismatchError(error)) throw error;
-            const primary = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined);
-            const flipped = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined, {
-              forceResponses: !primary.useResponses
-            });
+            const primary = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined
+            );
+            const flipped = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined,
+              {
+                forceResponses: !primary.useResponses
+              }
+            );
             outCap = await generateAiText(flipped, [
               { role: 'system', content: CAPABILITIES_PROMPT },
               ...requestMessages
@@ -1200,7 +1397,13 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           const answer = normalizeAgentPresentation(outCap.text.trim());
           const modelUsages = outCap.usage ? [outCap.usage] : [];
           if (!answer) throw new Error('The model returned an empty response.');
-          const usage = await persistModelUsage(env, ctx, { sessionId: input.threadId, provider: selectedModel.provider, modelId: selectedModel.model, usages: modelUsages, durationMs: Math.round(performance.now() - tEntry) });
+          const usage = await persistModelUsage(env, ctx, {
+            sessionId: input.threadId,
+            provider: selectedModel.provider,
+            modelId: selectedModel.model,
+            usages: modelUsages,
+            durationMs: Math.round(performance.now() - tEntry)
+          });
           await persistAssistantReply(env, input.threadId, answer);
           emit({ type: 'text-delta', text: answer });
           emit({ type: 'usage', usage });
@@ -1229,17 +1432,43 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           // the user's request actually needed data access.
           // Plan 008: vision/doc attachments need no data source, so they
           // still apply on this path.
-          const noDataHistory = buildHistoryMessages(NO_DATA_SOURCE_PROMPT, requestMessages, attachmentCtx);
+          const noDataHistory = buildHistoryMessages(
+            NO_DATA_SOURCE_PROMPT,
+            requestMessages,
+            attachmentCtx
+          );
           let outNoData: Awaited<ReturnType<typeof generateAiText>>;
           try {
-            const aiModelNoData = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined);
+            const aiModelNoData = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined
+            );
             outNoData = await generateAiText(aiModelNoData, noDataHistory);
           } catch (error) {
             if (!isProtocolMismatchError(error)) throw error;
-            const primary = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined);
-            const flipped = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined, {
-              forceResponses: !primary.useResponses
-            });
+            const primary = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined
+            );
+            const flipped = await createAiSdkModel(
+              env,
+              selectedModel,
+              input.threadId,
+              effortOverride,
+              undefined,
+              undefined,
+              {
+                forceResponses: !primary.useResponses
+              }
+            );
             outNoData = await generateAiText(flipped, noDataHistory);
           }
           const answer = normalizeAgentPresentation(outNoData.text.trim());
@@ -1247,7 +1476,7 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           if (!answer) throw new Error('The model returned an empty response.');
           const usage = await persistModelUsage(env, ctx, {
             sessionId: input.threadId,
-            
+
             provider: selectedModel.provider,
             modelId: selectedModel.model,
             usages: modelUsages,
@@ -1309,7 +1538,13 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
               }
               break;
             }
-            emit({ type: 'tool-complete', tool: name, result, step: stepState.current, ...(completedId ? { toolCallId: completedId } : {}) });
+            emit({
+              type: 'tool-complete',
+              tool: name,
+              result,
+              step: stepState.current,
+              ...(completedId ? { toolCallId: completedId } : {})
+            });
             // NOTE: dashboard cards render from the render_dashboard result
             // (data/dashboard part) — pushing per-chart specs here as well
             // would render everything twice, so chartSpecs stays empty.
@@ -1330,7 +1565,8 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           'get_table_schema',
           'get_table_sample',
           'run_select_query',
-          'render_dashboard',
+          'render_app',
+          'get_app_spec',
           'read_upload_document',
           'search_knowledge',
           'get_current_time',
@@ -1342,21 +1578,17 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
         ]);
         let tools = fileOnlyMode
           ? [
-              ...createAgentTools(
-                env,
-                ctx,
-                toolObserver,
-                { sessionId: input.threadId, dashboardId: input.dashboardId }
-              ).filter((toolRef) => FILE_ONLY_TOOL_NAMES.has(toolRef.name)),
+              ...createAgentTools(env, ctx, toolObserver, {
+                sessionId: input.threadId,
+                dashboardId: input.dashboardId
+              }).filter((toolRef) => FILE_ONLY_TOOL_NAMES.has(toolRef.name)),
               createQueryFileTool(env, ctx, toolObserver, { sessionId: input.threadId })
             ]
           : scopeToolsForRequest(
-              createAgentTools(
-                env,
-                ctx,
-                toolObserver,
-                { sessionId: input.threadId, dashboardId: input.dashboardId }
-              ),
+              createAgentTools(env, ctx, toolObserver, {
+                sessionId: input.threadId,
+                dashboardId: input.dashboardId
+              }),
               input.message,
               // P2: a thread with files must keep its file tools — exploration
               // narrowing drops substantive tools (read_file/view_image).
@@ -1379,7 +1611,7 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           tools.push(
             ...buildSkillTools(env, ctx, toolObserver, {
               sessionId: input.threadId,
-              dashboardId: input.dashboardId,
+              dashboardId: input.dashboardId
             })
           );
         } catch {
@@ -1461,7 +1693,14 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
         let usages: TokenUsage[];
         let commentary: AgentCommentaryRecord[];
         try {
-          const primaryModel = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, ledger, diag);
+          const primaryModel = await createAiSdkModel(
+            env,
+            selectedModel,
+            input.threadId,
+            effortOverride,
+            ledger,
+            diag
+          );
           ({ finalAnswer, usages, commentary } = await runAgentLoopAiSdk({
             ...loopInputBase,
             aiModel: primaryModel
@@ -1476,10 +1715,25 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
           const retryStepState: AgentLoopStepState = { current: 0 };
           const retryProgress: SseLoopProgress = { steps: 0, inputChars: 0, tools: tools.length };
           const retryLedger = new ReasoningLedger();
-          const primaryForShape = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, undefined, undefined);
-          const flippedModel = await createAiSdkModel(env, selectedModel, input.threadId, effortOverride, retryLedger, diag, {
-            forceResponses: !primaryForShape.useResponses
-          });
+          const primaryForShape = await createAiSdkModel(
+            env,
+            selectedModel,
+            input.threadId,
+            effortOverride,
+            undefined,
+            undefined
+          );
+          const flippedModel = await createAiSdkModel(
+            env,
+            selectedModel,
+            input.threadId,
+            effortOverride,
+            retryLedger,
+            diag,
+            {
+              forceResponses: !primaryForShape.useResponses
+            }
+          );
           ({ finalAnswer, usages, commentary } = await runAgentLoopAiSdk({
             env,
             ctx,
@@ -1516,8 +1770,24 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
         // P2: this round's tool calls are compressed into a history-safe
         // digest (buildToolDigest) so later turns can cite results without
         // re-running tools.
-        const replyPromise = persistAssistantReply(env, input.threadId, answer, chartSpecs, toolCalls, thinkings, buildToolDigest(toolCalls), commentary, performance.now() - tEntry);
-        const usagePromise = persistModelUsage(env, ctx, { sessionId: input.threadId, provider: selectedModel.provider, modelId: selectedModel.model, usages, durationMs: Math.round(performance.now() - tEntry) });
+        const replyPromise = persistAssistantReply(
+          env,
+          input.threadId,
+          answer,
+          chartSpecs,
+          toolCalls,
+          thinkings,
+          buildToolDigest(toolCalls),
+          commentary,
+          performance.now() - tEntry
+        );
+        const usagePromise = persistModelUsage(env, ctx, {
+          sessionId: input.threadId,
+          provider: selectedModel.provider,
+          modelId: selectedModel.model,
+          usages,
+          durationMs: Math.round(performance.now() - tEntry)
+        });
         const assistantMessageId = await replyPromise;
         const usage = await usagePromise;
         // Session workspace: record agent-generated dashboards/charts (ref
@@ -1532,7 +1802,7 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
         // the helper — observability never breaks this path).
         await persistInvocationError(env, ctx, {
           sessionId: input.threadId,
-          
+
           provider: selectedModel.provider,
           modelId: selectedModel.model,
           error,
@@ -1554,5 +1824,7 @@ export async function streamAgentReply(env: Env, ctx: Identity, input: { threadI
       }
     }
   });
-  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform' } });
+  return new Response(stream, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform' }
+  });
 }

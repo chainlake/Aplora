@@ -15,7 +15,8 @@ export type WorkspaceItemKind =
   | 'db_table'
   | 'dashboard'
   | 'chart'
-  | 'export';
+  | 'export'
+  | 'app';
 
 interface WorkspaceItemBase {
   id: string;
@@ -77,12 +78,21 @@ export interface WorkspaceChartItem extends WorkspaceItemBase {
   chartType: string;
 }
 
+export interface WorkspaceAppItem extends WorkspaceItemBase {
+  itemType: 'app';
+  title: string;
+  kind: 'chart' | 'dashboard' | 'custom';
+  appId: string;
+  versionNo: number;
+}
+
 export type WorkspaceItem =
   | WorkspaceUploadItem
   | WorkspaceKnowledgeDocItem
   | WorkspaceDbTableItem
   | WorkspaceDashboardItem
-  | WorkspaceChartItem;
+  | WorkspaceChartItem
+  | WorkspaceAppItem;
 
 export type PinTarget =
   | { itemType: 'upload'; fileId: string }

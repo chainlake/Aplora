@@ -95,7 +95,7 @@ export interface IdentityProvider {
     roles?: WorkspaceRole[]
   ): Promise<string[]>;
 
-  getPlatformRole(env: Env, userId: string): Promise<'platform_admin' | 'user'>;
+  getPlatformRole(env: Env, userId: string): Promise<'user'>;
 
   /** Whether the user has at least one MFA factor enrolled. */
   hasMfa(env: Env, userId: string): Promise<boolean>;
@@ -139,7 +139,11 @@ export interface IdentityProvider {
 
   getWorkspaceCustomData(env: Env, workspaceId: string): Promise<Record<string, unknown>>;
 
-  setWorkspaceCustomData(env: Env, workspaceId: string, customData: Record<string, unknown>): Promise<void>;
+  setWorkspaceCustomData(
+    env: Env,
+    workspaceId: string,
+    customData: Record<string, unknown>
+  ): Promise<void>;
 }
 
 export interface ProviderMfaVerification {
@@ -162,7 +166,9 @@ export function mapWorkspaceRole(role: string | undefined | null): WorkspaceRole
   const normalized = (role ?? '').trim().toLowerCase();
   if (!normalized) return 'member';
   if (normalized === 'owner' || normalized.endsWith(':owner')) return 'owner';
-  if (normalized === 'admin' || normalized.endsWith(':admin') || normalized.includes('admin')) return 'admin';
-  if (normalized === 'viewer' || normalized.includes('viewer') || normalized.includes('read_only')) return 'viewer';
+  if (normalized === 'admin' || normalized.endsWith(':admin') || normalized.includes('admin'))
+    return 'admin';
+  if (normalized === 'viewer' || normalized.includes('viewer') || normalized.includes('read_only'))
+    return 'viewer';
   return 'member';
 }

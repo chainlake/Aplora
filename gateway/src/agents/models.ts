@@ -11,14 +11,34 @@ export async function resolveTenantModelCallConfig(
   env: Env,
   model: GatewayAgentModel,
   opts?: { requireBaseUrl?: boolean }
-): Promise<{ apiKey: string; baseUrl?: string }> {
-  if (!model.orgProviderId) throw new Error(`Tenant model ${model.name} has no provider reference.`);
+): Promise<{ apiKey: string; baseUrl?: string; providerType: string }> {
+  if (!model.orgProviderId)
+    throw new Error(`Tenant model ${model.name} has no provider reference.`);
+  const provider = await env.DB.prepare(
+    'SELECT provider_type AS providerType FROM org_providers WHERE id = ? LIMIT 1'
+  )
+    .bind(model.orgProviderId)
+    .first<{ providerType: string }>();
+  if (!provider) throw new Error(`Provider for model ${model.name} was not found.`);
   const credential = await env.DB.prepare(
     'SELECT ciphertext, iv FROM tenant_provider_credentials WHERE org_provider_id = ? LIMIT 1'
   )
     .bind(model.orgProviderId)
     .first<{ ciphertext: string; iv: string }>();
   if (!credential) {
+    // Ollama and other self-hosted OpenAI-compatible servers commonly run
+    // without authentication. The connect form intentionally permits an
+    // empty key; don't surface it in the model picker only to reject every
+    // send here. Native catalog providers still require their credential.
+    if (provider.providerType === 'openai-compatible') {
+      const baseUrl = model.providerBaseUrl?.replace(/\/$/, '') || undefined;
+      if (!baseUrl && opts?.requireBaseUrl !== false) {
+        throw new Error(
+          `The provider for model ${model.name} has no base URL configured. Set one on the provider (AI Settings → provider → edit).`
+        );
+      }
+      return { apiKey: '', baseUrl, providerType: provider.providerType };
+    }
     throw new Error(`The provider for model ${model.name} has no configured credential.`);
   }
   const apiKey = await decryptTenantCredential(env, credential.ciphertext, credential.iv);
@@ -30,7 +50,7 @@ export async function resolveTenantModelCallConfig(
       `The provider for model ${model.name} has no base URL configured. Set one on the provider (AI Settings → provider → edit).`
     );
   }
-  return { apiKey, baseUrl };
+  return { apiKey, baseUrl, providerType: provider.providerType };
 }
 
 export type GatewayModelTier = 'platform' | 'org' | 'personal';
@@ -137,7 +157,8 @@ export function nativeDefaultBaseUrl(slug: string | null | undefined): string | 
   if (!slug) return undefined;
   return NATIVE_DEFAULT_BASE_URLS[slug.toLowerCase()];
 }
-const VISION_MODEL_PATTERN = /gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4-vision|o1|o3|claude|gemini|pixtral|qwen.*vl|llama.*vision|glm-4v/i;
+const VISION_MODEL_PATTERN =
+  /gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4-vision|o1|o3|claude|gemini|pixtral|qwen.*vl|llama.*vision|glm-4v/i;
 
 /**
  * Plan 008 (agent attachments P2): well-known vision-capable model
@@ -217,9 +238,25 @@ export async function gatewayAgentModels(env: Env, ctx?: Identity): Promise<Gate
   // The second join resolves the underlying provider slug for catalog
   // matching (m.provider is itself a slug for platform-native rows, kept
   // as the fallback when no provider-model link exists).
-  const shared = await env.DB.prepare('SELECT m.id, m.name, m.provider, m.provider_alias AS providerAlias, p.base_url AS providerBaseUrl, m.model, m.is_default AS isDefault, m.provider_model_id AS providerModelId, p2.slug AS providerSlug FROM ai_shared_models m LEFT JOIN ai_providers p ON p.slug = m.provider LEFT JOIN ai_provider_models pm ON pm.id = m.provider_model_id LEFT JOIN ai_providers p2 ON p2.id = pm.provider_id WHERE m.enabled = 1 ORDER BY m.is_default DESC, m.name').all<{ id: string; name: string; provider: string; providerAlias: string | null; providerBaseUrl: string | null; model: string; isDefault: number; providerModelId: string | null; providerSlug: string | null }>();
+  const shared = await env.DB.prepare(
+    'SELECT m.id, m.name, m.provider, m.provider_alias AS providerAlias, p.base_url AS providerBaseUrl, m.model, m.is_default AS isDefault, m.provider_model_id AS providerModelId, p2.slug AS providerSlug FROM ai_shared_models m LEFT JOIN ai_providers p ON p.slug = m.provider LEFT JOIN ai_provider_models pm ON pm.id = m.provider_model_id LEFT JOIN ai_providers p2 ON p2.id = pm.provider_id WHERE m.enabled = 1 ORDER BY m.is_default DESC, m.name'
+  ).all<{
+    id: string;
+    name: string;
+    provider: string;
+    providerAlias: string | null;
+    providerBaseUrl: string | null;
+    model: string;
+    isDefault: number;
+    providerModelId: string | null;
+    providerSlug: string | null;
+  }>();
   const settings = ctx?.organizationId
-    ? await env.DB.prepare('SELECT model_id AS modelId, enabled, is_default AS isDefault FROM ai_organization_model_settings WHERE organization_id = ?').bind(ctx.organizationId).all<{ modelId: string; enabled: number; isDefault: number }>()
+    ? await env.DB.prepare(
+        'SELECT model_id AS modelId, enabled, is_default AS isDefault FROM ai_organization_model_settings WHERE organization_id = ?'
+      )
+        .bind(ctx.organizationId)
+        .all<{ modelId: string; enabled: number; isDefault: number }>()
     : { results: [] as { modelId: string; enabled: number; isDefault: number }[] };
   const byModel = new Map(settings.results.map((setting) => [setting.modelId, setting]));
   const platformAvailable = shared.results.filter((model) => byModel.get(model.id)?.enabled !== 0);
@@ -245,7 +282,9 @@ export async function gatewayAgentModels(env: Env, ctx?: Identity): Promise<Gate
   //    default) > platform default.
   const personalDefault = tenantModels.find((m) => m.tier === 'personal' && m.isDefault);
   const orgTenantDefault = tenantModels.find((m) => m.tier === 'org' && m.isDefault);
-  const organizationDefaultPlatform = platformAvailable.find((model) => byModel.get(model.id)?.isDefault === 1);
+  const organizationDefaultPlatform = platformAvailable.find(
+    (model) => byModel.get(model.id)?.isDefault === 1
+  );
   const platformDefault = platformAvailable.find((model) => model.isDefault === 1);
 
   const defaultId =
@@ -281,9 +320,14 @@ export async function gatewayAgentModels(env: Env, ctx?: Identity): Promise<Gate
   });
 }
 
-export async function resolveGatewayAgentModel(env: Env, ctx: Identity, id?: string): Promise<GatewayAgentModel> {
+export async function resolveGatewayAgentModel(
+  env: Env,
+  ctx: Identity,
+  id?: string
+): Promise<GatewayAgentModel> {
   const models = await gatewayAgentModels(env, ctx);
-  const selected = models.find((model) => model.id === id) || models.find((model) => model.isDefault) || models[0];
+  const selected =
+    models.find((model) => model.id === id) || models.find((model) => model.isDefault) || models[0];
   if (!selected) throw new Error('No AI models are enabled for this organization.');
   return selected;
 }

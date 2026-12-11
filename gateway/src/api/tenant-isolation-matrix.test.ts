@@ -45,7 +45,10 @@ function resource(overrides: Partial<ResourcePermission>): ResourcePermission {
 
 describe('tenant isolation matrix — gates', () => {
   test('A 组织用户访问 B 组织资源：拒绝', () => {
-    const crossOrg = identity({ orgId: 'org-b', organizations: [{ id: 'org-b', name: 'B', role: 'org:admin' }] });
+    const crossOrg = identity({
+      orgId: 'org-b',
+      organizations: [{ id: 'org-b', name: 'B', role: 'org:admin' }]
+    });
     // org:admin of B is NOT admin/member of A.
     expect(requireOrgAdmin(crossOrg, 'org-a')).toBe(false);
     expect(requireOrgMember(crossOrg, 'org-a')).toBe(false);
@@ -53,7 +56,10 @@ describe('tenant isolation matrix — gates', () => {
     expect(canView(viewCtx(crossOrg), resource({ scope: 'org', orgId: 'org-a' }))).toBe(false);
     // personal resource of another user invisible (even same org).
     expect(
-      canView(viewCtx(identity({ sub: 'u-a', orgId: 'org-a' })), resource({ scope: 'personal', orgId: 'org-a', ownerUserId: 'u-other' }))
+      canView(
+        viewCtx(identity({ sub: 'u-a', orgId: 'org-a' })),
+        resource({ scope: 'personal', orgId: 'org-a', ownerUserId: 'u-other' })
+      )
     ).toBe(false);
   });
 
@@ -65,27 +71,37 @@ describe('tenant isolation matrix — gates', () => {
     expect(requireOrgMember(member, 'org-a')).toBe(true);
   });
 
-  test('同 org admin 正常放行；platform_admin 不跨 org 提权', () => {
+  test('同 org admin 正常放行；跨 org 无提权（无 platform 层级）', () => {
     const admin = identity({
       organizations: [{ id: 'org-a', name: 'A', role: 'org:admin' }]
     });
     expect(requireOrgAdmin(admin, 'org-a')).toBe(true);
-    const platformElsewhere = identity({
+    const memberElsewhere = identity({
       orgId: 'org-b',
-      platformRole: 'platform_admin',
+      platformRole: 'user',
       organizations: [{ id: 'org-b', name: 'B', role: 'org:member' }]
     });
-    // org gate is org-local; platform powers are checked separately
-    // (requirePlatformAdmin), never smuggled through the org gate.
-    expect(requireOrgAdmin(platformElsewhere, 'org-a')).toBe(false);
+    // org gate is org-local; there is no platform tier to smuggle
+    // cross-org powers through.
+    expect(requireOrgAdmin(memberElsewhere, 'org-a')).toBe(false);
     // platform-scope resources stay visible to everyone (by design).
-    expect(canView(viewCtx(platformElsewhere), resource({ scope: 'platform', orgId: 'org-a' }))).toBe(true);
+    expect(canView(viewCtx(memberElsewhere), resource({ scope: 'platform', orgId: 'org-a' }))).toBe(
+      true
+    );
   });
 
   test('点对点分享是唯一的跨 org 例外', () => {
     const outsider = identity({ sub: 'u-z', orgId: 'org-z' });
     expect(
-      canView(viewCtx(outsider), resource({ scope: 'personal', orgId: 'org-a', ownerUserId: 'u-other', sharedWithUsers: ['u-z'] }))
+      canView(
+        viewCtx(outsider),
+        resource({
+          scope: 'personal',
+          orgId: 'org-a',
+          ownerUserId: 'u-other',
+          sharedWithUsers: ['u-z']
+        })
+      )
     ).toBe(true);
   });
 });
@@ -108,6 +124,7 @@ describe('tenant isolation matrix — route coverage', () => {
   // 资源维：resource_permissions（canView/canMutate）把关。
   const RESOURCE_SCOPED = [
     /^\/api\/dashboards/,
+    /^\/api\/apps(\/|$)/,
     /^\/api\/dashboard-folders(\/|$)/,
     /^\/api\/charts/,
     /^\/api\/queries/,
@@ -149,7 +166,8 @@ describe('tenant isolation matrix — route coverage', () => {
       const prefix = m[1].split(/[[\\(]/)[0].replace(/\/$/, '');
       if (prefix.startsWith('\\/api\\/')) routes.add(prefix.replace(/\\\//g, '/'));
     }
-    for (const m of src.matchAll(/url\.pathname\.startsWith\('([^']+)'\)/g)) routes.add(m[1].replace(/\/$/, '') + '/*');
+    for (const m of src.matchAll(/url\.pathname\.startsWith\('([^']+)'\)/g))
+      routes.add(m[1].replace(/\/$/, '') + '/*');
     const apiRoutes = [...routes].filter((r) => r.startsWith('/api/'));
     expect(apiRoutes.length).toBeGreaterThan(50);
     const unclassified = apiRoutes.filter((r) => {
@@ -161,6 +179,8 @@ describe('tenant isolation matrix — route coverage', () => {
       `Unclassified routes (classify into a bucket or fix the gate):\n${unclassified.join('\n')}`
     ).toEqual([]);
     // 记录覆盖规模（基线见 docs/quality/baselines.md）。
-    console.log(`[matrix] classified ${apiRoutes.length} /api routes, unclassified=${unclassified.length}`);
+    console.log(
+      `[matrix] classified ${apiRoutes.length} /api routes, unclassified=${unclassified.length}`
+    );
   });
 });

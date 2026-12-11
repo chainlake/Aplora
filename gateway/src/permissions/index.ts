@@ -2,11 +2,9 @@
 //   import { canView, canMutateResource, ... } from '../permissions';
 // instead of reaching into individual files.
 //
-// Note: there is intentionally no `./platform-operator` re-export here. The
-// Zitadel Project Role `platform_admin` is checked directly via
-// `Identity.platformRole`, and each API handler that needs it uses
-// `requirePlatformAdmin` from src/auth/platform-admin.ts. See
-// docs/chainlake-permission-model.md §3.3.
+// Note: there is no platform tier anymore (org admins are the top of the
+// hierarchy). Admin gates live in src/auth/organization-admin.ts. See
+// docs/chainlake-permission-model.md.
 
 export * from './types';
 export * from './can-view';

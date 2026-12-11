@@ -424,7 +424,12 @@ function TabsManagerDialog({
                     value={renameValue}
                     onChange={(event) => setRenameValue(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229 && renameValue.trim()) {
+                      if (
+                        event.key === 'Enter' &&
+                        !event.nativeEvent.isComposing &&
+                        event.keyCode !== 229 &&
+                        renameValue.trim()
+                      ) {
                         onRename(tab.id, renameValue.trim());
                         setRenaming(null);
                       }
@@ -479,7 +484,12 @@ function TabsManagerDialog({
               placeholder={t('dashboard.tabNamePlaceholder')}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229 && draft.trim()) {
+                if (
+                  event.key === 'Enter' &&
+                  !event.nativeEvent.isComposing &&
+                  event.keyCode !== 229 &&
+                  draft.trim()
+                ) {
                   onAdd(draft.trim());
                   setDraft('');
                 }

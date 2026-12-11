@@ -323,7 +323,7 @@ function ProviderGroup({
   onPromoteRow: (row: ModelRow) => void;
   /** Promote an unpublished underlying row to a shared entry. */
   onPromoteUnderlying: (row: ModelRow) => void;
-  /** platformAdmin: unlocks promote menu items. */
+  /** organizationAdmin: unlocks promote menu items. */
   canPromoteDemote: boolean;
   onEditProvider: () => void;
   onDeleteProvider: () => void;
@@ -707,11 +707,9 @@ async function syncModels(
 }
 
 export function AiConnectionsPage({
-  platformAdmin,
   organizationAdmin,
   organizationMember
 }: {
-  platformAdmin: boolean;
   organizationAdmin: boolean;
   organizationMember: boolean;
 }): React.ReactElement {
@@ -1128,7 +1126,7 @@ export function AiConnectionsPage({
   // Hard-off semantics: the platform `enabled` flag is the master switch.
   // A globally-disabled model is invisible to non-platform-admins, and an
   // org override can never re-enable it (AND, not override-wins).
-  const visibleSharedModels = platformAdmin
+  const visibleSharedModels = organizationAdmin
     ? sharedModels
     : sharedModels.filter((m) => Boolean(m.enabled));
   const platformRows: ModelRow[] = visibleSharedModels.map((m) => {
@@ -1158,9 +1156,10 @@ export function AiConnectionsPage({
       isDefault,
       orgDefault,
       orgOverrideKey: override?.id,
-      editable: platformAdmin,
-      // Org admin (not platform admin) can set org-level overrides on platform models
-      orgOverrideable: organizationAdmin && !platformAdmin
+      editable: organizationAdmin,
+      // No platform tier: org admins edit shared models directly, so the
+      // override path is retired (kept false to preserve the row shape).
+      orgOverrideable: false
     };
   });
 
@@ -1181,9 +1180,9 @@ export function AiConnectionsPage({
     );
     for (const m of providerModels) {
       if (linkedIds.has(m.id)) continue;
-      // Unpublished underlying rows are platform-admin tooling (one-click
+      // Unpublished underlying rows are org-admin tooling (one-click
       // Promote): hidden from everyone else.
-      if (!platformAdmin) continue;
+      if (!organizationAdmin) continue;
       rows.push({
         key: `unpublished-${m.id}`,
         scope: 'platform',
@@ -1207,7 +1206,7 @@ export function AiConnectionsPage({
       providerType: p.providerType,
       baseUrl: p.baseUrl,
       nativeSlug: p.providerType === 'native' ? p.slug : undefined,
-      editableProvider: platformAdmin,
+      editableProvider: organizationAdmin,
       providerModels,
       rows
     });
@@ -1268,7 +1267,7 @@ export function AiConnectionsPage({
   // above), so drop platform groups left with zero visible rows instead of
   // rendering empty "0/0" headers. `groups` itself stays unfiltered for
   // connected-slug detection below.
-  const visibleGroups = platformAdmin
+  const visibleGroups = organizationAdmin
     ? groups
     : groups.filter((g) => g.scope !== 'platform' || g.rows.length > 0);
 
@@ -1327,11 +1326,7 @@ export function AiConnectionsPage({
   // latest fetched models — a stored snapshot wouldn't update after save.
   const editingGroup = editingKey ? (groups.find((g) => g.key === editingKey) ?? null) : null;
 
-  const defaultScope: ProviderScope = platformAdmin
-    ? 'platform'
-    : organizationAdmin
-      ? 'org'
-      : 'personal';
+  const defaultScope: ProviderScope = organizationAdmin ? 'org' : 'personal';
 
   // Slugs already connected at any scope — hide Connect button for these.
   const connectedSlugs = new Set(
@@ -1355,7 +1350,7 @@ export function AiConnectionsPage({
                 onDeleteRow={(row) => setDeleteRow(row)}
                 onPromoteRow={(row) => promoteTenantRow.mutate(row)}
                 onPromoteUnderlying={(row) => promoteUnderlyingRow.mutate(row)}
-                canPromoteDemote={platformAdmin}
+                canPromoteDemote={organizationAdmin}
                 onEditProvider={() => {
                   setExpandedProviders((prev) => {
                     const next = new Set(prev);

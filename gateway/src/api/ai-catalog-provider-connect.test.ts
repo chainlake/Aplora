@@ -77,7 +77,13 @@ afterEach(() => {
 });
 
 function adminCtx(): Identity {
-  return { sub: 'u-admin', platformRole: 'platform_admin' } as unknown as Identity;
+  return {
+    sub: 'u-admin',
+    orgId: 'org-1',
+    organizationId: 'org-1',
+    organizationRole: 'org:admin',
+    platformRole: 'user'
+  } as unknown as Identity;
 }
 
 function providerRequest(method: string, body: unknown, id?: string) {
@@ -104,9 +110,11 @@ describe('platform provider connect with inline apiKey', () => {
     const res = await handleAiCatalog(env, adminCtx(), req, path);
     expect(res.status).toBe(201);
 
-    const row = sqlite
-      .prepare('SELECT name, slug, credential_alias FROM ai_providers')
-      .get() as { name: string; slug: string; credential_alias: string };
+    const row = sqlite.prepare('SELECT name, slug, credential_alias FROM ai_providers').get() as {
+      name: string;
+      slug: string;
+      credential_alias: string;
+    };
     expect(row).toEqual({ name: 'OpenCode', slug: 'opencode', credential_alias: 'default' });
 
     // Nothing anywhere in the row may contain the submitted secret.
@@ -119,7 +127,15 @@ describe('platform provider connect with inline apiKey', () => {
       .prepare(
         'INSERT INTO ai_providers (id, name, slug, provider_type, credential_alias, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-      .run('prov-1', 'OpenCode', 'opencode', 'native', 'default', '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z');
+      .run(
+        'prov-1',
+        'OpenCode',
+        'opencode',
+        'native',
+        'default',
+        '2026-10-10T00:00:00Z',
+        '2026-10-10T00:00:00Z'
+      );
 
     const { req, path } = providerRequest(
       'PATCH',

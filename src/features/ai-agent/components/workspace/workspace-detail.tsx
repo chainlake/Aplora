@@ -16,7 +16,9 @@ import { DashboardV2Renderer } from '../../dashboard/dashboard-v2-renderer';
 import { DashboardV2Editor } from '../../dashboard/dashboard-v2-editor';
 import { DashboardSpecV2Schema, type DashboardSpecV2 } from '../../dashboard/spec-v2';
 import { saveDashboardDsl } from '../../dashboard/dashboard-api';
+import { AppOpenCard } from '../app-summary-card';
 import { PublishDialog, VersionsDialog } from './dashboard-version-dialogs';
+import { getApp } from '../../api/apps';
 import { GwChartCard } from '../gw-chart-card';
 import type { AgentChartSpec, AgentMessage, AgentToolCall } from '../../utils/types';
 import {
@@ -33,7 +35,51 @@ export type WorkspaceDetailTarget =
   | { kind: 'dashboard'; refId: string }
   | { kind: 'chart'; id: string }
   | { kind: 'file'; id: string }
+  | { kind: 'app'; appId: string }
   | { kind: 'dsl'; dsl: DashboardDSL };
+
+function AppDetailBody({
+  appId,
+  fullscreen,
+  onToggleFullscreen,
+  onBack,
+  onClose
+}: {
+  appId: string;
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  onBack: () => void;
+  onClose?: () => void;
+}) {
+  const { t } = useTranslation();
+  const appQuery = useQuery({
+    queryKey: ['apps', 'detail', appId],
+    queryFn: () => getApp(appId),
+    staleTime: 30_000
+  });
+  return (
+    <DetailShell
+      title={appQuery.data?.title ?? t('agent.untitledApp')}
+      fullscreen={fullscreen}
+      onToggleFullscreen={onToggleFullscreen}
+      onBack={onBack}
+      onClose={onClose}
+      flush
+    >
+      {appQuery.isPending ? (
+        <div className='p-3' aria-hidden>
+          <Skeleton className='h-full min-h-40 w-full rounded-xl' />
+        </div>
+      ) : appQuery.isError || !appQuery.data ? (
+        <p className='text-muted-foreground m-3 rounded-xl border border-border bg-card p-4 text-center text-sm'>
+          {t('agent.appVersionsFailed')}
+        </p>
+      ) : (
+        <AppOpenCard spec={appQuery.data.spec} appId={appQuery.data.id} fill />
+      )}
+    </DetailShell>
+  );
+}
 
 function findToolCall(
   messages: AgentMessage[],
@@ -85,6 +131,8 @@ function DetailShell({
   fullscreen,
   onToggleFullscreen,
   onBack,
+  onClose,
+  flush = false,
   children
 }: {
   title: string;
@@ -93,6 +141,10 @@ function DetailShell({
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onBack: () => void;
+  /** Closes the whole panel (X button); omitted detail views keep only Back. */
+  onClose?: () => void;
+  /** Children own the full body (no padding, no scroll): used by the app view. */
+  flush?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -151,8 +203,31 @@ function DetailShell({
         {subtitle ? (
           <span className='text-muted-foreground hidden shrink-0 text-xs sm:block'>{subtitle}</span>
         ) : null}
+        {onClose && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type='button'
+                  aria-label={t('common.close')}
+                  onClick={onClose}
+                  className='hover:bg-accent text-muted-foreground hover:text-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md'
+                >
+                  <Icons.close className='size-4' />
+                </button>
+              }
+            >
+              {t('common.close')}
+            </TooltipTrigger>
+            <TooltipContent side='bottom'>{t('common.close')}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
-      <div className='min-h-0 flex-1 overflow-y-auto p-3'>{children}</div>
+      {flush ? (
+        <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>{children}</div>
+      ) : (
+        <div className='min-h-0 flex-1 overflow-y-auto p-3'>{children}</div>
+      )}
     </div>
   );
 }
@@ -719,6 +794,7 @@ export function WorkspaceDetail({
   fullscreen,
   onToggleFullscreen,
   onBack,
+  onClose,
   onSelectDashboard
 }: {
   workspaceId: string;
@@ -728,6 +804,7 @@ export function WorkspaceDetail({
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onBack: () => void;
+  onClose?: () => void;
   onSelectDashboard: (refId: string) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
@@ -780,6 +857,17 @@ export function WorkspaceDetail({
         onToggleFullscreen={onToggleFullscreen}
         onBack={onBack}
         onSelectDashboard={onSelectDashboard}
+      />
+    );
+  }
+  if (detail.kind === 'app') {
+    return (
+      <AppDetailBody
+        appId={detail.appId}
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        onBack={onBack}
+        onClose={onClose}
       />
     );
   }

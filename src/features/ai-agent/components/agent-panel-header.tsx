@@ -137,7 +137,10 @@ export function AgentPanelHeader({
   }
 
   return (
-    <div data-slot='ask-ai-panel-header' className='flex h-9 shrink-0 items-center gap-1 border-b px-2'>
+    <div
+      data-slot='ask-ai-panel-header'
+      className='flex h-9 shrink-0 items-center gap-1 border-b px-2'
+    >
       <HeaderIconButton label={t('agent.openFullScreen')} onClick={onExpand}>
         <Icons.maximize className='size-4' />
       </HeaderIconButton>

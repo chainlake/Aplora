@@ -1,5 +1,10 @@
 import { failure, json } from '../lib/http';
-import { callZitadelAsService, requireOrgAdmin, requireOrgMember, listOrgMemberUserIds } from './org-admin';
+import {
+  callZitadelAsService,
+  requireOrgAdmin,
+  requireOrgMember,
+  listOrgMemberUserIds
+} from './org-admin';
 import { fetchZitadelMe } from './self-service';
 import { notifyBestEffort } from '../notifications/write';
 import { invalidateOrgForceMfaCache } from '../auth/mfa-enforcement';
@@ -41,10 +46,9 @@ import type { Env, Identity } from '../types';
  * (`callZitadelAsService`'s new `extraHeaders` param -- see that
  * function's updated header comment in org-admin.ts).
  *
- * Permission: org:admin or platform_admin ONLY (confirmed in review in
- * the task brief -- this is an admin-only control, unlike org-audit-log.ts's
- * narrower-for-non-admins model). Reuses `requireOrgAdmin` verbatim from
- * org-admin.ts rather than re-deriving it.
+ * Permission: org:admin ONLY (this is an admin-only control, unlike
+ * org-audit-log.ts's narrower-for-non-admins model). Reuses
+ * `requireOrgAdmin` verbatim from org-admin.ts rather than re-deriving it.
  */
 
 interface ZitadelLoginPolicy {
@@ -99,9 +103,17 @@ function orgIdHeader(orgId: string): Record<string, string> {
  * "nobody can use SemaQuery at all".
  */
 export async function getOrgForceMfa(env: Env, orgId: string): Promise<boolean> {
-  const result = await callZitadelAsService(env, '/management/v1/policies/login', 'GET', undefined, orgIdHeader(orgId));
+  const result = await callZitadelAsService(
+    env,
+    '/management/v1/policies/login',
+    'GET',
+    undefined,
+    orgIdHeader(orgId)
+  );
   if (!result.ok) {
-    console.error('Could not read org login policy for MFA enforcement check; failing open.', { orgId });
+    console.error('Could not read org login policy for MFA enforcement check; failing open.', {
+      orgId
+    });
     return false;
   }
   const body = result.data as GetLoginPolicyResponse;
@@ -115,9 +127,16 @@ export async function handleGetOrgSecurity(
   _request: Request,
   orgId: string
 ): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
 
-  const result = await callZitadelAsService(env, '/management/v1/policies/login', 'GET', undefined, orgIdHeader(orgId));
+  const result = await callZitadelAsService(
+    env,
+    '/management/v1/policies/login',
+    'GET',
+    undefined,
+    orgIdHeader(orgId)
+  );
   if (!result.ok) return result.response;
 
   const body = result.data as GetLoginPolicyResponse;
@@ -152,7 +171,8 @@ export async function handleUpdateOrgSecurity(
   request: Request,
   orgId: string
 ): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
 
   let body: { forceMfa?: unknown };
   try {
@@ -168,7 +188,13 @@ export async function handleUpdateOrgSecurity(
   // Must know whether a custom policy already exists: AddCustomLoginPolicy
   // (POST) fails if one already exists, UpdateCustomLoginPolicy (PUT)
   // fails if one doesn't exist yet.
-  const currentResult = await callZitadelAsService(env, '/management/v1/policies/login', 'GET', undefined, headers);
+  const currentResult = await callZitadelAsService(
+    env,
+    '/management/v1/policies/login',
+    'GET',
+    undefined,
+    headers
+  );
   if (!currentResult.ok) return currentResult.response;
   const current = (currentResult.data as GetLoginPolicyResponse).policy ?? {};
 
@@ -206,12 +232,24 @@ export async function handleUpdateOrgSecurity(
   // update, and only retry as a create if the failure message itself
   // says there's nothing to update. A real permission/auth failure on
   // the PUT is returned as-is, not silently retried as a POST.
-  let writeResult = await callZitadelAsService(env, '/management/v1/policies/login', 'PUT', policyPayload, headers);
+  let writeResult = await callZitadelAsService(
+    env,
+    '/management/v1/policies/login',
+    'PUT',
+    policyPayload,
+    headers
+  );
   if (!writeResult.ok) {
     const message = await readFailureMessage(writeResult.response);
     const noCustomPolicyYet = /not found/i.test(message);
     if (noCustomPolicyYet) {
-      writeResult = await callZitadelAsService(env, '/management/v1/policies/login', 'POST', policyPayload, headers);
+      writeResult = await callZitadelAsService(
+        env,
+        '/management/v1/policies/login',
+        'POST',
+        policyPayload,
+        headers
+      );
     }
   }
   if (!writeResult.ok) return writeResult.response;
@@ -237,7 +275,15 @@ export async function handleUpdateOrgSecurity(
         ? 'All members must set up multi-factor authentication to keep using this organization.'
         : 'Multi-factor authentication is no longer required for members of this organization.',
       actions: forceMfa
-        ? [{ id: 'setup-mfa', label: 'Set up MFA', type: 'redirect', style: 'primary', href: '/account/security' }]
+        ? [
+            {
+              id: 'setup-mfa',
+              label: 'Set up MFA',
+              type: 'redirect',
+              style: 'primary',
+              href: '/account/security'
+            }
+          ]
         : undefined,
       orgId,
       createdBy: ctx.sub,
@@ -308,7 +354,8 @@ export async function handleGetOrgMfaEnforcementStatus(
   request: Request,
   orgId: string
 ): Promise<Response> {
-  if (!requireOrgMember(ctx, orgId)) return failure('You are not a member of this organization.', 403);
+  if (!requireOrgMember(ctx, orgId))
+    return failure('You are not a member of this organization.', 403);
 
   const required = await getOrgForceMfa(env, orgId);
   if (!required) {
@@ -319,7 +366,13 @@ export async function handleGetOrgMfaEnforcementStatus(
     return json({ success: true, data: { required: false, satisfied: true } });
   }
 
-  const factorsResult = await fetchZitadelMe(env, request, '/auth/v1/users/me/auth_factors/_search', 'POST', {});
+  const factorsResult = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/auth_factors/_search',
+    'POST',
+    {}
+  );
   if (!factorsResult.ok) return factorsResult.response;
   const factorsBody = factorsResult.data as { result?: Array<{ otp?: unknown; u2f?: unknown }> };
   const factors = factorsBody.result ?? [];

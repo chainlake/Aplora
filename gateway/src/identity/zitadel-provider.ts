@@ -67,9 +67,15 @@ function reshapeAuthorization(authorization: ZitadelAuthorization): WorkspaceMem
 
 async function listAuthorizations(env: Env, orgId: string): Promise<ZitadelAuthorization[]> {
   const projectId = requireProjectId(env);
-  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', { pagination: { limit: 1000 } });
+  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', {
+    pagination: { limit: 1000 }
+  });
   if (!result.ok) {
-    throw new IdentityError('provider_unavailable', 'Unable to list organization members.', result.response);
+    throw new IdentityError(
+      'provider_unavailable',
+      'Unable to list organization members.',
+      result.response
+    );
   }
   const body = result.data as { authorizations?: ZitadelAuthorization[] };
   return (body.authorizations ?? []).filter(
@@ -86,7 +92,11 @@ export class ZitadelIdentityProvider implements IdentityProvider {
   }
 
   async getUser(env: Env, userId: string): Promise<UserProfile | null> {
-    const result = await callZitadelAsService(env, `/v2/users/${encodeURIComponent(userId)}`, 'GET');
+    const result = await callZitadelAsService(
+      env,
+      `/v2/users/${encodeURIComponent(userId)}`,
+      'GET'
+    );
     if (!result.ok) return null;
     const body = result.data as ZitadelUserResponse;
     const user = body.user;
@@ -104,13 +114,20 @@ export class ZitadelIdentityProvider implements IdentityProvider {
     };
   }
 
-  async createWorkspace(env: Env, input: CreateWorkspaceInput): Promise<{ id: string; name: string }> {
+  async createWorkspace(
+    env: Env,
+    input: CreateWorkspaceInput
+  ): Promise<{ id: string; name: string }> {
     const result = await createOrgAndGrantAdmin(env, input.creatorUserId, input.name, {
       isPersonal: input.isPersonal,
       personalEmail: input.personalEmail
     });
     if (!result.ok) {
-      throw new IdentityError('provider_unavailable', 'Unable to create the workspace.', result.response);
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to create the workspace.',
+        result.response
+      );
     }
     return { id: result.organizationId, name: result.name };
   }
@@ -123,7 +140,11 @@ export class ZitadelIdentityProvider implements IdentityProvider {
       { name }
     );
     if (!result.ok) {
-      throw new IdentityError('provider_unavailable', 'Unable to rename the workspace.', result.response);
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to rename the workspace.',
+        result.response
+      );
     }
   }
 
@@ -134,7 +155,11 @@ export class ZitadelIdentityProvider implements IdentityProvider {
       'DELETE'
     );
     if (!result.ok) {
-      throw new IdentityError('provider_unavailable', 'Unable to delete the workspace.', result.response);
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to delete the workspace.',
+        result.response
+      );
     }
   }
 
@@ -146,7 +171,8 @@ export class ZitadelIdentityProvider implements IdentityProvider {
     const search = await callZitadelAsService(env, '/v2/users', 'POST', {
       queries: [{ emailQuery: { emailAddress: input.email, method: 'TEXT_QUERY_METHOD_EQUALS' } }]
     });
-    if (!search.ok) throw new IdentityError('provider_unavailable', 'Unable to search users.', search.response);
+    if (!search.ok)
+      throw new IdentityError('provider_unavailable', 'Unable to search users.', search.response);
     const body = search.data as { result?: ZitadelUserResponse[] };
     const matched = body.result?.[0];
     const userId = matched?.user?.id ?? matched?.userId;
@@ -159,7 +185,8 @@ export class ZitadelIdentityProvider implements IdentityProvider {
       organizationId: input.workspaceId,
       roleKeys: [zitadelRole(input.role)]
     });
-    if (!grant.ok) throw new IdentityError('provider_unavailable', 'Unable to add the member.', grant.response);
+    if (!grant.ok)
+      throw new IdentityError('provider_unavailable', 'Unable to add the member.', grant.response);
 
     const user = await this.getUser(env, userId);
     return {
@@ -185,12 +212,22 @@ export class ZitadelIdentityProvider implements IdentityProvider {
       id: memberId,
       roleKeys: [zitadelRole(role)]
     });
-    if (!result.ok) throw new IdentityError('provider_unavailable', 'Unable to update the member role.', result.response);
+    if (!result.ok)
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to update the member role.',
+        result.response
+      );
   }
 
   async removeWorkspaceMember(env: Env, _workspaceId: string, memberId: string): Promise<void> {
     const result = await callZitadelAuthorizationV2(env, 'DeleteAuthorization', { id: memberId });
-    if (!result.ok) throw new IdentityError('provider_unavailable', 'Unable to remove the member.', result.response);
+    if (!result.ok)
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to remove the member.',
+        result.response
+      );
   }
 
   async listWorkspaceMemberUserIds(
@@ -214,8 +251,17 @@ export class ZitadelIdentityProvider implements IdentityProvider {
   }
 
   async deleteUser(env: Env, userId: string): Promise<void> {
-    const result = await callZitadelAsService(env, `/v2/users/${encodeURIComponent(userId)}`, 'DELETE');
-    if (!result.ok) throw new IdentityError('provider_unavailable', 'Unable to delete the user.', result.response);
+    const result = await callZitadelAsService(
+      env,
+      `/v2/users/${encodeURIComponent(userId)}`,
+      'DELETE'
+    );
+    if (!result.ok)
+      throw new IdentityError(
+        'provider_unavailable',
+        'Unable to delete the user.',
+        result.response
+      );
   }
 
   async updateUserProfile(): Promise<void> {
@@ -264,7 +310,7 @@ export class ZitadelIdentityProvider implements IdentityProvider {
     throw new IdentityError('not_supported', 'Use Zitadel org metadata for plan storage.');
   }
 
-  async getPlatformRole(_env: Env, _userId: string): Promise<'platform_admin' | 'user'> {
+  async getPlatformRole(_env: Env, _userId: string): Promise<'user'> {
     // The Zitadel path resolves platform roles inside verifyBrowserIdentity,
     // where the caller's own grants are already available. There is no
     // reliable instance-wide service-account lookup for an arbitrary user

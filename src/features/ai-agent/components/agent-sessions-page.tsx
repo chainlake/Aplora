@@ -196,7 +196,9 @@ function SessionRow({
         }}
         className={cn(
           'text-muted-foreground hover:text-foreground flex size-7 shrink-0 items-center justify-center rounded-md transition-opacity',
-          thread.pinned ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
+          thread.pinned
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
         )}
       >
         <Icons.pin className={cn('size-3.5', thread.pinned && 'fill-current')} />
@@ -214,7 +216,11 @@ function SessionRow({
         >
           <Icons.ellipsis className='size-4' />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' sideOffset={4} className='min-w-32 overflow-hidden rounded-md border p-1 shadow-md'>
+        <DropdownMenuContent
+          align='end'
+          sideOffset={4}
+          className='min-w-32 overflow-hidden rounded-md border p-1 shadow-md'
+        >
           <DropdownMenuItem
             className='cursor-pointer'
             onClick={() => {
@@ -330,7 +336,11 @@ export default function AgentSessionsPage() {
           {t('agent.newChat')}
         </Button>
       </div>
-      <ThreadListSearch value={search} onValueChange={setSearch} placeholder={t('agentV2.searchThreads')} />
+      <ThreadListSearch
+        value={search}
+        onValueChange={setSearch}
+        placeholder={t('agentV2.searchThreads')}
+      />
       {pagesQuery.isPending ? (
         <div className='flex flex-col gap-2' aria-label={t('common.loading')}>
           {[0, 1, 2].map((skeleton) => (
@@ -338,7 +348,9 @@ export default function AgentSessionsPage() {
           ))}
         </div>
       ) : sorted.length === 0 ? (
-        <p className='py-16 text-center text-sm text-muted-foreground'>{t('agentV2.noThreadsFound')}</p>
+        <p className='py-16 text-center text-sm text-muted-foreground'>
+          {t('agentV2.noThreadsFound')}
+        </p>
       ) : (
         groups.map((group) => (
           <section key={group.key} aria-label={groupLabel(group.key, t)}>
@@ -357,7 +369,9 @@ export default function AgentSessionsPage() {
                   onTogglePin={() => {
                     void updateAgentThreadPin(thread.id, !(thread.pinned === true))
                       .then(invalidate)
-                      .catch((cause) => toast.error(userFacingError(cause, t('agentV2.pinFailed'))));
+                      .catch((cause) =>
+                        toast.error(userFacingError(cause, t('agentV2.pinFailed')))
+                      );
                   }}
                   onRename={(title) => {
                     void updateAgentThreadTitle(thread.id, title)

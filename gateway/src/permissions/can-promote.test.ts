@@ -19,15 +19,20 @@ const baseResource = (overrides: Partial<ResourcePermission> = {}): ResourcePerm
   ...overrides
 });
 
-// docs §1: `org:admin` and `org:member` are the only two org-scoped roles.
-// docs §3.3: `platform_admin` is a separate, orthogonal Zitadel Project
-// Role, checked via `platformRole: 'platform_admin' | 'user'`.
+// docs §1: `org:admin` and `org:member` are the only two roles — the
+// platform tier was removed, org admins are the top of the hierarchy.
 const orgAdmin = { sub: 'u-admin', organizationRole: 'org:admin', platformRole: 'user' as const };
-const orgMember = { sub: 'u-member', organizationRole: 'org:member', platformRole: 'user' as const };
-const platformAdmin = { sub: 'u-platform', organizationRole: 'org:member', platformRole: 'platform_admin' as const };
-const platformAdminAlsoOrgAdmin = { sub: 'u-both', organizationRole: 'org:admin', platformRole: 'platform_admin' as const };
+const orgMember = {
+  sub: 'u-member',
+  organizationRole: 'org:member',
+  platformRole: 'user' as const
+};
 const outsider = { sub: 'u-out', organizationRole: 'org:member', platformRole: 'user' as const };
-const nonMemberOwner = { sub: 'u-owner', organizationRole: 'org:member', platformRole: 'user' as const };
+const nonMemberOwner = {
+  sub: 'u-owner',
+  organizationRole: 'org:member',
+  platformRole: 'user' as const
+};
 
 describe('canPromote — promote to org', () => {
   test('org admin can directly promote to org', () => {
@@ -52,30 +57,18 @@ describe('canPromote — promote to org', () => {
   });
 });
 
-describe('canPromote — promote to platform', () => {
-  test('a user with the platform_admin Project Role can promote to platform (§3.3)', () => {
-    // This user is a plain `org:member` of no particular org -- the
-    // `platform_admin` role is sufficient on its own.
-    expect(canPromote(platformAdmin, baseResource(), 'platform')).toBe(true);
+describe('canPromote — promote to platform (org admins are the top)', () => {
+  test('an org admin can promote to platform directly', () => {
+    expect(canPromote(orgAdmin, baseResource(), 'platform')).toBe(true);
   });
 
-  test('a user who is both platform_admin AND org:admin can promote to platform', () => {
-    // docs §6.4 invariant: the two roles are checked independently;
-    // holding both should compose, not be a contradiction.
-    expect(canPromote(platformAdminAlsoOrgAdmin, baseResource(), 'platform')).toBe(true);
-  });
-
-  test('an ordinary org admin (no platform_admin) cannot promote to platform', () => {
-    expect(canPromote(orgAdmin, baseResource(), 'platform')).toBe(false);
-  });
-
-  test('an org member (no platform_admin) cannot promote to platform', () => {
+  test('an org member cannot promote to platform', () => {
     expect(canPromote(orgMember, baseResource(), 'platform')).toBe(false);
   });
 
-  test('the resource owner (no platform_admin) cannot promote to platform', () => {
+  test('the resource owner (non-admin) cannot promote to platform', () => {
     // Even owning the resource does not grant platform-scope rights;
-    // only `platform_admin` does.
+    // only `org:admin` does.
     expect(canPromote(nonMemberOwner, baseResource(), 'platform')).toBe(false);
   });
 });

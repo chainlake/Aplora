@@ -1,10 +1,15 @@
 import { failure, json } from '../lib/http';
-import { zitadelApiEndpoint, endpointHeaders, type ZitadelApiEndpoint } from '../auth/browser-identity';
+import {
+  zitadelApiEndpoint,
+  endpointHeaders,
+  type ZitadelApiEndpoint
+} from '../auth/browser-identity';
 import { sendBrevoEmail } from '../lib/brevo';
 import { notifyBestEffort } from '../notifications/write';
 import { orgInviteHtml, roleChangedHtml, memberRemovedHtml } from '../lib/email-templates';
 import { appBaseUrl } from '../lib/app-url';
 import { requireMfaCompliance } from '../auth/mfa-enforcement';
+import { requireOrganizationAdmin } from '../auth/organization-admin';
 import { checkQuotaExceeded } from './org-billing';
 import type { Env, Identity } from '../types';
 
@@ -71,7 +76,8 @@ import type { Env, Identity } from '../types';
  */
 
 function requireServiceAccountPat(env: Env): string {
-  if (!env.ZITADEL_SERVICE_ACCOUNT_PAT) throw new Error('ZITADEL_SERVICE_ACCOUNT_PAT is not configured.');
+  if (!env.ZITADEL_SERVICE_ACCOUNT_PAT)
+    throw new Error('ZITADEL_SERVICE_ACCOUNT_PAT is not configured.');
   return env.ZITADEL_SERVICE_ACCOUNT_PAT;
 }
 
@@ -121,7 +127,10 @@ export async function callZitadelAsService(
     endpoint = zitadelApiEndpoint(env);
     pat = requireServiceAccountPat(env);
   } catch (error) {
-    return { ok: false, response: failure(error instanceof Error ? error.message : 'Not configured.', 500) };
+    return {
+      ok: false,
+      response: failure(error instanceof Error ? error.message : 'Not configured.', 500)
+    };
   }
 
   let upstream: Response;
@@ -137,7 +146,10 @@ export async function callZitadelAsService(
     });
   } catch (error) {
     console.error('Zitadel service-account request failed.', { path, error });
-    return { ok: false, response: failure('Unable to reach Zitadel right now. Please try again.', 502) };
+    return {
+      ok: false,
+      response: failure('Unable to reach Zitadel right now. Please try again.', 502)
+    };
   }
 
   const text = await upstream.text();
@@ -150,7 +162,9 @@ export async function callZitadelAsService(
 
   if (!upstream.ok) {
     const message =
-      parsed && typeof parsed === 'object' && typeof (parsed as ZitadelErrorBody).message === 'string'
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as ZitadelErrorBody).message === 'string'
         ? (parsed as ZitadelErrorBody).message!
         : `Zitadel request failed (${upstream.status}).`;
     // Previously silent -- same bug already found and fixed once in
@@ -161,7 +175,11 @@ export async function callZitadelAsService(
     // that replacement response has no CORS headers either) can't be
     // relied on to show `message` -- these pod logs are the only place
     // it survives once it leaves this function.
-    console.error('Zitadel service-account request failed.', { path, status: upstream.status, message });
+    console.error('Zitadel service-account request failed.', {
+      path,
+      status: upstream.status,
+      message
+    });
     return { ok: false, response: failure(message, upstream.status >= 500 ? 502 : 400) };
   }
 
@@ -171,7 +189,11 @@ export async function callZitadelAsService(
 /** Connect-protocol call authenticated as the service account (Authorization v2 -- member management). */
 export async function callZitadelAuthorizationV2(
   env: Env,
-  method: 'ListAuthorizations' | 'CreateAuthorization' | 'UpdateAuthorization' | 'DeleteAuthorization',
+  method:
+    | 'ListAuthorizations'
+    | 'CreateAuthorization'
+    | 'UpdateAuthorization'
+    | 'DeleteAuthorization',
   body: unknown
 ): Promise<ServiceCallResult | ServiceCallFailure> {
   return callZitadelConnect(env, 'zitadel.authorization.v2.AuthorizationService', method, body);
@@ -205,7 +227,10 @@ async function callZitadelConnect(
     endpoint = zitadelApiEndpoint(env);
     pat = requireServiceAccountPat(env);
   } catch (error) {
-    return { ok: false, response: failure(error instanceof Error ? error.message : 'Not configured.', 500) };
+    return {
+      ok: false,
+      response: failure(error instanceof Error ? error.message : 'Not configured.', 500)
+    };
   }
 
   let upstream: Response;
@@ -221,7 +246,10 @@ async function callZitadelConnect(
     });
   } catch (error) {
     console.error('Zitadel Connect-protocol request failed.', { service, method, error });
-    return { ok: false, response: failure('Unable to reach Zitadel right now. Please try again.', 502) };
+    return {
+      ok: false,
+      response: failure('Unable to reach Zitadel right now. Please try again.', 502)
+    };
   }
 
   const text = await upstream.text();
@@ -234,7 +262,9 @@ async function callZitadelConnect(
 
   if (!upstream.ok) {
     const message =
-      parsed && typeof parsed === 'object' && typeof (parsed as ZitadelErrorBody).message === 'string'
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as ZitadelErrorBody).message === 'string'
         ? (parsed as ZitadelErrorBody).message!
         : `Zitadel request failed (${upstream.status}).`;
     // Previously silent -- same bug already found and fixed once in
@@ -245,7 +275,12 @@ async function callZitadelConnect(
     // that replacement response has no CORS headers either) can't be
     // relied on to show `message` -- these pod logs are the only place
     // it survives once it leaves this function.
-    console.error('Zitadel service-account request failed.', { service, method, status: upstream.status, message });
+    console.error('Zitadel service-account request failed.', {
+      service,
+      method,
+      status: upstream.status,
+      message
+    });
     return { ok: false, response: failure(message, upstream.status >= 500 ? 502 : 400) };
   }
 
@@ -260,10 +295,8 @@ async function callZitadelConnect(
  * Per docs/chainlake-permission-model.md §1: the only org-scoped role
  * with administrative powers is `org:admin`. There is no `org:owner`
  * (the creator of a brand-new org is granted `org:admin` directly --
- * see `createOrgAndGrantAdmin` below). `platform_admin` is an orthogonal
- * Zitadel Project Role checked at its own gates (see
- * `requirePlatformAdmin` in src/auth/platform-admin.ts) and never grants
- * cross-org access to this gate.
+ * see `createOrgAndGrantAdmin` below). There is no platform tier:
+ * org admins are the top of the hierarchy.
  */
 export function requireOrgAdmin(ctx: Identity, targetOrgId: string): boolean {
   return (ctx.organizations ?? []).some(
@@ -342,7 +375,10 @@ async function friendlyOrgNameCollisionError(failureResponse: Response): Promise
     // best-effort
   }
   if (!/already taken|already exists/i.test(upstreamMessage)) return null;
-  return failure('An organization with this name already exists on SemaQuery. Try a more specific name.', 409);
+  return failure(
+    'An organization with this name already exists on SemaQuery. Try a more specific name.',
+    409
+  );
 }
 
 export type CreateOrgResult =
@@ -448,12 +484,23 @@ function composeZitadelName(name: string, organizationId: string): string {
  * write-only convenience for admins looking directly at Zitadel's
  * console, not part of the app's own read path.
  */
-async function syncDisplayNameToZitadel(env: Env, organizationId: string, name: string): Promise<void> {
-  const renameResult = await callZitadelAsService(env, `/v2/organizations/${encodeURIComponent(organizationId)}`, 'POST', {
-    name: composeZitadelName(name, organizationId)
-  });
+async function syncDisplayNameToZitadel(
+  env: Env,
+  organizationId: string,
+  name: string
+): Promise<void> {
+  const renameResult = await callZitadelAsService(
+    env,
+    `/v2/organizations/${encodeURIComponent(organizationId)}`,
+    'POST',
+    {
+      name: composeZitadelName(name, organizationId)
+    }
+  );
   if (!renameResult.ok) {
-    console.error("Could not sync composite name into Zitadel's own name field.", { organizationId });
+    console.error("Could not sync composite name into Zitadel's own name field.", {
+      organizationId
+    });
   }
 
   const metadataResult = await callZitadelAsService(
@@ -486,10 +533,18 @@ export async function setOrgMetadataValue(
     env,
     `/v2/organizations/${encodeURIComponent(organizationId)}/metadata`,
     'POST',
-    { metadata: [{ key, value: value === null ? '' : Buffer.from(value, 'utf-8').toString('base64') }] }
+    {
+      metadata: [
+        { key, value: value === null ? '' : Buffer.from(value, 'utf-8').toString('base64') }
+      ]
+    }
   );
   if (!result.ok) {
-    console.error('Could not write org metadata value.', { organizationId, key, removing: value === null });
+    console.error('Could not write org metadata value.', {
+      organizationId,
+      key,
+      removing: value === null
+    });
   }
 }
 
@@ -519,7 +574,11 @@ export async function setOrgMetadataValue(
  * live response yet). If a read value comes back garbled/wrong, check
  * this decode step first.
  */
-export async function readOrgMetadataValue(env: Env, orgId: string, key: string): Promise<string | null> {
+export async function readOrgMetadataValue(
+  env: Env,
+  orgId: string,
+  key: string
+): Promise<string | null> {
   const result = await callZitadelAsService(
     env,
     `/v2/organizations/${encodeURIComponent(orgId)}/metadata/search`,
@@ -558,14 +617,20 @@ async function findOwnOrgNameCollision(
   name: string,
   excludeOrgId?: string
 ): Promise<string | null> {
-  const memberOrgIds = (ctx.organizations ?? []).map((org) => org.id).filter((id) => id !== excludeOrgId);
+  const memberOrgIds = (ctx.organizations ?? [])
+    .map((org) => org.id)
+    .filter((id) => id !== excludeOrgId);
   if (memberOrgIds.length === 0) return null;
   const placeholders = memberOrgIds.map(() => '?').join(', ');
-  const rows = await env.DB.prepare(`SELECT display_name FROM organizations WHERE id IN (${placeholders})`)
+  const rows = await env.DB.prepare(
+    `SELECT display_name FROM organizations WHERE id IN (${placeholders})`
+  )
     .bind(...memberOrgIds)
     .all<{ display_name: string }>();
   const normalized = name.trim().toLowerCase();
-  const collision = (rows.results ?? []).find((row) => row.display_name.trim().toLowerCase() === normalized);
+  const collision = (rows.results ?? []).find(
+    (row) => row.display_name.trim().toLowerCase() === normalized
+  );
   return collision?.display_name ?? null;
 }
 
@@ -604,7 +669,9 @@ export async function createOrgAndGrantAdmin(
   // display name is written to our own `organizations` table below,
   // immediately after Zitadel confirms the new org id.
   const zitadelPlaceholderName = crypto.randomUUID();
-  const createResult = await callZitadelAsService(env, '/v2/organizations', 'POST', { name: zitadelPlaceholderName });
+  const createResult = await callZitadelAsService(env, '/v2/organizations', 'POST', {
+    name: zitadelPlaceholderName
+  });
   if (!createResult.ok) {
     // Still checked defensively -- two random UUIDs colliding is
     // effectively impossible, but if Zitadel ever surfaces this error for
@@ -614,7 +681,8 @@ export async function createOrgAndGrantAdmin(
   }
   const created = createResult.data as { organizationId?: string };
   const organizationId = created.organizationId;
-  if (!organizationId) return { ok: false, response: failure('Zitadel did not return an organization id.', 502) };
+  if (!organizationId)
+    return { ok: false, response: failure('Zitadel did not return an organization id.', 502) };
 
   // Best-effort, non-blocking for the actual creation flow -- see the
   // function's own doc comment for what this does and why it's separate
@@ -631,7 +699,15 @@ export async function createOrgAndGrantAdmin(
   await env.DB.prepare(
     `INSERT INTO organizations (id, display_name, created_by, created_at, updated_at, is_personal, personal_email) VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(organizationId, name, userId, now, now, opts?.isPersonal ? 1 : 0, opts?.personalEmail ?? null)
+    .bind(
+      organizationId,
+      name,
+      userId,
+      now,
+      now,
+      opts?.isPersonal ? 1 : 0,
+      opts?.personalEmail ?? null
+    )
     .run();
 
   let projectId: string;
@@ -660,12 +736,7 @@ export async function createOrgAndGrantAdmin(
   // confirmed as the real cause of exactly that failure in testing, not
   // a guess. CreateProjectGrant shares BOTH org-scoped roles (not just
   // org:admin) so the new org can also grant org:member to teammates
-  // later without hitting the same problem a second time. The
-  // `platform_admin` Project Role is intentionally NOT included here --
-  // it is granted at the *user* level (any user, in any org, possibly
-  // none) and does not need to be part of an org's project grant to
-  // work, since `verifyBrowserIdentity` reads it across all of a user's
-  // grants regardless of org.
+  // later without hitting the same problem a second time.
   const grantProjectResult = await callZitadelProjectV2(env, 'CreateProjectGrant', {
     projectId,
     grantedOrganizationId: organizationId,
@@ -674,15 +745,23 @@ export async function createOrgAndGrantAdmin(
   if (!grantProjectResult.ok) {
     let upstreamMessage = 'Unknown error.';
     try {
-      const parsed = (await grantProjectResult.response.clone().json()) as { error?: { message?: string } };
+      const parsed = (await grantProjectResult.response.clone().json()) as {
+        error?: { message?: string };
+      };
       upstreamMessage = parsed?.error?.message || upstreamMessage;
     } catch {
       // best-effort
     }
-    console.error('Org created but chainlake-auth project grant failed.', { organizationId, upstreamMessage });
+    console.error('Org created but chainlake-auth project grant failed.', {
+      organizationId,
+      upstreamMessage
+    });
     return {
       ok: false,
-      response: failure(`Organization created (id: ${organizationId}) but could not set up its permissions: ${upstreamMessage}`, 500)
+      response: failure(
+        `Organization created (id: ${organizationId}) but could not set up its permissions: ${upstreamMessage}`,
+        500
+      )
     };
   }
 
@@ -705,15 +784,24 @@ export async function createOrgAndGrantAdmin(
     // discarding it.
     let upstreamMessage = 'Unknown error.';
     try {
-      const parsed = (await grantResult.response.clone().json()) as { error?: { message?: string } };
+      const parsed = (await grantResult.response.clone().json()) as {
+        error?: { message?: string };
+      };
       upstreamMessage = parsed?.error?.message || upstreamMessage;
     } catch {
       // best-effort; fall through with the generic message
     }
-    console.error('Org created but org:admin grant failed.', { organizationId, sub: userId, upstreamMessage });
+    console.error('Org created but org:admin grant failed.', {
+      organizationId,
+      sub: userId,
+      upstreamMessage
+    });
     return {
       ok: false,
-      response: failure(`Organization created (id: ${organizationId}) but could not grant you org:admin: ${upstreamMessage}`, 500)
+      response: failure(
+        `Organization created (id: ${organizationId}) but could not grant you org:admin: ${upstreamMessage}`,
+        500
+      )
     };
   }
 
@@ -815,7 +903,11 @@ export async function reconcileOrphanPersonalOrg(
     //    but a re-created-then-restored account, or an admin
     //    recreate-then-undo sequence, would look exactly like this and
     //    must not be stolen).
-    const creator = await callZitadelAsService(env, `/v2/users/${encodeURIComponent(row.created_by)}`, 'GET');
+    const creator = await callZitadelAsService(
+      env,
+      `/v2/users/${encodeURIComponent(row.created_by)}`,
+      'GET'
+    );
     if (creator.ok) {
       console.error('Orphan-org reconciliation skipped: creator still exists.', {
         organizationId: row.id,
@@ -877,7 +969,8 @@ export async function reconcileOrphanPersonalOrg(
       }>;
     };
     const hasActiveGrant = (grantsBody.projectGrants ?? []).some((grant) => {
-      const grantedOrg = grant.grantedOrganizationId ?? grant.grantedOrganization?.id ?? grant.organizationId;
+      const grantedOrg =
+        grant.grantedOrganizationId ?? grant.grantedOrganization?.id ?? grant.organizationId;
       if (grantedOrg !== row.id) return false;
       return grant.state === undefined || /ACTIVE/.test(grant.state);
     });
@@ -930,8 +1023,13 @@ export async function reconcileOrphanPersonalOrg(
   return null;
 }
 
-export async function handleCreateOrg(env: Env, ctx: Identity, request: Request): Promise<Response> {
-  if (!canCreateOrg(ctx)) return failure('You do not have permission to create an organization.', 403);
+export async function handleCreateOrg(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
+  if (!canCreateOrg(ctx))
+    return failure('You do not have permission to create an organization.', 403);
 
   let body: { name?: unknown };
   try {
@@ -944,17 +1042,29 @@ export async function handleCreateOrg(env: Env, ctx: Identity, request: Request)
 
   const collision = await findOwnOrgNameCollision(env, ctx, name);
   if (collision) {
-    return failure(`You are already a member of an organization named "${collision}". Please choose a different name.`, 409);
+    return failure(
+      `You are already a member of an organization named "${collision}". Please choose a different name.`,
+      409
+    );
   }
 
   const result = await createOrgAndGrantAdmin(env, ctx.sub, name);
   if (!result.ok) return result.response;
-  return json({ success: true, data: { organizationId: result.organizationId, name: result.name } });
+  return json({
+    success: true,
+    data: { organizationId: result.organizationId, name: result.name }
+  });
 }
 
 /** PATCH /api/orgs/:id — rename. */
-export async function handleUpdateOrg(env: Env, ctx: Identity, request: Request, orgId: string): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+export async function handleUpdateOrg(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  orgId: string
+): Promise<Response> {
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
 
   let body: { name?: unknown };
   try {
@@ -967,7 +1077,10 @@ export async function handleUpdateOrg(env: Env, ctx: Identity, request: Request,
 
   const collision = await findOwnOrgNameCollision(env, ctx, name, orgId);
   if (collision) {
-    return failure(`You are already a member of an organization named "${collision}". Please choose a different name.`, 409);
+    return failure(
+      `You are already a member of an organization named "${collision}". Please choose a different name.`,
+      409
+    );
   }
 
   // Renames touch our own `organizations` table for the AUTHORITATIVE
@@ -977,14 +1090,19 @@ export async function handleUpdateOrg(env: Env, ctx: Identity, request: Request,
   // (composeZitadelName: `{name}_{organizationId}`), so a rename has to
   // update it there too, not just the metadata.
   const now = new Date().toISOString();
-  const result = await env.DB.prepare(`UPDATE organizations SET display_name = ?, updated_at = ? WHERE id = ?`)
+  const result = await env.DB.prepare(
+    `UPDATE organizations SET display_name = ?, updated_at = ? WHERE id = ?`
+  )
     .bind(name, now, orgId)
     .run();
   if (result.meta.changes === 0) {
     // A pre-Batch-0 org that hasn't been backfilled yet (see
     // handleBackfillOrgDisplayNames) wouldn't have a row here -- surface
     // this honestly rather than silently no-op-ing.
-    return failure('This organization has not been migrated to the new naming system yet. Contact support.', 409);
+    return failure(
+      'This organization has not been migrated to the new naming system yet. Contact support.',
+      409
+    );
   }
 
   await syncDisplayNameToZitadel(env, orgId, name);
@@ -1009,14 +1127,24 @@ export async function handleUpdateOrg(env: Env, ctx: Identity, request: Request,
  * covers `org.delete` -- same as every other org-admin.ts call, no new
  * Zitadel-side permission needed.
  */
-export async function handleDeleteOrg(env: Env, ctx: Identity, _request: Request, orgId: string): Promise<Response> {
+export async function handleDeleteOrg(
+  env: Env,
+  ctx: Identity,
+  _request: Request,
+  orgId: string
+): Promise<Response> {
   // docs §1: with no owner role left, deleting the org is an org:admin
   // action, same as every other org-management operation. Any org:admin
   // of the org can delete it -- there is no higher-tier role that
   // protects the org from its own admins.
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
 
-  const result = await callZitadelAsService(env, `/v2/organizations/${encodeURIComponent(orgId)}`, 'DELETE');
+  const result = await callZitadelAsService(
+    env,
+    `/v2/organizations/${encodeURIComponent(orgId)}`,
+    'DELETE'
+  );
   if (!result.ok) return result.response;
 
   // Workspace flattening (Batch 3): cascade-delete every org-scoped row in
@@ -1141,10 +1269,7 @@ function reshapeMember(authorization: ZitadelAuthorization) {
     // Precedence order matches browser-identity.ts's pickOrgRole() for the
     // same reason -- array order isn't guaranteed to reflect intent, so
     // pick deterministically rather than trusting roleKeys[0]. The only
-    // two org roles are `org:admin` and `org:member`; if a `platform_admin`
-    // Project Role also appears here, it's not an org role and we still pick
-    // 'org:member' (the safe default) -- a `platform_admin` is not
-    // implicitly an org admin of any org.
+    // two org roles are `org:admin` and `org:member`.
     role: roleKeys.includes('org:admin') ? 'org:admin' : 'org:member'
   };
 }
@@ -1170,21 +1295,31 @@ function reshapeMember(authorization: ZitadelAuthorization) {
  * level (they receive the same notifications as any other member when
  * the filter is omitted).
  */
-export async function listOrgMemberUserIds(env: Env, orgId: string, roleFilter?: string[]): Promise<string[]> {
+export async function listOrgMemberUserIds(
+  env: Env,
+  orgId: string,
+  roleFilter?: string[]
+): Promise<string[]> {
   let projectId: string;
   try {
     projectId = requireAuthProjectId(env);
   } catch {
     return [];
   }
-  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', { pagination: { limit: 1000 } });
+  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', {
+    pagination: { limit: 1000 }
+  });
   if (!result.ok) return [];
   const body = result.data as { authorizations?: ZitadelAuthorization[] };
   const userIds = (body.authorizations ?? [])
-    .filter((authorization) => authorization.organization?.id === orgId && authorization.project?.id === projectId)
     .filter(
       (authorization) =>
-        !roleFilter || (authorization.roles ?? []).some((role) => role.key && roleFilter.includes(role.key))
+        authorization.organization?.id === orgId && authorization.project?.id === projectId
+    )
+    .filter(
+      (authorization) =>
+        !roleFilter ||
+        (authorization.roles ?? []).some((role) => role.key && roleFilter.includes(role.key))
     )
     .map((authorization) => authorization.user?.id)
     .filter((id): id is string => Boolean(id));
@@ -1205,14 +1340,20 @@ export async function listOrgMemberUserIds(env: Env, orgId: string, roleFilter?:
  * than guessing at a GetAuthorization-by-id endpoint that hasn't been
  * verified against zitadel.com/docs.
  */
-export async function getAuthorizationUserId(env: Env, orgId: string, authorizationId: string): Promise<string | null> {
+export async function getAuthorizationUserId(
+  env: Env,
+  orgId: string,
+  authorizationId: string
+): Promise<string | null> {
   let projectId: string;
   try {
     projectId = requireAuthProjectId(env);
   } catch {
     return null;
   }
-  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', { pagination: { limit: 1000 } });
+  const result = await callZitadelAuthorizationV2(env, 'ListAuthorizations', {
+    pagination: { limit: 1000 }
+  });
   if (!result.ok) return null;
   const body = result.data as { authorizations?: ZitadelAuthorization[] };
   const match = (body.authorizations ?? []).find(
@@ -1225,8 +1366,14 @@ export async function getAuthorizationUserId(env: Env, orgId: string, authorizat
 }
 
 /** GET /api/orgs/:id/members */
-export async function handleListOrgMembers(env: Env, ctx: Identity, request: Request, orgId: string): Promise<Response> {
-  if (!requireOrgMember(ctx, orgId)) return failure('You are not a member of this organization.', 403);
+export async function handleListOrgMembers(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  orgId: string
+): Promise<Response> {
+  if (!requireOrgMember(ctx, orgId))
+    return failure('You are not a member of this organization.', 403);
   // Server-side MFA enforcement -- closes the gap where the console's
   // own UI wall (OrganizationProvider) could be bypassed by calling this
   // endpoint directly. See auth/mfa-enforcement.ts's header comment for
@@ -1263,7 +1410,10 @@ export async function handleListOrgMembers(env: Env, ctx: Identity, request: Req
   if (!result.ok) return result.response;
   const body = result.data as { authorizations?: ZitadelAuthorization[] };
   const members = (body.authorizations ?? [])
-    .filter((authorization) => authorization.organization?.id === orgId && authorization.project?.id === projectId)
+    .filter(
+      (authorization) =>
+        authorization.organization?.id === orgId && authorization.project?.id === projectId
+    )
     .map(reshapeMember);
   return json({ success: true, data: { members } });
 }
@@ -1284,8 +1434,14 @@ export async function handleListOrgMembers(env: Env, ctx: Identity, request: Req
  * only supports one active SMTP sender identity for everything it sends
  * natively, not a per-feature one like invitations@example.com.
  */
-export async function handleAddOrgMember(env: Env, ctx: Identity, request: Request, orgId: string): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+export async function handleAddOrgMember(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  orgId: string
+): Promise<Response> {
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
   const mfaBlock = await requireMfaCompliance(env, ctx, request, orgId);
   if (mfaBlock) return mfaBlock;
 
@@ -1369,7 +1525,15 @@ export async function handleAddOrgMember(env: Env, ctx: Identity, request: Reque
     type: 'org.invite.received',
     title: `You've been added to ${orgName}`,
     body: `You now have ${role === 'org:admin' ? 'admin' : 'viewer'} access to ${orgName}.`,
-    actions: [{ id: 'view-org', label: 'Open organization', type: 'redirect', style: 'primary', href: `/organizations/${orgId}/projects` }],
+    actions: [
+      {
+        id: 'view-org',
+        label: 'Open organization',
+        type: 'redirect',
+        style: 'primary',
+        href: `/organizations/${orgId}/projects`
+      }
+    ],
     orgId,
     createdBy: ctx.sub,
     recipientUserIds: [matchedUserId]
@@ -1395,7 +1559,8 @@ export async function handleUpdateOrgMember(
   orgId: string,
   authorizationId: string
 ): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
   if (!authorizationId) return failure('Missing member id.', 400);
   const mfaBlock = await requireMfaCompliance(env, ctx, request, orgId);
   if (mfaBlock) return mfaBlock;
@@ -1406,7 +1571,8 @@ export async function handleUpdateOrgMember(
   } catch {
     return failure('Invalid request body.', 400);
   }
-  const role = body.role === 'org:admin' ? 'org:admin' : body.role === 'org:member' ? 'org:member' : null;
+  const role =
+    body.role === 'org:admin' ? 'org:admin' : body.role === 'org:member' ? 'org:member' : null;
   if (!role) return failure('role must be "org:admin" or "org:member".', 400);
 
   const orgRow = await env.DB.prepare(`SELECT display_name FROM organizations WHERE id = ?`)
@@ -1429,15 +1595,29 @@ export async function handleUpdateOrgMember(
       type: 'org.member.role_changed',
       title: `Your role in ${orgName} has changed`,
       body: `You are now ${role === 'org:admin' ? 'an admin' : 'a member'} of this organization.`,
-      actions: [{ id: 'view-team', label: 'View team', type: 'redirect', style: 'default', href: `/organizations/${orgId}/team` }],
+      actions: [
+        {
+          id: 'view-team',
+          label: 'View team',
+          type: 'redirect',
+          style: 'default',
+          href: `/organizations/${orgId}/team`
+        }
+      ],
       orgId,
       createdBy: ctx.sub,
       recipientUserIds: [memberUserId]
     });
     // Best-effort role-change email (notifications@example.com).
-    const userResult = await callZitadelAsService(env, `/v2/users/${encodeURIComponent(memberUserId)}`, 'GET');
+    const userResult = await callZitadelAsService(
+      env,
+      `/v2/users/${encodeURIComponent(memberUserId)}`,
+      'GET'
+    );
     if (userResult.ok) {
-      type ZitadelUser = { user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } } };
+      type ZitadelUser = {
+        user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } };
+      };
       const userData = userResult.data as ZitadelUser;
       const toEmail = userData.user?.human?.email?.email;
       const displayName = userData.user?.human?.profile?.displayName ?? toEmail ?? 'there';
@@ -1451,7 +1631,11 @@ export async function handleUpdateOrgMember(
           htmlContent: roleChangedHtml(displayName, orgName, role, appBaseUrl(env))
         });
         if (!roleEmailResult.ok) {
-          console.error('Role-changed email failed to send.', { orgId, toEmail, error: roleEmailResult.error });
+          console.error('Role-changed email failed to send.', {
+            orgId,
+            toEmail,
+            error: roleEmailResult.error
+          });
         }
       }
     }
@@ -1468,7 +1652,8 @@ export async function handleRemoveOrgMember(
   orgId: string,
   authorizationId: string
 ): Promise<Response> {
-  if (!requireOrgAdmin(ctx, orgId)) return failure('You are not an admin of this organization.', 403);
+  if (!requireOrgAdmin(ctx, orgId))
+    return failure('You are not an admin of this organization.', 403);
   if (!authorizationId) return failure('Missing member id.', 400);
   const mfaBlock = await requireMfaCompliance(env, ctx, request, orgId);
   if (mfaBlock) return mfaBlock;
@@ -1479,7 +1664,9 @@ export async function handleRemoveOrgMember(
   // the userId from afterwards.
   const memberUserId = await getAuthorizationUserId(env, orgId, authorizationId);
 
-  const result = await callZitadelAuthorizationV2(env, 'DeleteAuthorization', { id: authorizationId });
+  const result = await callZitadelAuthorizationV2(env, 'DeleteAuthorization', {
+    id: authorizationId
+  });
   if (!result.ok) return result.response;
 
   // Notification Center Phase 1, trigger 4.3.
@@ -1497,9 +1684,15 @@ export async function handleRemoveOrgMember(
       recipientUserIds: [memberUserId]
     });
     // Best-effort removal email (notifications@example.com).
-    const userResult = await callZitadelAsService(env, `/v2/users/${encodeURIComponent(memberUserId)}`, 'GET');
+    const userResult = await callZitadelAsService(
+      env,
+      `/v2/users/${encodeURIComponent(memberUserId)}`,
+      'GET'
+    );
     if (userResult.ok) {
-      type ZitadelUser = { user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } } };
+      type ZitadelUser = {
+        user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } };
+      };
       const userData = userResult.data as ZitadelUser;
       const toEmail = userData.user?.human?.email?.email;
       const displayName = userData.user?.human?.profile?.displayName ?? toEmail ?? 'there';
@@ -1513,7 +1706,11 @@ export async function handleRemoveOrgMember(
           htmlContent: memberRemovedHtml(displayName, removedOrgName, appBaseUrl(env))
         });
         if (!removeEmailResult.ok) {
-          console.error('Member-removed email failed to send.', { orgId, toEmail, error: removeEmailResult.error });
+          console.error('Member-removed email failed to send.', {
+            orgId,
+            toEmail,
+            error: removeEmailResult.error
+          });
         }
       }
     }
@@ -1553,17 +1750,20 @@ export async function handleRemoveOrgMember(
  * trigger.
  */
 export async function handleBackfillOrgDisplayNames(env: Env, ctx: Identity): Promise<Response> {
-  // Internal-ops tooling (per docs §3.3 / batch-3 mechanism-now-retired
-  // replacement): the same `platform_admin` Zitadel Project Role that
-  // gates platform-scope promotion also gates this migration endpoint.
-  // Same person, same role -- we are not introducing a separate
-  // "platform ops" tier here.
-  if (ctx.platformRole !== 'platform_admin') return failure('Platform administrator access required.', 403);
+  // Internal-ops tooling: no platform tier anymore, so this migration
+  // endpoint is gated on org admin like every other admin surface.
+  try {
+    requireOrganizationAdmin(ctx);
+  } catch {
+    return failure('Organization administrator access required.', 403);
+  }
 
   const listResult = await callZitadelAsService(env, '/v2/organizations/_search', 'POST', {});
   if (!listResult.ok) return listResult.response;
   const body = listResult.data as { result?: Array<{ id?: string; name?: string }> };
-  const allOrgs = (body.result ?? []).filter((org): org is { id: string; name: string } => Boolean(org.id && org.name));
+  const allOrgs = (body.result ?? []).filter((org): org is { id: string; name: string } =>
+    Boolean(org.id && org.name)
+  );
 
   const existingRows = await env.DB.prepare(`SELECT id FROM organizations`).all<{ id: string }>();
   const alreadyBackfilled = new Set((existingRows.results ?? []).map((row) => row.id));
@@ -1584,9 +1784,10 @@ export async function handleBackfillOrgDisplayNames(env: Env, ctx: Identity): Pr
 
   return json({
     success: true,
-    data: { totalOrgsOnInstance: allOrgs.length, alreadyBackfilled: alreadyBackfilled.size, newlyBackfilled: inserted }
+    data: {
+      totalOrgsOnInstance: allOrgs.length,
+      alreadyBackfilled: alreadyBackfilled.size,
+      newlyBackfilled: inserted
+    }
   });
 }
-
-
-

@@ -65,12 +65,12 @@ async function mockGateway(page: Page) {
               seats: 2
             },
             quotas: {
-              monthlyTokens: 500000,
+              monthlyTokens: 5000000,
               monthlyQueries: 1000,
               storageBytes: 1073741824,
               seats: 3
             },
-            status: { tokens: 'warning', queries: 'warning', storage: 'ok', seats: 'ok' },
+            status: { tokens: 'ok', queries: 'warning', storage: 'ok', seats: 'ok' },
             upgradeRequest: requested
               ? {
                   target_plan: requested.target_plan,
@@ -127,7 +127,7 @@ test('billing page shows plan, meters and upgrade flow', async ({ page }) => {
   // Current plan + meters render with quota text.
   await expect(page.getByText('Current plan').first()).toBeVisible({ timeout: 20000 });
   await expect(page.getByText('AI tokens', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('450K of 500K')).toBeVisible();
+  await expect(page.getByText('450K of 5M')).toBeVisible();
   await expect(page.getByText('Nearing limit').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toBeVisible();
 

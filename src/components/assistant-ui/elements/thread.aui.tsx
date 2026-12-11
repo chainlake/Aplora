@@ -32,6 +32,8 @@ import {
   type RunActivityStatus
 } from '@/components/assistant-ui/elements/run-activity';
 import { AssistantDashboardCard } from '@/features/ai-agent/components/dashboard-summary-card';
+import { AssistantAppCard } from '@/features/ai-agent/components/app-summary-card';
+import { APP_RENDER_TOOL_NAMES } from '@/features/ai-agent/utils/app-card-select';
 import { DashboardPatchCard } from '@/features/ai-agent/components/dashboard-patch-card';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
@@ -70,7 +72,15 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { type ComponentProps, type FC, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type FC,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState
+} from 'react';
 
 /**
  * Ref callback that focuses the composer input on mount. Mirrors the
@@ -848,8 +858,8 @@ const RunCommentaryRow: FC<ReasoningMessagePartProps> = ({ text, unstable_summar
 
 /**
  * Tool row inside the disclosure. SQL tools keep their frozen-SQL body, the
- * dashboard patch keeps its confirm card, and dashboard renders collapse to
- * nothing — they surface as the message's terminal card instead.
+ * dashboard patch keeps its confirm card, and dashboard/app renders collapse
+ * to nothing — they surface as the message's terminal card instead.
  */
 const RunToolRow: FC<ToolCallMessagePartProps> = (props) => {
   if (SQL_TOOLS.has(props.toolName)) return <SqlToolCallRow {...props} />;
@@ -857,6 +867,7 @@ const RunToolRow: FC<ToolCallMessagePartProps> = (props) => {
     return <DashboardPatchCard argsText={props.argsText} result={props.result} />;
   }
   if (DASHBOARD_RENDER_TOOL_NAMES.has(props.toolName)) return null;
+  if (APP_RENDER_TOOL_NAMES.has(props.toolName)) return null;
   return <ToolFallback {...props} />;
 };
 
@@ -935,6 +946,9 @@ const RunChartPart: FC<DataMessagePartProps> = ({ data }) => <ChartDataPart data
 /** `data/dashboard` renders through the terminal card, never inline. */
 const RunDashboardPart: FC<DataMessagePartProps> = () => null;
 
+/** `data/app` renders through the terminal app card, never inline. */
+const RunAppPart: FC<DataMessagePartProps> = () => null;
+
 const TextPart: TextMessagePartComponent = () => <MarkdownText />;
 
 /**
@@ -946,7 +960,7 @@ const RUN_PART_COMPONENTS = {
   Text: TextPart,
   Reasoning: RunCommentaryRow,
   tools: { Fallback: RunToolRow },
-  data: { by_name: { chart: RunChartPart, dashboard: RunDashboardPart } }
+  data: { by_name: { chart: RunChartPart, dashboard: RunDashboardPart, app: RunAppPart } }
 };
 
 /** Collapse a prose block to one line for the collapsed activity summary. */
@@ -1079,8 +1093,12 @@ const AssistantMessage: FC = () => {
     t
   );
 
-  const entries: Array<{ id: string; kind: 'commentary' | 'tool'; label: string; content: ReactNode }> =
-    [];
+  const entries: Array<{
+    id: string;
+    kind: 'commentary' | 'tool';
+    label: string;
+    content: ReactNode;
+  }> = [];
   {
     // Folded groups render one row for their first entry position and skip
     // the rest (opencode FileGroup pattern); flat entries render as before.
@@ -1100,9 +1118,7 @@ const AssistantMessage: FC = () => {
       }
       const group = groupByFirst.get(listIndex);
       if (group === undefined) return;
-      const partIndices = group.entries.map(
-        (position) => view.plan.entries[position]?.index ?? -1
-      );
+      const partIndices = group.entries.map((position) => view.plan.entries[position]?.index ?? -1);
       entries.push({
         id: `run-group-${entry.index}`,
         kind: 'tool',
@@ -1200,6 +1216,7 @@ const AssistantMessage: FC = () => {
         <AssistantActionBar />
       </div>
       <AssistantDashboardCard />
+      <AssistantAppCard />
     </MessagePrimitive.Root>
   );
 };

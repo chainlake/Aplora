@@ -70,7 +70,13 @@ afterEach(() => {
 });
 
 function adminCtx(): Identity {
-  return { sub: 'u-admin', platformRole: 'platform_admin' } as unknown as Identity;
+  return {
+    sub: 'u-admin',
+    orgId: 'org-1',
+    organizationId: 'org-1',
+    organizationRole: 'org:admin',
+    platformRole: 'user'
+  } as unknown as Identity;
 }
 
 function seedShared(id: string, provider: string, model: string, name: string) {
@@ -117,12 +123,17 @@ describe('shared model PATCH model routing key', () => {
     expect(payload.error?.message).toMatch(/already registered/);
   });
 
-  test('rejects non-platform-admin callers', async () => {
+  test('rejects non-org-admin callers', async () => {
     seedShared('sm-1', 'deepseek', 'deepseek-chat', 'A');
     const { req, path } = patchRequest('sm-1', { model: 'deepseek-reasoner' });
     let thrown: unknown = null;
     try {
-      await handleAiSettings(env, { sub: 'u-member', platformRole: 'user' } as unknown as Identity, req, path);
+      await handleAiSettings(
+        env,
+        { sub: 'u-member', platformRole: 'user' } as unknown as Identity,
+        req,
+        path
+      );
     } catch (error) {
       thrown = error;
     }

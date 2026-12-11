@@ -24,7 +24,7 @@ import type { Env, Identity } from '../types';
  * brief's explicit instruction not to guess at this.
  *
  * Permission model (confirmed in review, not defaulted):
- *   - org:admin (or platform_admin) sees EVERY event for the org.
+ *   - org:admin sees EVERY event for the org.
  *   - org:member sees ONLY events where they themselves are the editor
  *     (their own actions within the org) -- narrower than org-admin.ts's
  *     handleListOrgMembers, which lets any member see the full member
@@ -96,7 +96,8 @@ export async function handleOrgAuditLog(
 
   const url = new URL(request.url);
   const rawLimit = Number(url.searchParams.get('limit'));
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, MAX_LIMIT) : DEFAULT_LIMIT;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, MAX_LIMIT) : DEFAULT_LIMIT;
   const from = url.searchParams.get('from') || undefined;
   const eventTypes = (url.searchParams.get('eventTypes') || '')
     .split(',')
@@ -134,7 +135,7 @@ export async function handleOrgAuditLog(
   const scoped = rawEvents.filter((event) => event.aggregate?.resourceOwner === orgId);
 
   // org:member (non-admin): narrow further to events "about" the caller
-  // themselves. org:admin / platform_admin: no further narrowing.
+  // themselves. org:admin: no further narrowing.
   //
   // Deliberately keyed off aggregate.id (the event's SUBJECT), not
   // editor.userId (who performed it) -- discovered wrong via real

@@ -47,7 +47,12 @@ function aiUsage(input = 10, output = 5) {
   return {
     inputTokens: { total: input, noCache: input, cacheRead: undefined, cacheWrite: undefined },
     outputTokens: { total: output, noCache: output, cacheRead: undefined, cacheWrite: undefined },
-    totalTokens: { total: input + output, noCache: input + output, cacheRead: undefined, cacheWrite: undefined }
+    totalTokens: {
+      total: input + output,
+      noCache: input + output,
+      cacheRead: undefined,
+      cacheWrite: undefined
+    }
   };
 }
 
@@ -60,9 +65,19 @@ function aiTextParts(text: string): Array<Record<string, unknown>> {
   ];
 }
 
-function aiToolCallParts(toolCallId: string, toolName: string, args: unknown): Array<Record<string, unknown>> {
+function aiToolCallParts(
+  toolCallId: string,
+  toolName: string,
+  args: unknown
+): Array<Record<string, unknown>> {
   return [
-    { type: 'tool-call', toolCallId, toolName, input: JSON.stringify(args), providerExecuted: false },
+    {
+      type: 'tool-call',
+      toolCallId,
+      toolName,
+      input: JSON.stringify(args),
+      providerExecuted: false
+    },
     {
       type: 'finish',
       finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
@@ -72,7 +87,11 @@ function aiToolCallParts(toolCallId: string, toolName: string, args: unknown): A
 }
 
 mock.module('@ai-sdk/openai', () => ({
-  createOpenAI: (options: { baseURL?: string; apiKey?: string; headers?: Record<string, string> }) => {
+  createOpenAI: (options: {
+    baseURL?: string;
+    apiKey?: string;
+    headers?: Record<string, string>;
+  }) => {
     const serve = (kind: string, modelId: string) => {
       aiProviderCalls.push({ ...options, kind, modelId });
       return new MockLanguageModelV4({
@@ -92,22 +111,24 @@ mock.module('@ai-sdk/openai', () => ({
           aiDoStreamTools.push(callOptions.tools?.map((tool) => tool.name));
           const next = aiStreams.shift();
           if (next && !Array.isArray(next)) {
-          // Mid-stream failure: yield the parts first (arming the
-          // DeltaBatcher timer), then fail the stream — mirrors an upstream
-          // reset.
-          const script = next as { parts?: unknown[]; error?: unknown };
-          return {
-            stream: new ReadableStream({
-              start(controller) {
-                try {
-                  for (const part of script.parts ?? []) controller.enqueue(part);
-                } finally {
-                  controller.error(script.error ?? new Error('upstream connection reset (simulated)'));
+            // Mid-stream failure: yield the parts first (arming the
+            // DeltaBatcher timer), then fail the stream — mirrors an upstream
+            // reset.
+            const script = next as { parts?: unknown[]; error?: unknown };
+            return {
+              stream: new ReadableStream({
+                start(controller) {
+                  try {
+                    for (const part of script.parts ?? []) controller.enqueue(part);
+                  } finally {
+                    controller.error(
+                      script.error ?? new Error('upstream connection reset (simulated)')
+                    );
+                  }
                 }
-              }
-            })
-          };
-        }
+              })
+            };
+          }
           return { stream: convertArrayToReadableStream((next ?? []) as never[]) };
         }
       });
@@ -221,7 +242,7 @@ const makeEnv = (): any => ({
 const makeCtx = (): any => ({
   orgId: 'org-1',
   organizationId: 'org-1',
-  sub: 'user-1',
+  sub: 'user-1'
 });
 
 /** Drain the SSE response body into a list of parsed event objects. */
@@ -256,8 +277,23 @@ describe('semantic catalog prompt section', () => {
   test('models and metrics render with ids the agent can pass to a dashboard metric section', async () => {
     const mod = await import('./system-prompt');
     const section = mod.formatSemanticCatalogSection(
-      [{ id: 'model-1', name: 'Wallet Flow', baseTable: 'chainlake.sem_bsc_wallet_flow_hourly', dimensions: ['wallet', 'hour'] }],
-      [{ id: 'metric-1', name: 'Inflow', modelId: 'model-1', aggregation: 'sum', expression: 'vol_in' }]
+      [
+        {
+          id: 'model-1',
+          name: 'Wallet Flow',
+          baseTable: 'chainlake.sem_bsc_wallet_flow_hourly',
+          dimensions: ['wallet', 'hour']
+        }
+      ],
+      [
+        {
+          id: 'metric-1',
+          name: 'Inflow',
+          modelId: 'model-1',
+          aggregation: 'sum',
+          expression: 'vol_in'
+        }
+      ]
     );
     expect(section).toContain('## Reusable semantic layer');
     expect(section).toContain('Wallet Flow');
@@ -271,7 +307,15 @@ describe('semantic catalog prompt section', () => {
     const mod = await import('./system-prompt');
     const section = mod.formatSemanticCatalogSection(
       [],
-      [{ id: 'metric-9', name: 'Orphan', modelId: 'missing-model', aggregation: 'count', expression: null }]
+      [
+        {
+          id: 'metric-9',
+          name: 'Orphan',
+          modelId: 'missing-model',
+          aggregation: 'count',
+          expression: null
+        }
+      ]
     );
     expect(section).toContain('Orphan');
     expect(section).toContain('missing-model');
@@ -280,7 +324,10 @@ describe('semantic catalog prompt section', () => {
   test('over-long catalogs truncate with a browse pointer', async () => {
     const mod = await import('./system-prompt');
     const models = Array.from({ length: 25 }, (_, i) => ({
-      id: `m-${i}`, name: `M${i}`, baseTable: 'db.tbl', dimensions: ['a']
+      id: `m-${i}`,
+      name: `M${i}`,
+      baseTable: 'db.tbl',
+      dimensions: ['a']
     }));
     const section = mod.formatSemanticCatalogSection(models, []);
     expect(section).toContain('list_models');
@@ -369,7 +416,9 @@ describe('streamAgentReply file-only mode (no data source)', () => {
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any).prepare = (sql: string) =>
-      sql.includes('data_connections') ? { ...empty, bind: () => empty } : makeFakeDB().prepare(sql);
+      sql.includes('data_connections')
+        ? { ...empty, bind: () => empty }
+        : makeFakeDB().prepare(sql);
     return db;
   }
 
@@ -378,7 +427,13 @@ describe('streamAgentReply file-only mode (no data source)', () => {
     // tool-call step (list_databases) then a text answer.
     aiStreams = [
       [
-        { type: 'tool-call', toolCallId: 'c1', toolName: 'list_databases', input: '{}', providerExecuted: false },
+        {
+          type: 'tool-call',
+          toolCallId: 'c1',
+          toolName: 'list_databases',
+          input: '{}',
+          providerExecuted: false
+        },
         {
           type: 'finish',
           finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
@@ -428,9 +483,12 @@ describe('streamAgentReply file-only mode (no data source)', () => {
     for (const writer of ['define_model', 'define_metric', 'update_dashboard_filter']) {
       expect(bound).not.toContain(writer);
     }
-    // render_dashboard with inline data runs no live query, so it stays bound
-    // in file-only mode like read_upload_document.
-    expect(bound).toContain('render_dashboard');
+    // render_app with inline snapshot runs no live query, so it stays bound
+    // in file-only mode like read_upload_document. Legacy render_dashboard
+    // is frozen (unbound everywhere).
+    expect(bound).toContain('render_app');
+    expect(bound).toContain('get_app_spec');
+    expect(bound).not.toContain('render_dashboard');
     // read_upload_document only touches the caller's own uploads, same story.
     expect(bound).toContain('read_upload_document');
     // search_knowledge only touches pgvector + Workers AI, same story.
@@ -442,7 +500,13 @@ describe('streamAgentReply file-only mode (no data source)', () => {
     // tool-call step (list_databases) then a text answer.
     aiStreams = [
       [
-        { type: 'tool-call', toolCallId: 'c1', toolName: 'list_databases', input: '{}', providerExecuted: false },
+        {
+          type: 'tool-call',
+          toolCallId: 'c1',
+          toolName: 'list_databases',
+          input: '{}',
+          providerExecuted: false
+        },
         {
           type: 'finish',
           finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
@@ -517,7 +581,7 @@ describe('tenant opencode provider sends x-opencode-session', () => {
       name: 'Test DB',
       db_type: 'postgres',
       config_json: '{}',
-        created_by: 'u',
+      created_by: 'u',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -647,7 +711,9 @@ describe('platform opencode via LiteLLM carries x-opencode-session in extra_head
     expect(events.some((e) => e.type === 'thinking-delta' || e.type === 'error')).toBe(true);
 
     // Routed through LiteLLM with the session header attached.
-    const litellm = aiProviderCalls.filter((call) => call.baseURL === 'http://litellm.test:4000/v1');
+    const litellm = aiProviderCalls.filter(
+      (call) => call.baseURL === 'http://litellm.test:4000/v1'
+    );
     expect(litellm.length).toBeGreaterThan(0);
     for (const call of litellm) {
       expect(call.headers?.['x-opencode-session']).toBe('thread-deepseek');
@@ -688,16 +754,18 @@ describe('reasoning extraction across chunk shapes', () => {
     // Responses-API reasoning object with summary parts.
     expect(
       mod.extractReasoningDelta({
-        additional_kwargs: { reasoning: { id: 'r1', type: 'reasoning', summary: [{ text: 'a' }, { text: 'b' }] } },
+        additional_kwargs: {
+          reasoning: { id: 'r1', type: 'reasoning', summary: [{ text: 'a' }, { text: 'b' }] }
+        },
         content: []
       })
     ).toBe('ab');
     // Plain-string reasoning passthrough.
     expect(mod.extractReasoningDelta({ additional_kwargs: { reasoning: 'plain' } })).toBe('plain');
     // Array-content reasoning block.
-    expect(
-      mod.extractReasoningDelta({ content: [{ type: 'reasoning', reasoning: 'blk' }] })
-    ).toBe('blk');
+    expect(mod.extractReasoningDelta({ content: [{ type: 'reasoning', reasoning: 'blk' }] })).toBe(
+      'blk'
+    );
     expect(mod.extractReasoningDelta({ content: [{ type: 'reasoning', text: 't' }] })).toBe('t');
     // Nothing reasoning-like.
     expect(mod.extractReasoningDelta({ additional_kwargs: {}, content: 'hi' })).toBe('');
@@ -708,7 +776,14 @@ describe('reasoning extraction across chunk shapes', () => {
   test('extractContentDelta reads string and text-block array content', async () => {
     const mod = await import('./model-factory');
     expect(mod.extractContentDelta({ content: 'hi' })).toBe('hi');
-    expect(mod.extractContentDelta({ content: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] })).toBe('ab');
+    expect(
+      mod.extractContentDelta({
+        content: [
+          { type: 'text', text: 'a' },
+          { type: 'text', text: 'b' }
+        ]
+      })
+    ).toBe('ab');
     // Reasoning blocks never leak into visible text.
     expect(mod.extractContentDelta({ content: [{ type: 'reasoning', reasoning: 'r' }] })).toBe('');
     expect(mod.extractContentDelta({})).toBe('');
@@ -749,9 +824,9 @@ describe('reasoning extraction across chunk shapes', () => {
     const events = await collectEvents(response);
     const thinking = events.filter((e) => e.type === 'thinking-delta');
     expect(thinking.length).toBeGreaterThan(0);
-    expect(thinking.some((e) => String((e as { text?: unknown }).text).includes('thinking about tables'))).toBe(
-      true
-    );
+    expect(
+      thinking.some((e) => String((e as { text?: unknown }).text).includes('thinking about tables'))
+    ).toBe(true);
   });
 });
 
@@ -776,7 +851,7 @@ describe('tenant-native opencode calls Zen directly (Batch 3: no Cloudflare hop)
       name: 'Test DB',
       db_type: 'postgres',
       config_json: '{}',
-        created_by: 'u',
+      created_by: 'u',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -869,7 +944,9 @@ describe('SSE reasoning field rewrite', () => {
     expect(event.choices[0]!.delta['reasoning']).toBe('think');
     // Already-normalized deltas are untouched.
     const same = 'data: {"choices":[{"delta":{"reasoning_content":"x"}}]}';
-    expect(mod.rewriteReasoningSseLine(same)).toBe('data: ' + JSON.stringify(JSON.parse(same.slice(5))));
+    expect(mod.rewriteReasoningSseLine(same)).toBe(
+      'data: ' + JSON.stringify(JSON.parse(same.slice(5)))
+    );
     // Non-data lines, [DONE] and garbage pass through.
     expect(mod.rewriteReasoningSseLine(': comment')).toBe(': comment');
     expect(mod.rewriteReasoningSseLine('data: [DONE]')).toBe('data: [DONE]');
@@ -877,14 +954,15 @@ describe('SSE reasoning field rewrite', () => {
     expect(mod.rewriteReasoningSseLine('')).toBe('');
     // Responses-API events have no choices array.
     const resp = 'data: {"type":"response.output_text.delta","delta":"hi"}';
-    expect(mod.rewriteReasoningSseLine(resp)).toBe('data: ' + JSON.stringify(JSON.parse(resp.slice(5))));
+    expect(mod.rewriteReasoningSseLine(resp)).toBe(
+      'data: ' + JSON.stringify(JSON.parse(resp.slice(5)))
+    );
   });
 
   test('rewriteReasoningField survives chunk splits and skips non-SSE', async () => {
     const mod = await import('./model-factory');
     const sseBody =
-      'data: {"choices":[{"delta":{"content":"a","reasoning":"t1"}}]}\n\n' +
-      'data: [DONE]\n\n';
+      'data: {"choices":[{"delta":{"content":"a","reasoning":"t1"}}]}\n\n' + 'data: [DONE]\n\n';
     // Split the byte stream mid-line to prove boundary safety.
     const bytes = new TextEncoder().encode(sseBody);
     const mid = 37;
@@ -1012,7 +1090,14 @@ describe('opencode endpoint probing', () => {
     const mod = await import('./model-factory');
     aiGenerateCalls = 0;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const selected: any = { id: 'm', name: 'M', provider: 'OpenCode', model: 'mimo-v2.5', tier: 'org', endpoint: 'chat-completions' };
+    const selected: any = {
+      id: 'm',
+      name: 'M',
+      provider: 'OpenCode',
+      model: 'mimo-v2.5',
+      tier: 'org',
+      endpoint: 'chat-completions'
+    };
     expect(await mod.probeOpencodeEndpoint({}, selected, 't')).toBe('chat-completions');
     expect(aiGenerateCalls).toBe(0);
   });
@@ -1033,5 +1118,40 @@ describe('opencode endpoint probing', () => {
     const env = await probeEnv();
     expect(await mod.probeOpencodeEndpoint(env, tenantSelected(), 'thread-1')).toBeUndefined();
     expect(aiGenerateCalls).toBe(1);
+  });
+});
+
+describe('render_app history trim (Batch App-3)', () => {
+  test('keeps the rebuild handle and drops the HTML source', async () => {
+    const mod = await import('./service');
+    const bigSource = `<html>${'x'.repeat(60_000)}</html>`;
+    const trimmed = mod.trimToolResultForHistory({
+      ok: true,
+      appId: 'app-1',
+      versionNo: 3,
+      title: 'Board',
+      kind: 'custom',
+      spec: {
+        kind: 'custom',
+        title: 'Board',
+        source: bigSource,
+        data: { snapshot: { columns: [{ name: 'm', type: 'number' }], rows: [{ m: 1 }, { m: 2 }] } }
+      }
+    }) as Record<string, unknown>;
+    expect(trimmed.appId).toBe('app-1');
+    expect(trimmed.versionNo).toBe(3);
+    const fp = trimmed.specFingerprint as Record<string, unknown>;
+    expect(fp.hasSnapshot).toBe(true);
+    expect(fp.snapshotRows).toBe(2);
+    expect(fp.sourceChars).toBe(bigSource.length);
+    expect(JSON.stringify(trimmed).length).toBeLessThan(32768);
+    expect(JSON.stringify(trimmed)).not.toContain('xxxx');
+  });
+
+  test('non-app results still take the generic path', async () => {
+    const mod = await import('./service');
+    expect(mod.trimToolResultForHistory(null)).toBeNull();
+    const small = mod.trimToolResultForHistory({ ok: true, note: 'hi' });
+    expect((small as Record<string, unknown>).note).toBe('hi');
   });
 });

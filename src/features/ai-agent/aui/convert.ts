@@ -12,6 +12,8 @@ import { attachmentContentUrl, type AgentAttachment } from '../utils/attachments
 import type { AgentMessage, AgentToolCall } from '../utils/types';
 import { DashboardDSLSchema } from '../dashboard/dsl';
 import { isSupersededByLaterValidCall } from '../utils/dashboard-card-select';
+import { AppSpecSchema } from '../app/spec';
+import { isSupersededByLaterValidAppCall } from '../utils/app-card-select';
 
 type AuiPart = Exclude<ThreadMessageLike['content'], string>[number];
 
@@ -246,14 +248,25 @@ export function agentMessageToAui(
       if (step !== undefined) stepped.add(step);
     }
     for (const call of toolCalls) {
-      if (call.name === 'render_dashboard' || call.name === 'create_dashboard_from_spec') continue;
+      if (
+        call.name === 'render_dashboard' ||
+        call.name === 'create_dashboard_from_spec' ||
+        call.name === 'render_app' ||
+        call.name === 'patch_app'
+      )
+        continue;
       const step = stepOf(call);
       if (step !== undefined) stepped.add(step);
     }
     if (stepped.size === 0) {
       for (const entry of thinkings) tracePlan.push({ kind: 'thinking', entry });
       for (const call of toolCalls) {
-        if (call.name === 'render_dashboard' || call.name === 'create_dashboard_from_spec')
+        if (
+          call.name === 'render_dashboard' ||
+          call.name === 'create_dashboard_from_spec' ||
+          call.name === 'render_app' ||
+          call.name === 'patch_app'
+        )
           continue;
         tracePlan.push({ kind: 'tool', call });
       }
@@ -266,13 +279,23 @@ export function agentMessageToAui(
           if (stepOf(entry) === step) tracePlan.push({ kind: 'thinking', entry });
         }
         for (const call of toolCalls) {
-          if (call.name === 'render_dashboard' || call.name === 'create_dashboard_from_spec')
+          if (
+            call.name === 'render_dashboard' ||
+            call.name === 'create_dashboard_from_spec' ||
+            call.name === 'render_app' ||
+            call.name === 'patch_app'
+          )
             continue;
           if (stepOf(call) === step) tracePlan.push({ kind: 'tool', call });
         }
       }
       for (const call of toolCalls) {
-        if (call.name === 'render_dashboard' || call.name === 'create_dashboard_from_spec')
+        if (
+          call.name === 'render_dashboard' ||
+          call.name === 'create_dashboard_from_spec' ||
+          call.name === 'render_app' ||
+          call.name === 'patch_app'
+        )
           continue;
         if (stepOf(call) === undefined) tracePlan.push({ kind: 'tool', call });
       }
@@ -379,6 +402,44 @@ export function agentMessageToAui(
   }
   for (const spec of (message.chartSpecs ?? []).filter(isRecord)) {
     parts.push({ type: 'data', name: 'chart', data: spec } as AuiPart);
+  }
+  // `render_app` / `patch_app` calls are excluded from the trace above: a
+  // valid spec surfaces as a `data/app` part (terminal app card) after the
+  // answer text, and the trace panel still reads the raw call from
+  // message.toolCalls. Invalid specs are dropped (the tool side errored).
+  for (const call of toolCalls) {
+    if (call.name !== 'render_app' && call.name !== 'patch_app') continue;
+    // Prefer the server-resolved spec (validated + persisted) over the
+    // input args; fall back to args for older turns.
+    const raw =
+      ((call.result as { spec?: unknown } | undefined)?.spec as unknown) ??
+      ((call.args as { spec?: unknown } | undefined)?.spec as unknown);
+    const parsed = AppSpecSchema.safeParse(raw);
+    if (parsed.success) {
+      // One answer may render several apps (the agent re-renders to fix
+      // mistakes — only the last VALID one is current). Mark earlier ones
+      // superseded so the thread renders them collapsed instead of showing
+      // stale apps next to the fix. A failed later call does not supersede
+      // (shared rule in app-card-select.ts).
+      const callIndex = (message.toolCalls ?? []).indexOf(call);
+      const superseded = isSupersededByLaterValidAppCall(
+        (message.toolCalls ?? []) as AgentToolCall[],
+        callIndex
+      );
+      // zod strips unknown keys, so re-attach the persisted app id for
+      // version navigation (the card reads it, the spec validator ignores it).
+      const resultAppId = (call.result as { appId?: unknown } | undefined)?.appId;
+      const appId = typeof resultAppId === 'string' ? resultAppId : undefined;
+      parts.push({
+        type: 'data',
+        name: 'app',
+        data: {
+          ...parsed.data,
+          ...(appId ? { appId } : {}),
+          ...(superseded ? { superseded: true } : {})
+        }
+      } as AuiPart);
+    }
   }
 
   const status = message.pending

@@ -147,6 +147,7 @@ function toLiteMessage(message: unknown): AgentMessage {
     }
     if (part.type === 'data' && part.name === 'chart') hasChart = true;
     if (part.type === 'data' && part.name === 'dashboard') toolNames.add('render_dashboard');
+    if (part.type === 'data' && part.name === 'app') toolNames.add('render_app');
   }
   const status = isObject((m as { status?: unknown }).status)
     ? ((m as { status: { type?: unknown; reason?: unknown } }).status as {

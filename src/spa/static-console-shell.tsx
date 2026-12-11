@@ -32,12 +32,13 @@ import { useNotificationStream } from '@/features/notifications/utils/notificati
 import { useBootstrap } from '@/lib/bootstrap';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { lazyRoute } from '@/spa/lazy-route';
-import { AgentPanelInset, AgentPanelProvider, useAgentPanel } from '@/features/ai-agent/components/agent-panel';
-import { usePushPanelStore } from '@/lib/push-panel-store';
 import {
-  METADATA_SIDEBAR_WIDTH,
-  useMetadataSidebarStore
-} from '@/lib/metadata-sidebar-store';
+  AgentPanelInset,
+  AgentPanelProvider,
+  useAgentPanel
+} from '@/features/ai-agent/components/agent-panel';
+import { usePushPanelStore } from '@/lib/push-panel-store';
+import { METADATA_SIDEBAR_WIDTH, useMetadataSidebarStore } from '@/lib/metadata-sidebar-store';
 import { DashboardDragProvider } from '@/features/dashboards/components/dashboard-drag-provider';
 import { SettingsLayout } from '@/features/settings/components/settings-layout';
 
@@ -309,8 +310,7 @@ function PushedContentCard({ children }: { children: React.ReactNode }): React.R
   // panel's width so the two move as one.
   const marginRight =
     effectiveOpen && !isOverlay
-      ? (isOpen && mode === 'side' ? width + 8 : 0) +
-        (metadataOpen ? METADATA_SIDEBAR_WIDTH : 0)
+      ? (isOpen && mode === 'side' ? width + 8 : 0) + (metadataOpen ? METADATA_SIDEBAR_WIDTH : 0)
       : 0;
 
   return (
@@ -848,14 +848,12 @@ function ConnectionsRoute({
 }): React.ReactElement {
   const activeOrgId = useActiveOrgStore((state) => state.activeOrgId);
   const isOrgAdmin = useIsActiveOrgAdmin();
-  const platformAdmin = Boolean(capabilities?.platformAdmin);
   const organizationAdmin = isOrgAdmin || Boolean(capabilities?.organizationAdmin);
   const organizationMember = Boolean(activeOrgId);
   return (
     <FeatureRoute
       component={
         <AiConnectionsPage
-          platformAdmin={platformAdmin}
           organizationAdmin={organizationAdmin}
           organizationMember={organizationMember}
         />

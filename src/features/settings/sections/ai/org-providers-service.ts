@@ -51,6 +51,20 @@ export function getOrgProviders(scope?: 'org' | 'personal'): Promise<OrgProvider
   return request(`/api/org-providers${query}`);
 }
 
+/**
+ * Probe an OpenAI-compatible `/models` endpoint and return its model ids
+ * (Astonish-style auto-discovery for the connect form — no persistence).
+ */
+export function fetchProviderModels(input: {
+  baseUrl: string;
+  apiKey?: string;
+}): Promise<string[]> {
+  return request<{ models: string[] }>('/api/org-providers/fetch-models', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  }).then((data) => data.models);
+}
+
 export function createOrgProvider(input: {
   scope: 'org' | 'personal';
   name: string;

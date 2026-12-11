@@ -32,6 +32,7 @@ import { InlineTraceContext, type InlineTraceRound } from './inline-trace-contex
 import { ChartPartProjectProvider } from '../aui/chart-part';
 import { workspaceKeys } from '../utils/workspace';
 import { DashboardOpenProvider } from '../dashboard/dashboard-open-context';
+import { AppOpenProvider } from './app-summary-card';
 import { AuiModelSelector } from '../aui/model-selector';
 import { AttachmentVisionHint } from '../aui/attachment-vision-hint';
 import { useModelVariant } from '../aui/model-variant';
@@ -52,6 +53,9 @@ import {
   agentThreadPageQueryOptions
 } from '../utils/queries';
 import type { AgentMessage } from '../utils/types';
+
+/** Minimum width of both workspace panels (Files list and detail views). */
+const WORKSPACE_MIN_WIDTH = 480;
 
 function AuiAgentWorkspace({
   workspaceId,
@@ -192,11 +196,10 @@ function AuiAgentWorkspace({
     [workspaceId, rounds, workspaceOpen, onToggleWorkspace, retryRound, openDetail]
   );
 
-  // Files list is a fixed 400px Claude-style rail; dragging only applies
+  // Files list is a fixed 480px Claude-style rail; dragging only applies
   // while a detail page (dashboard/file) is open, so boards can be given
   // more room. Fullscreen overlays the whole content area instead.
-  const LIST_WIDTH = 300;
-  const panelWidth = workspaceDetail ? workspaceWidth : LIST_WIDTH;
+  const panelWidth = workspaceDetail ? workspaceWidth : WORKSPACE_MIN_WIDTH;
   const showResizeHandle = workspaceOpen && workspaceDetail !== null && !detailFullscreen;
   // Dragging writes width on every pointermove — the open/close transition
   // below must stay off while dragging or the panel rubber-bands behind
@@ -223,40 +226,45 @@ function AuiAgentWorkspace({
               trailing messages-clear. When no thread is open yet the
               welcome state stays clean. */}
           {!isWelcome && (
-          <>
-            <div className='relative z-10 flex h-10 shrink-0 items-center gap-1 bg-card px-3'>
-              <span className='text-body min-w-0 flex-1 truncate font-medium text-card-foreground'>
-                {threadTitle ?? t('sidebar.newAgentChat')}
-              </span>
-              {/* Files rail toggle: the single right-panel entry.
+            <>
+              <div className='relative z-10 flex h-10 shrink-0 items-center gap-1 bg-card px-3'>
+                <span className='text-body min-w-0 flex-1 truncate font-medium text-card-foreground'>
+                  {threadTitle ?? t('sidebar.newAgentChat')}
+                </span>
+                {/* Files rail toggle: the single right-panel entry.
               Idle/hover/active follow the global nav tokens (L1 rail
               active = bg-sidebar-active, shared hover = bg-sidebar-hover)
               instead of the fainter bg-accent, in both light and dark
               modes. Plain button: the ghost Button variant's own hover
               rule would fight these overrides. */}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type='button'
-                      aria-label={workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
-                      data-active={workspaceOpen ? 'true' : undefined}
-                      onClick={handleFilesButton}
-                      className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-active data-[active=true]:text-sidebar-active-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors'
-                    >
-                      <Icons.page className='size-4' />
-                    </button>
-                  }
-                >
-                  {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
-                </TooltipTrigger>
-                <TooltipContent side='bottom'>
-                  {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            <div aria-hidden='true' className='thread-header-fade pointer-events-none absolute inset-x-0 top-10 z-10 h-4' />
-          </>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type='button'
+                        aria-label={
+                          workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')
+                        }
+                        data-active={workspaceOpen ? 'true' : undefined}
+                        onClick={handleFilesButton}
+                        className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-active data-[active=true]:text-sidebar-active-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors'
+                      >
+                        <Icons.page className='size-4' />
+                      </button>
+                    }
+                  >
+                    {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
+                  </TooltipTrigger>
+                  <TooltipContent side='bottom'>
+                    {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <div
+                aria-hidden='true'
+                className='thread-header-fade pointer-events-none absolute inset-x-0 top-10 z-10 h-4'
+              />
+            </>
           )}
           <InlineTraceContext.Provider value={traceContextValue}>
             <DashboardOpenProvider
@@ -266,38 +274,45 @@ function AuiAgentWorkspace({
               }}
               activeDsl={null}
             >
-              <MentionProvider>
-                {/* Thread fills the column below the 40px toolbar row. */}
-                <div className='flex min-h-0 flex-1 flex-col'>
-                  <Thread
-                  welcomeTitle={welcomeTitle}
-                  composerMeterSlot={
-                    <ComposerContextMeter
-                      windowTokens={
-                        modelOptions.find((option) => option.value === model)?.contextLimit
+              <AppOpenProvider
+                onOpen={(appId) => {
+                  if (!workspaceOpen) onToggleWorkspace();
+                  openDetail({ kind: 'app', appId });
+                }}
+              >
+                <MentionProvider>
+                  {/* Thread fills the column below the 40px toolbar row. */}
+                  <div className='flex min-h-0 flex-1 flex-col'>
+                    <Thread
+                      welcomeTitle={welcomeTitle}
+                      composerMeterSlot={
+                        <ComposerContextMeter
+                          windowTokens={
+                            modelOptions.find((option) => option.value === model)?.contextLimit
+                          }
+                        />
+                      }
+                      composerTriggerSlot={
+                        <ComposerMentionTrigger workspaceId={workspaceId} threadId={threadId} />
+                      }
+                      composerActionSlot={
+                        <>
+                          <ComposerContextMenu workspaceId={workspaceId} threadId={threadId} />
+                          <AuiModelSelector
+                            value={model}
+                            options={modelOptions}
+                            isLoading={modelsLoading}
+                            onChange={onModelChange}
+                            effort={modelVariant.variant}
+                            onEffortChange={modelVariant.set}
+                          />
+                          <AttachmentVisionHint model={model} modelOptions={modelOptions} />
+                        </>
                       }
                     />
-                  }
-                  composerTriggerSlot={
-                    <ComposerMentionTrigger workspaceId={workspaceId} threadId={threadId} />
-                  }
-                  composerActionSlot={
-                    <>
-                      <ComposerContextMenu workspaceId={workspaceId} threadId={threadId} />
-                      <AuiModelSelector
-                        value={model}
-                        options={modelOptions}
-                        isLoading={modelsLoading}
-                        onChange={onModelChange}
-                        effort={modelVariant.variant}
-                        onEffortChange={modelVariant.set}
-                      />
-                      <AttachmentVisionHint model={model} modelOptions={modelOptions} />
-                    </>
-                  }
-                  />
-                </div>
-              </MentionProvider>
+                  </div>
+                </MentionProvider>
+              </AppOpenProvider>
             </DashboardOpenProvider>
           </InlineTraceContext.Provider>
         </div>
@@ -325,6 +340,7 @@ function AuiAgentWorkspace({
             margin — a single left border separates it from the conversation
             and the panel runs flush to the viewport edge. */}
         <div
+          data-slot='workspace-panel'
           className={cn(
             'min-h-0 shrink-0 overflow-hidden',
             !panelResizing &&
@@ -348,6 +364,10 @@ function AuiAgentWorkspace({
             onOpenDashboard={(refId) => {
               if (!workspaceOpen) onToggleWorkspace();
               openDetail({ kind: 'dashboard', refId });
+            }}
+            onOpenApp={(appId) => {
+              if (!workspaceOpen) onToggleWorkspace();
+              openDetail({ kind: 'app', appId });
             }}
             onOpenFile={(itemId) => {
               if (!workspaceOpen) onToggleWorkspace();
@@ -544,7 +564,7 @@ export default function AiAgentViewPage(): React.ReactElement {
       setHistoryCollapsed(false);
     }
   }, [isHistoryNarrow]);
-  // Workspace sizing: Files list is a fixed 400px rail; an open detail
+  // Workspace sizing: Files list is a fixed 480px rail; an open detail
   // page (dashboard/file) may be dragged wider up to 60% of the content
   // width. Persisted; dashboards need real width for multi-column rows.
   const contentRef = React.useRef<HTMLDivElement | null>(null);
@@ -560,13 +580,13 @@ export default function AiAgentViewPage(): React.ReactElement {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const workspaceMax = Math.max(400, Math.floor(contentWidth * 0.6));
+  const workspaceMax = Math.max(WORKSPACE_MIN_WIDTH, Math.floor(contentWidth * 0.6));
   const workspaceResize = useResizablePanel({
-    min: 400,
+    min: WORKSPACE_MIN_WIDTH,
     max: workspaceMax,
     storageKey: 'chainlake.agent-v2-workspace-width',
     side: 'right',
-    defaultWidth: 400
+    defaultWidth: WORKSPACE_MIN_WIDTH
   });
 
   React.useEffect(() => {

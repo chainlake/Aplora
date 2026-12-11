@@ -27,7 +27,8 @@ export type ResourceType =
   | 'knowledge_doc'
   | 'skill'
   | 'semantic_model'
-  | 'dataset';
+  | 'dataset'
+  | 'app';
 
 export const RESOURCE_TYPES: readonly ResourceType[] = [
   'data_source',
@@ -38,7 +39,8 @@ export const RESOURCE_TYPES: readonly ResourceType[] = [
   'knowledge_doc',
   'skill',
   'semantic_model',
-  'dataset'
+  'dataset',
+  'app'
 ] as const;
 
 export type PromotionRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';

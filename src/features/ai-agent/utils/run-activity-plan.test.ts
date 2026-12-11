@@ -136,13 +136,7 @@ describe('run activity plan', () => {
       tool('run_select_query')
     ]);
     // entries stay flat (renderer folds them); groups reference positions.
-    assert.deepEqual(kinds(plan), [
-      'tool:0',
-      'tool:1',
-      'commentary:2',
-      'tool:3',
-      'tool:4'
-    ]);
+    assert.deepEqual(kinds(plan), ['tool:0', 'tool:1', 'commentary:2', 'tool:3', 'tool:4']);
     assert.deepEqual(plan.groups, [{ family: 'query', entries: [0, 1] }]);
   });
 

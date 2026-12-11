@@ -41,7 +41,11 @@ const DEFAULT_AGENT_MAX_TOKENS = 16384;
  * dropped (silently defaulting is safer than 500ing a provider call on
  * an arbitrary body param). Exported for tests.
  */
-export type TokenUsage = { inputTokens: number | null; outputTokens: number | null; totalTokens: number | null };
+export type TokenUsage = {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  totalTokens: number | null;
+};
 
 export function resolveRequestEffort(
   requested: unknown,
@@ -133,9 +137,14 @@ export function isProtocolMismatchError(error: unknown): boolean {
   if (msg.toLowerCase().includes('does not support this protocol')) return true;
   // AI SDK wraps as APICallError with cause/data containing the upstream body.
   const cause = (error as { cause?: unknown })?.cause;
-  if (cause instanceof Error && cause.message.toLowerCase().includes('does not support this protocol')) return true;
+  if (
+    cause instanceof Error &&
+    cause.message.toLowerCase().includes('does not support this protocol')
+  )
+    return true;
   const data = (error as { data?: unknown })?.data;
-  if (typeof data === 'string' && data.toLowerCase().includes('does not support this protocol')) return true;
+  if (typeof data === 'string' && data.toLowerCase().includes('does not support this protocol'))
+    return true;
   return false;
 }
 
@@ -160,7 +169,14 @@ export async function probeOpencodeEndpoint(
   const { generateText } = await import('ai');
   for (const endpoint of ['chat-completions', 'responses'] as const) {
     try {
-      const probe = await buildTenantOpencodeAiSdk(env, { ...selected, endpoint }, sessionId, undefined, undefined, undefined);
+      const probe = await buildTenantOpencodeAiSdk(
+        env,
+        { ...selected, endpoint },
+        sessionId,
+        undefined,
+        undefined,
+        undefined
+      );
       await generateText({ model: probe.model, prompt: 'ok', maxOutputTokens: 16, maxRetries: 0 });
       return endpoint;
     } catch (error) {
@@ -176,7 +192,9 @@ export async function persistLearnedEndpoint(
   endpoint: OpencodeEndpoint
 ): Promise<void> {
   try {
-    await env.DB.prepare('UPDATE org_provider_models SET endpoint = ?, updated_at = ? WHERE id = ? AND endpoint IS NULL')
+    await env.DB.prepare(
+      'UPDATE org_provider_models SET endpoint = ?, updated_at = ? WHERE id = ? AND endpoint IS NULL'
+    )
       .bind(endpoint, new Date().toISOString(), modelId)
       .run();
   } catch {
@@ -355,7 +373,11 @@ function reasoningAwareFetch(
 ): typeof fetch {
   if (!ledger) return underlying;
   return async (input, init) => {
-    if (init?.body && typeof init.body === 'string' && (init.method?.toUpperCase() ?? 'GET') === 'POST') {
+    if (
+      init?.body &&
+      typeof init.body === 'string' &&
+      (init.method?.toUpperCase() ?? 'GET') === 'POST'
+    ) {
       try {
         const bodyStr = init.body;
         // ── Synchronous block: no await between t0 and t3 ──────────────────
@@ -376,7 +398,7 @@ function reasoningAwareFetch(
               parse_ms: t1 - t0,
               apply_ms: t2 - t1,
               stringify_ms: t3 - t2,
-              syncBlock_ms: t3 - t0,
+              syncBlock_ms: t3 - t0
             });
           }
         }
@@ -392,7 +414,8 @@ function reasoningAwareFetch(
       // guessed from the browser. No headers or keys are logged — the URL
       // carries none, and error bodies are provider error envelopes.
       try {
-        const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const rawUrl =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         let where = '?';
         try {
           const parsed = new URL(rawUrl);
@@ -409,8 +432,15 @@ function reasoningAwareFetch(
             /* keep placeholder */
           }
         }
-        const snippet = (await response.clone().text().catch(() => '')).slice(0, 300);
-        console.error(`[agent-upstream] model=${model} ${where} -> HTTP ${response.status} :: ${snippet}`);
+        const snippet = (
+          await response
+            .clone()
+            .text()
+            .catch(() => '')
+        ).slice(0, 300);
+        console.error(
+          `[agent-upstream] model=${model} ${where} -> HTTP ${response.status} :: ${snippet}`
+        );
       } catch {
         /* logging must never break traffic */
       }
@@ -503,6 +533,31 @@ async function buildTenantOpencodeAiSdk(
   };
 }
 
+/**
+ * Reasoning effort for a tenant (BYOK) chat call.
+ *
+ * Self-hosted OpenAI-compatible servers (Ollama, vLLM, llama.cpp) are not in
+ * the models.dev catalog, so nothing tells us whether they reason. The
+ * DeepSeek-tuned default `high` makes thinking models (e.g. qwen3) burn the
+ * whole completion budget on reasoning and never emit a tool call, so send
+ * `none` unless the request or the operator asked otherwise, or the catalog
+ * marks the model as a reasoning model.
+ */
+export function resolveTenantEffort(input: {
+  providerType: string;
+  /** `requestOverride ?? configured default`. */
+  effort: string | undefined;
+  requestOverride: string | undefined;
+  envValue: string | undefined;
+  catalogReasoning: boolean | undefined;
+}): string | undefined {
+  if (input.providerType !== 'openai-compatible') return input.effort;
+  if (input.requestOverride) return input.requestOverride;
+  if ((input.envValue ?? '').trim() !== '') return input.effort;
+  if (input.catalogReasoning === true) return input.effort;
+  return 'none';
+}
+
 export async function createAiSdkModel(
   env: Env,
   selected: GatewayAgentModel,
@@ -513,6 +568,7 @@ export async function createAiSdkModel(
   opts?: { forceResponses?: boolean }
 ): Promise<AiSdkLoopModel> {
   const { createOpenAI } = await import('@ai-sdk/openai');
+  const rawEffortEnv = env.AGENT_REASONING_EFFORT?.trim() ?? '';
   const effort = reasoningEffortOverride ?? resolveReasoningEffort(env.AGENT_REASONING_EFFORT);
   const maxOutputTokens = positiveIntEnv(env.AGENT_MAX_TOKENS, DEFAULT_AGENT_MAX_TOKENS);
   const fetchWithShim = (extra: Record<string, unknown> | undefined) =>
@@ -528,17 +584,27 @@ export async function createAiSdkModel(
     }
     if (selected.nativeProviderSlug === 'opencode') {
       if (opts?.forceResponses !== undefined) {
-        selected = { ...selected, endpoint: opts.forceResponses ? 'responses' : 'chat-completions' };
+        selected = {
+          ...selected,
+          endpoint: opts.forceResponses ? 'responses' : 'chat-completions'
+        };
       }
       return buildTenantOpencodeAiSdk(env, selected, sessionId, effort, ledger, diag);
     }
-    const { apiKey, baseUrl } = await resolveTenantModelCallConfig(env, selected);
+    const { apiKey, baseUrl, providerType } = await resolveTenantModelCallConfig(env, selected);
     const sessionHeaders = opencodeSessionHeaders(baseUrl, sessionId);
+    const tenantEffort = resolveTenantEffort({
+      providerType,
+      effort,
+      requestOverride: reasoningEffortOverride,
+      envValue: rawEffortEnv,
+      catalogReasoning: selected.reasoning
+    });
     const provider = createOpenAI({
       baseURL: baseUrl ?? DIRECT_OPENCODE_BASE_URL,
       apiKey,
       headers: sessionHeaders ?? undefined,
-      fetch: fetchWithShim(effort ? { reasoning_effort: effort } : undefined)
+      fetch: fetchWithShim(tenantEffort ? { reasoning_effort: tenantEffort } : undefined)
     });
     return {
       model: provider.chat(selected.model),
@@ -570,14 +636,18 @@ export async function createAiSdkModel(
       shape = undefined;
     }
     if (shape === 'responses') isLunaSpark = true;
-    else if (shape === 'completions' || shape === 'chat' || shape === 'chat_completions') isLunaSpark = false;
+    else if (shape === 'completions' || shape === 'chat' || shape === 'chat_completions')
+      isLunaSpark = false;
     else if (shape) isLunaSpark = shape.toLowerCase().includes('response');
     else isLunaSpark = /luna|spark/i.test(selected.model);
   }
   const litellmKey = env.LITELLM_MASTER_KEY?.trim();
   if (!litellmKey) throw new Error('LITELLM_MASTER_KEY is not configured.');
   const litellmBaseUrl = env.LITELLM_PROXY_URL?.trim();
-  if (!litellmBaseUrl) throw new Error('LITELLM_PROXY_URL is not configured. Point it at the LiteLLM proxy (e.g. http://litellm:4000/v1).');
+  if (!litellmBaseUrl)
+    throw new Error(
+      'LITELLM_PROXY_URL is not configured. Point it at the LiteLLM proxy (e.g. http://litellm:4000/v1).'
+    );
   const sessionExtraHeaders = opencodeSessionHeaders(undefined, sessionId, { forceOpencode: true });
   if (isLunaSpark) {
     const provider = createOpenAI({
@@ -607,7 +677,10 @@ export async function createAiSdkModel(
     headers: sessionExtraHeaders ? { ...sessionExtraHeaders } : undefined,
     fetch: fetchWithShim(
       reasoningBody || sessionExtraHeaders
-        ? { ...(reasoningBody ?? {}), ...(sessionExtraHeaders ? { extra_headers: sessionExtraHeaders } : {}) }
+        ? {
+            ...(reasoningBody ?? {}),
+            ...(sessionExtraHeaders ? { extra_headers: sessionExtraHeaders } : {})
+          }
         : undefined
     )
   });

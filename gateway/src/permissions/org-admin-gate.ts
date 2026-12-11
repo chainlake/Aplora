@@ -17,12 +17,7 @@ import type { Env, Identity } from '../types';
  * src/permissions/can-promote.ts), which treats `org:member` as someone
  * who may *request* a scope bump but never *perform* one.
  *
- * `platform_admin` is intentionally NOT included here -- `canPromote`'s
- * `targetScope === 'org'` branch also requires `org:admin`, not
- * `platform_admin`. Platform-level resources are reached via the
- * `targetScope === 'platform'` branch; promoting an existing resource to
- * platform is a separate, gated flow. If a future change broadens
- * `canPromote` for `targetScope === 'org'`, mirror that here.
+ * Platform-scope promotion is a separate, gated flow (also `org:admin`).
  *
  * The `env` parameter is preserved so the signature stays stable for
  * callers (and so future widening that does need a DB lookup does not

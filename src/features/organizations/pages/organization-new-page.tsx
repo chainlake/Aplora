@@ -30,7 +30,7 @@ import { userFacingError } from '@/lib/user-error';
  * chainlake-gateway's POST /api/orgs (Batch 5's src/api/org-admin.ts).
  *
  * Who can submit this is enforced server-side (canCreateOrg() in that
- * file) -- platform_admin, or anyone already org:admin of at least
+ * file) -- anyone already org:admin of at least
  * one org. An earlier draft of this page fetched the caller's
  * capabilities and used the result to conditionally render a helper
  * line under the name field. That helper line showed after the

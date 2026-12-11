@@ -20,7 +20,10 @@ interface DataConnectionResponse extends DataConnectionCandidate {
   created_by_user_id: string | null;
 }
 
-function rowToResponse(row: DataConnectionCandidate, rp: ResourcePermission | null): DataConnectionResponse {
+function rowToResponse(
+  row: DataConnectionCandidate,
+  rp: ResourcePermission | null
+): DataConnectionResponse {
   return {
     id: row.id,
     name: row.name,
@@ -67,7 +70,10 @@ export interface DataConnectionDependentResult {
   count: number;
 }
 
-type DataConnectionDependentChecker = (env: Env, connectionId: string) => Promise<DataConnectionDependentResult>;
+type DataConnectionDependentChecker = (
+  env: Env,
+  connectionId: string
+) => Promise<DataConnectionDependentResult>;
 
 const dataConnectionDependentCheckers: DataConnectionDependentChecker[] = [];
 
@@ -78,7 +84,9 @@ const dataConnectionDependentCheckers: DataConnectionDependentChecker[] = [];
  * instance is the caller's responsibility; this module only stores what it is
  * given.
  */
-export function registerDataConnectionDependentChecker(checker: DataConnectionDependentChecker): void {
+export function registerDataConnectionDependentChecker(
+  checker: DataConnectionDependentChecker
+): void {
   dataConnectionDependentCheckers.push(checker);
 }
 
@@ -105,7 +113,12 @@ export async function getDataConnectionDependents(
   return { total, byType };
 }
 
-export async function handleDataConnections(env: Env, ctx: Identity, request: Request, url: URL): Promise<Response> {
+export async function handleDataConnections(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  url: URL
+): Promise<Response> {
   const mfaBlock = await requireMfaComplianceForActiveOrg(env, ctx, request);
   if (mfaBlock) return mfaBlock;
 
@@ -133,7 +146,11 @@ async function listConnectionsHandler(env: Env, ctx: Identity, url: URL): Promis
   });
 }
 
-async function createConnectionHandler(env: Env, ctx: Identity, request: Request): Promise<Response> {
+async function createConnectionHandler(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   // Org-Admin-only create gate (tightened from the previous "only org-level
   // scope requires an admin" rule). Data sources carry sensitive credentials,
   // so creation — at ANY scope, project or org — now requires the caller to
@@ -151,7 +168,11 @@ async function createConnectionHandler(env: Env, ctx: Identity, request: Request
     return failure('Only an Org Admin can create data sources in this organization.', 403);
   }
 
-  const body = (await request.json()) as { name?: string; db_type?: string; config?: Record<string, unknown> };
+  const body = (await request.json()) as {
+    name?: string;
+    db_type?: string;
+    config?: Record<string, unknown>;
+  };
   // Connections are org-level; visibility flows only through
   // resource_permissions.scope.
 
@@ -166,7 +187,9 @@ async function createConnectionHandler(env: Env, ctx: Identity, request: Request
   // (production has pre-existing duplicates), so this is the application-level
   // pre-check. Migration 0029 added the `fingerprint` column + a lookup index.
   const fingerprint = computeConnectionFingerprint(body.db_type ?? '', body.config ?? {});
-  const dup = await env.DB.prepare('SELECT id, name FROM data_connections WHERE org_id = ? AND fingerprint = ? LIMIT 1')
+  const dup = await env.DB.prepare(
+    'SELECT id, name FROM data_connections WHERE org_id = ? AND fingerprint = ? LIMIT 1'
+  )
     .bind(orgId, fingerprint)
     .first<{ id: string; name: string }>();
   if (dup) {
@@ -184,7 +207,17 @@ async function createConnectionHandler(env: Env, ctx: Identity, request: Request
   await env.DB.prepare(
     'INSERT INTO data_connections (id, org_id, name, db_type, config_json, fingerprint, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
   )
-    .bind(id, orgId, body.name ?? '', body.db_type ?? '', JSON.stringify(body.config ?? {}), fingerprint, ctx.sub, now, now)
+    .bind(
+      id,
+      orgId,
+      body.name ?? '',
+      body.db_type ?? '',
+      JSON.stringify(body.config ?? {}),
+      fingerprint,
+      ctx.sub,
+      now,
+      now
+    )
     .run();
 
   await upsertResourcePermission(env, {
@@ -199,20 +232,23 @@ async function createConnectionHandler(env: Env, ctx: Identity, request: Request
     promotedAt: now
   });
 
-  return json({
-    success: true,
-    data: {
-      id,
-      name: body.name,
-      db_type: body.db_type,
-      config: body.config,
-      created_by: ctx.sub,
-      scope: 'org',
-      shared_with_users: [],
-      created_at: now,
-      updated_at: now
-    }
-  }, 201);
+  return json(
+    {
+      success: true,
+      data: {
+        id,
+        name: body.name,
+        db_type: body.db_type,
+        config: body.config,
+        created_by: ctx.sub,
+        scope: 'org',
+        shared_with_users: [],
+        created_at: now,
+        updated_at: now
+      }
+    },
+    201
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +321,12 @@ export async function updateConnectionHandler(
   const name = typeof body.name === 'string' ? body.name : existing.name;
   const dbType = typeof body.db_type === 'string' ? body.db_type : existing.db_type;
   let configJson = existing.configJson;
-  if (body.config !== undefined && body.config !== null && typeof body.config === 'object' && !Array.isArray(body.config)) {
+  if (
+    body.config !== undefined &&
+    body.config !== null &&
+    typeof body.config === 'object' &&
+    !Array.isArray(body.config)
+  ) {
     configJson = JSON.stringify(body.config);
   }
 
@@ -296,7 +337,8 @@ export async function updateConnectionHandler(
   let effectiveConfig: Record<string, unknown> = {};
   try {
     const parsed = JSON.parse(configJson);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) effectiveConfig = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+      effectiveConfig = parsed as Record<string, unknown>;
   } catch {
     effectiveConfig = {};
   }
@@ -389,7 +431,9 @@ export async function deleteConnectionHandler(
 
   // No cascade in D1 — delete the connection row, then its permission row, in
   // two sequential statements (mirrors the semantic_models delete).
-  await env.DB.prepare('DELETE FROM data_connections WHERE id = ? AND org_id = ?').bind(connectionId, orgId).run();
+  await env.DB.prepare('DELETE FROM data_connections WHERE id = ? AND org_id = ?')
+    .bind(connectionId, orgId)
+    .run();
   await env.DB.prepare(
     "DELETE FROM resource_permissions WHERE resource_type = 'data_source' AND resource_id = ?"
   )
@@ -412,13 +456,9 @@ export async function deleteConnectionHandler(
  * between personal/org within the same org, etc. The frontend uses
  * this after the user has acknowledged the dependent-projects warning.
  *
- * Promoting to `platform` scope (docs/chainlake-permission-model.md
- * §3.3) is additionally gated on the caller holding the `platform_admin`
- * Zitadel Project Role -- read off `Identity.platformRole`. The role
- * is checked independently of any org membership, exactly per the
- * invariant in docs §6.4: holding `platform_admin` does not grant,
- * imply, or substitute for `org:admin`, and vice versa. A user can
- * hold both, and the two gates pass independently.
+ * Promoting to `platform` scope is additionally gated on the caller being
+ * an `org:admin` of their active org — there is no platform tier anymore,
+ * org admins are the top of the hierarchy.
  */
 export async function handleDirectScopeChange(
   env: Env,
@@ -446,8 +486,11 @@ export async function handleDirectScopeChange(
     return failure('Request body must be valid JSON.', 400);
   }
   if (!body.targetScope) return failure('targetScope is required.', 400);
-  if (body.targetScope === 'platform' && ctx.platformRole !== 'platform_admin') {
-    return failure('Only a platform administrator can promote a resource to platform scope.', 403);
+  if (body.targetScope === 'platform' && ctx.organizationRole !== 'org:admin') {
+    return failure(
+      'Only an organization administrator can promote a resource to platform scope.',
+      403
+    );
   }
 
   const updated = await updateScope(env, 'data_source', connectionId, {

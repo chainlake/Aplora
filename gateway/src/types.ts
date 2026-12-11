@@ -8,8 +8,6 @@ export interface Env {
   AUTH_PROVIDER?: 'zitadel' | 'better-auth';
   /** Better Auth master secret (session signing + encryption). Required. */
   BETTER_AUTH_SECRET?: string;
-  /** Comma-separated emails that resolve to platform_admin (better-auth only). */
-  PLATFORM_ADMIN_EMAILS?: string;
   CONSOLE_IDENTITY_SECRET: string;
   /** @deprecated Clerk migration in progress — no longer read by
    *  browser-identity.ts. Left in Env/buildEnv until every remaining Clerk
@@ -44,8 +42,8 @@ export interface Env {
    *  escalation path. */
   ZITADEL_SERVICE_ACCOUNT_PAT?: string;
   /** The chainlake-auth Project's ID — the Project that owns the
-   *  `platform_admin` (Zitadel Project Role) and the `org:admin`/`org:member`
-   *  (per-org Zitadel Authorizations on that Project) custom roles. Required
+   *  `org:admin`/`org:member` custom roles (per-org Zitadel Authorizations
+   *  on that Project). Required
    *  to scope every UserGrant/Authorization list-or-mutate call in
    *  org-admin.ts to grants on THIS project; without it, a generic
    *  "list this user's authorizations" call would also surface grants on
@@ -181,7 +179,12 @@ export interface Identity {
    *  verifyBrowserIdentity (Zitadel); undefined for Console-issued
    *  identity assertions, which don't carry this. Powers GET /api/orgs/mine. */
   organizations?: { id: string; name?: string; role: string }[];
-  platformRole: 'platform_admin' | 'user';
+  /**
+   * Retired: the platform tier was removed (org admins are the top of the
+   * hierarchy now). Kept as a constant 'user' so historical call sites and
+   * the shared type keep compiling; no gate may branch on it anymore.
+   */
+  platformRole: 'user';
   exp: number;
   connection?: { url: string; username: string; password: string; database?: string };
 }

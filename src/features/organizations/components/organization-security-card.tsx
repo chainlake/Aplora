@@ -31,10 +31,10 @@ import { userFacingError } from '@/lib/user-error';
  * screenshot rather than a lesser "can see it, can't touch it" treatment.
  *
  * `useIsActiveOrgAdmin()` only controls whether the control is
- * interactive here -- the gateway independently re-checks org:admin/
- * platform_admin on every request (`requireOrgAdmin` in
- * org-security.ts), same "server has the final say" pattern as every
- * other org-admin surface in this app.
+ * interactive here -- the gateway independently re-checks org:admin
+ * on every request (`requireOrgAdmin` in org-security.ts), same
+ * "server has the final say" pattern as every other org-admin surface
+ * in this app.
  */
 export function OrganizationSecurityCard(): React.ReactElement {
   const { t } = useTranslation();

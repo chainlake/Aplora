@@ -23,11 +23,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
-import { metricPatternTracker, __resetMetricPatternTrackerForTesting } from './metric-pattern-tracker';
+import {
+  metricPatternTracker,
+  __resetMetricPatternTrackerForTesting
+} from './metric-pattern-tracker';
 import { handleModels } from '../api/semantic-models';
 import { handleMetrics, handleMetric, ensureMetricModelDependencyRegistered } from '../api/metrics';
 import { __setDatasetFetchForTests, __setDatasetS3ClientForTests } from '../api/datasets';
-import { __resetPromotionRequestGuardsForTesting as _resetGuards, upsertResourcePermission } from '../permissions';
+import {
+  __resetPromotionRequestGuardsForTesting as _resetGuards,
+  upsertResourcePermission
+} from '../permissions';
 import { datasetVersionStorageKey } from '../lib/workspace-dataset-keys';
 import type { Env, Identity } from '../types';
 
@@ -44,20 +50,22 @@ const MIGRATIONS_DIR = join(import.meta.dir, '..', '..', 'migrations');
 // the only way to get an un-mocked instance. `./tools` is imported AFTER the
 // re-registration so `runAgentTool` binds this real implementation rather than
 // whatever mock a previous test file left registered.
-const queryConnectorSpy = mock(
-  (_env: unknown, _conn: unknown, _sql: string, _params?: unknown) =>
-    Promise.resolve({
-      data: [{ metric_value: 100, chain: 'eth' }],
-      meta: [
-        { name: 'chain', type: 'String' },
-        { name: 'metric_value', type: 'UInt64' }
-      ],
-      rows: 1,
-      stats: {}
-    })
+const queryConnectorSpy = mock((_env: unknown, _conn: unknown, _sql: string, _params?: unknown) =>
+  Promise.resolve({
+    data: [{ metric_value: 100, chain: 'eth' }],
+    meta: [
+      { name: 'chain', type: 'String' },
+      { name: 'metric_value', type: 'UInt64' }
+    ],
+    rows: 1,
+    stats: {}
+  })
 );
 const realConnector = await import('../connectors/connector.ts?tools-real');
-mock.module('../connectors/connector', () => ({ ...realConnector, queryConnector: queryConnectorSpy }));
+mock.module('../connectors/connector', () => ({
+  ...realConnector,
+  queryConnector: queryConnectorSpy
+}));
 const { runAgentTool, createAgentTools } = await import('./tools');
 
 function buildD1(sqlite: Database) {
@@ -102,7 +110,9 @@ function buildD1(sqlite: Database) {
 }
 
 function applyMigrations(sqlite: Database): void {
-  const files = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith('.sql')).sort();
+  const files = readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
   for (const file of files) {
     const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf-8');
     sqlite.transaction(() => sqlite.exec(sql))();
@@ -140,20 +150,45 @@ function makeIdentity(overrides: Partial<Identity> = {}): Identity {
   };
 }
 
-async function seedProject(_opts: { orgId: string; projectId: string; createdBy: string }): Promise<void> {
+async function seedProject(_opts: {
+  orgId: string;
+  projectId: string;
+  createdBy: string;
+}): Promise<void> {
   return;
 }
 
-async function seedMember(_opts: { projectId: string; userId: string; role: 'admin' | 'member' | 'viewer' }): Promise<void> {
+async function seedMember(_opts: {
+  projectId: string;
+  userId: string;
+  role: 'admin' | 'member' | 'viewer';
+}): Promise<void> {
   return;
 }
 
-async function seedDataConnection(opts: { id: string; orgId: string; scope: 'personal' | 'org' | 'platform'; createdBy: string; dbType?: string; name?: string; configJson?: string }): Promise<void> {
+async function seedDataConnection(opts: {
+  id: string;
+  orgId: string;
+  scope: 'personal' | 'org' | 'platform';
+  createdBy: string;
+  dbType?: string;
+  name?: string;
+  configJson?: string;
+}): Promise<void> {
   const now = new Date().toISOString();
   await env.DB.prepare(
     'INSERT INTO data_connections (id, org_id, name, db_type, config_json, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   )
-    .bind(opts.id, opts.orgId, opts.name ?? 'DB', opts.dbType ?? 'clickhouse', opts.configJson ?? '{}', opts.createdBy, now, now)
+    .bind(
+      opts.id,
+      opts.orgId,
+      opts.name ?? 'DB',
+      opts.dbType ?? 'clickhouse',
+      opts.configJson ?? '{}',
+      opts.createdBy,
+      now,
+      now
+    )
     .run();
   await upsertResourcePermission(env, {
     resourceType: 'data_source',
@@ -200,11 +235,13 @@ async function seedDashboardWith(opts: {
     orgId: opts.orgId,
     ownerUserId: opts.userId,
     scope: opts.scope ?? 'personal',
-    sharedWithUsers: opts.sharedWithUsers ?? [],
+    sharedWithUsers: opts.sharedWithUsers ?? []
   });
 }
 
-async function seedModel(overrides: { owner?: string; name?: string } = {}): Promise<{ modelId: string }> {
+async function seedModel(
+  overrides: { owner?: string; name?: string } = {}
+): Promise<{ modelId: string }> {
   const res = await handleModels(
     env,
     makeIdentity({ sub: overrides.owner ?? 'u-owner' }),
@@ -228,7 +265,10 @@ async function seedModel(overrides: { owner?: string; name?: string } = {}): Pro
   return { modelId: data.id };
 }
 
-async function seedMetric(overrides: { modelId: string; name?: string }): Promise<{ metricId: string }> {
+async function seedMetric(overrides: {
+  modelId: string;
+  name?: string;
+}): Promise<{ metricId: string }> {
   const res = await handleMetrics(
     env,
     makeIdentity(),
@@ -270,32 +310,49 @@ async function seedPrepUpload(opts: {
     `INSERT INTO agent_uploads
        (id, org_id, user_id, name, mime, size_bytes, storage_key, table_slug, kind, status, schema_json, expires_at, created_at, source, is_ephemeral)
      VALUES (?, ?, ?, ?, ?, 12, ?, ?, 'table', 'ready', ?, '9999-12-31T00:00:00.000Z', ?, 'knowledge_page', ?)`
-  ).bind(
-    opts.id,
-    opts.orgId ?? 'org-1',
-    opts.owner ?? 'u-owner',
-    `${opts.id}.csv`,
-    opts.mime ?? 'text/csv',
-    `uploads/${opts.id}.csv`,
-    opts.id,
-    opts.schemaJson ?? null,
-    new Date().toISOString(),
-    opts.ephemeral ?? 0
-  ).run();
+  )
+    .bind(
+      opts.id,
+      opts.orgId ?? 'org-1',
+      opts.owner ?? 'u-owner',
+      `${opts.id}.csv`,
+      opts.mime ?? 'text/csv',
+      `uploads/${opts.id}.csv`,
+      opts.id,
+      opts.schemaJson ?? null,
+      new Date().toISOString(),
+      opts.ephemeral ?? 0
+    )
+    .run();
 }
 
-async function seedPrepDataset(opts: { id: string; versionId: string; orgId?: string; name?: string }): Promise<void> {
+async function seedPrepDataset(opts: {
+  id: string;
+  versionId: string;
+  orgId?: string;
+  name?: string;
+}): Promise<void> {
   const orgId = opts.orgId ?? 'org-1';
   const now = new Date().toISOString();
   await env.DB.prepare(
     `INSERT INTO workspace_datasets (id, org_id, name, description, current_version_id, status, created_by, created_at, updated_at)
      VALUES (?, ?, ?, NULL, ?, 'ready', 'u-owner', ?, ?)`
-  ).bind(opts.id, orgId, opts.name ?? 'Published orders', opts.versionId, now, now).run();
+  )
+    .bind(opts.id, orgId, opts.name ?? 'Published orders', opts.versionId, now, now)
+    .run();
   await env.DB.prepare(
     `INSERT INTO workspace_dataset_versions
        (id, dataset_id, org_id, version_number, storage_key, transform_sql, source_refs_json, schema_json, row_count, size_bytes, sha256, status, created_by, created_at)
      VALUES (?, ?, ?, 1, ?, 'SELECT 1', '[]', '{"fields":[{"name":"order_id","type":"BIGINT"}]}', 5, 20, '${'a'.repeat(64)}', 'ready', 'u-owner', ?)`
-  ).bind(opts.versionId, opts.id, orgId, `derived/w_${[...new TextEncoder().encode(orgId)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}/datasets/${opts.id}/versions/${opts.versionId}/data.parquet`, now).run();
+  )
+    .bind(
+      opts.versionId,
+      opts.id,
+      orgId,
+      `derived/w_${[...new TextEncoder().encode(orgId)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}/datasets/${opts.id}/versions/${opts.versionId}/data.parquet`,
+      now
+    )
+    .run();
   await upsertResourcePermission(env, {
     resourceType: 'dataset',
     resourceId: opts.id,
@@ -305,7 +362,9 @@ async function seedPrepDataset(opts: { id: string; versionId: string; orgId?: st
   });
 }
 
-function setDataPrepConnector(handler: (url: URL, init: RequestInit) => unknown | Response): Array<{ url: URL; init: RequestInit }> {
+function setDataPrepConnector(
+  handler: (url: URL, init: RequestInit) => unknown | Response
+): Array<{ url: URL; init: RequestInit }> {
   const calls: Array<{ url: URL; init: RequestInit }> = [];
   __setDatasetFetchForTests((async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -328,25 +387,43 @@ describe('Agent data preparation tools', () => {
     const versionId = '223e4567-e89b-42d3-a456-426614174000';
     await seedPrepDataset({ id: datasetId, versionId });
 
-    const uploads = (await runAgentTool(env, makeIdentity(), undefined, 'list_data_prep_sources', {})) as {
+    const uploads = (await runAgentTool(
+      env,
+      makeIdentity(),
+      undefined,
+      'list_data_prep_sources',
+      {}
+    )) as {
       uploads: Array<{ fileId: string; sheets: Array<{ sourceRef: Record<string, unknown> }> }>;
-      datasets: Array<{ id: string; versions: Array<{ id: string; sourceRef: Record<string, unknown> }> }>;
+      datasets: Array<{
+        id: string;
+        versions: Array<{ id: string; sourceRef: Record<string, unknown> }>;
+      }>;
     };
     expect(uploads.uploads.map((file) => file.fileId)).toEqual(['upload-orders']);
     expect((uploads.uploads[0]?.sheets as Array<{ sourceRef: unknown }>)[0]?.sourceRef).toEqual({
-      id: 'upload_1', kind: 'upload', fileId: 'upload-orders'
+      id: 'upload_1',
+      kind: 'upload',
+      fileId: 'upload-orders'
     });
     expect(uploads.datasets).toHaveLength(1);
     expect(uploads.datasets[0]?.id).toBe(datasetId);
     expect(uploads.datasets[0]?.versions[0]?.sourceRef).toEqual({
-      id: 'dataset_1_v1', kind: 'dataset_version', datasetId, versionId
+      id: 'dataset_1_v1',
+      kind: 'dataset_version',
+      datasetId,
+      versionId
     });
     expect(JSON.stringify(uploads)).not.toContain('storage_key');
     expect(JSON.stringify(uploads)).not.toContain('uploads/upload-orders.csv');
 
-    const workspaceDatasets = await runAgentTool(
-      env, makeIdentity({ sub: 'u-member' }), undefined, 'list_workspace_datasets', { limit: 5 }
-    ) as { datasets: Array<{ id: string; versions: unknown[] }> };
+    const workspaceDatasets = (await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-member' }),
+      undefined,
+      'list_workspace_datasets',
+      { limit: 5 }
+    )) as { datasets: Array<{ id: string; versions: unknown[] }> };
     expect(workspaceDatasets.datasets.map((dataset) => dataset.id)).toEqual([datasetId]);
     expect(workspaceDatasets.datasets[0]?.versions).toHaveLength(1);
   });
@@ -360,7 +437,9 @@ describe('Agent data preparation tools', () => {
     const { modelId } = await seedModel({ name: 'Orders Model' });
     await seedMetric({ modelId, name: 'Total revenue' });
 
-    const result = (await runAgentTool(env, makeIdentity(), undefined, 'search_catalog', { q: 'revenue' })) as {
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'search_catalog', {
+      q: 'revenue'
+    })) as {
       items: Array<{ fqn: string; kind: string }>;
       truncated: boolean;
     };
@@ -369,7 +448,10 @@ describe('Agent data preparation tools', () => {
     expect(fqns).toContain('chainlake.metrics.Total revenue');
     expect(result.truncated).toBe(false);
 
-    const volumes = (await runAgentTool(env, makeIdentity(), undefined, 'search_catalog', { q: 'orders', kind: 'volume' })) as {
+    const volumes = (await runAgentTool(env, makeIdentity(), undefined, 'search_catalog', {
+      q: 'orders',
+      kind: 'volume'
+    })) as {
       items: Array<{ fqn: string; kind: string }>;
     };
     expect(volumes.items.every((item) => item.kind === 'volume')).toBe(true);
@@ -381,17 +463,34 @@ describe('Agent data preparation tools', () => {
     const versionId = '223e4567-e89b-42d3-a456-426614174000';
     await seedPrepDataset({ id: datasetId, versionId });
     const calls = setDataPrepConnector((url) => ({
-      sources: [{ source_id: 'published', schema: [{ name: 'order_id', type: 'BIGINT' }], row_count: 5,
-        null_counts: {}, preview_rows: Array.from({ length: 20 }, (_, index) => ({ order_id: index })), truncated: true, warnings: [] }]
+      sources: [
+        {
+          source_id: 'published',
+          schema: [{ name: 'order_id', type: 'BIGINT' }],
+          row_count: 5,
+          null_counts: {},
+          preview_rows: Array.from({ length: 20 }, (_, index) => ({ order_id: index })),
+          truncated: true,
+          warnings: []
+        }
+      ]
     }));
-    const result = await runAgentTool(env, makeIdentity({ sub: 'u-member' }), undefined, 'profile_data_source', {
-      sources: [{ id: 'published', kind: 'dataset_version', datasetId, versionId }]
-    });
+    const result = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-member' }),
+      undefined,
+      'profile_data_source',
+      {
+        sources: [{ id: 'published', kind: 'dataset_version', datasetId, versionId }]
+      }
+    );
     expect(result.sources).toHaveLength(1);
     expect((result.sources as Array<{ previewRows: unknown[] }>)[0]?.previewRows).toHaveLength(10);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url.pathname).toBe('/data-prep/profile');
-    const sent = JSON.parse(String(calls[0]?.init.body)) as { inputs: Array<Record<string, unknown>> };
+    const sent = JSON.parse(String(calls[0]?.init.body)) as {
+      inputs: Array<Record<string, unknown>>;
+    };
     expect(sent.inputs[0]).toMatchObject({ source_id: 'published', mime: 'application/parquet' });
     expect(sent.inputs[0]).toHaveProperty('key');
     expect(JSON.stringify(result)).not.toContain('storage_key');
@@ -407,9 +506,22 @@ describe('Agent data preparation tools', () => {
       sources: [{ id: 'orders', kind: 'upload', fileId: 'upload-other' }]
     });
     expect(result.error).toContain('unavailable');
-    const foreignResult = await runAgentTool(env, makeIdentity(), undefined, 'profile_data_source', {
-      sources: [{ id: 'foreign', kind: 'dataset_version', datasetId: foreignDatasetId, versionId: foreignVersionId }]
-    });
+    const foreignResult = await runAgentTool(
+      env,
+      makeIdentity(),
+      undefined,
+      'profile_data_source',
+      {
+        sources: [
+          {
+            id: 'foreign',
+            kind: 'dataset_version',
+            datasetId: foreignDatasetId,
+            versionId: foreignVersionId
+          }
+        ]
+      }
+    );
     expect(foreignResult.error).toContain('unavailable');
     expect(calls).toHaveLength(0);
   });
@@ -423,76 +535,154 @@ describe('Agent data preparation tools', () => {
       truncated: true,
       warnings: []
     }));
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'preview_data_transform', {
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'preview_data_transform', {
       sources: prepSources,
       sql: 'SELECT * FROM orders'
-    }) as { rows: unknown[]; rowCount: number; truncated: boolean; previewOnly: boolean };
+    })) as { rows: unknown[]; rowCount: number; truncated: boolean; previewOnly: boolean };
     expect(result.rows).toHaveLength(25);
     expect(result.rowCount).toBe(40);
     expect(result.truncated).toBe(true);
     expect(result.previewOnly).toBe(true);
     expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview']);
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_datasets').first<{ n: number }>()).toMatchObject({ n: 0 });
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_dataset_runs').first<{ n: number }>()).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_datasets').first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_dataset_runs').first<{
+        n: number;
+      }>()
+    ).toMatchObject({ n: 0 });
   });
 
   test('publish previews the exact transform before materializing and returns a workspace announcement', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const calls = setDataPrepConnector((url) => {
-      if (url.pathname.endsWith('/preview')) return {
-        schema: [{ name: 'order_id', type: 'BIGINT' }], rows: [{ order_id: 1 }], row_count: 1, truncated: false, warnings: []
-      };
+      if (url.pathname.endsWith('/preview'))
+        return {
+          schema: [{ name: 'order_id', type: 'BIGINT' }],
+          rows: [{ order_id: 1 }],
+          row_count: 1,
+          truncated: false,
+          warnings: []
+        };
       return {
-        schema: [{ name: 'order_id', type: 'BIGINT' }], schema_truncated: false,
-        row_count: 1, byte_size: 32, checksum_sha256: 'a'.repeat(64)
+        schema: [{ name: 'order_id', type: 'BIGINT' }],
+        schema_truncated: false,
+        row_count: 1,
+        byte_size: 32,
+        checksum_sha256: 'a'.repeat(64)
       };
     });
     const sql = 'SELECT * FROM orders WHERE order_id > 0';
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_data_transform', {
-      name: 'Clean orders', description: 'Validated order rows', sources: prepSources, sql
-    }) as { datasetId: string; versionId: string; versionNumber: number; schema: unknown[]; rowCount: number; announcement: string };
-    expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview', '/data-prep/materialize']);
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'publish_data_transform', {
+      name: 'Clean orders',
+      description: 'Validated order rows',
+      sources: prepSources,
+      sql
+    })) as {
+      datasetId: string;
+      versionId: string;
+      versionNumber: number;
+      schema: unknown[];
+      rowCount: number;
+      announcement: string;
+    };
+    expect(calls.map((call) => call.url.pathname)).toEqual([
+      '/data-prep/preview',
+      '/data-prep/materialize'
+    ]);
     for (const call of calls) {
-      const sent = JSON.parse(String(call.init.body)) as { inputs: unknown[]; sql: string; destination_key?: string };
+      const sent = JSON.parse(String(call.init.body)) as {
+        inputs: unknown[];
+        sql: string;
+        destination_key?: string;
+      };
       expect(sent.sql).toBe(sql);
       expect(sent.inputs).toHaveLength(1);
-      if (call.url.pathname.endsWith('/preview')) expect(sent).not.toHaveProperty('destination_key');
+      if (call.url.pathname.endsWith('/preview'))
+        expect(sent).not.toHaveProperty('destination_key');
     }
     expect(result.versionNumber).toBe(1);
     expect(result.rowCount).toBe(1);
     expect(result.schema).toHaveLength(1);
     expect(result.announcement).toContain('workspace members');
-    expect(await env.DB.prepare("SELECT status FROM workspace_dataset_versions WHERE id = ?").bind(result.versionId).first<{ status: string }>()).toMatchObject({ status: 'ready' });
+    expect(
+      await env.DB.prepare('SELECT status FROM workspace_dataset_versions WHERE id = ?')
+        .bind(result.versionId)
+        .first<{ status: string }>()
+    ).toMatchObject({ status: 'ready' });
   });
 
   test('publish does not materialize or leave a ready dataset when preview fails', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
-    const calls = setDataPrepConnector((url) => url.pathname.endsWith('/preview')
-      ? new Response(JSON.stringify({ success: false, error: { message: 'Invalid transformation SQL.' } }), { status: 400 })
-      : { schema: [], schema_truncated: false, row_count: 0, byte_size: 0, checksum_sha256: 'a'.repeat(64) });
+    const calls = setDataPrepConnector((url) =>
+      url.pathname.endsWith('/preview')
+        ? new Response(
+            JSON.stringify({ success: false, error: { message: 'Invalid transformation SQL.' } }),
+            { status: 400 }
+          )
+        : {
+            schema: [],
+            schema_truncated: false,
+            row_count: 0,
+            byte_size: 0,
+            checksum_sha256: 'a'.repeat(64)
+          }
+    );
     const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_data_transform', {
-      name: 'Invalid draft', sources: prepSources, sql: 'SELECT * FROM missing'
+      name: 'Invalid draft',
+      sources: prepSources,
+      sql: 'SELECT * FROM missing'
     });
     expect(result.error).toContain('temporarily unavailable');
     expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview']);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_datasets WHERE status = 'ready'").first<{ n: number }>()).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM workspace_datasets WHERE status = 'ready'"
+      ).first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
   });
 
   test('publish does not leave a ready version when Connector materialization fails', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
-    const calls = setDataPrepConnector((url) => url.pathname.endsWith('/preview')
-      ? { schema: [{ name: 'order_id', type: 'BIGINT' }], rows: [{ order_id: 1 }], row_count: 1, truncated: false, warnings: [] }
-      : new Response(JSON.stringify({ detail: 's3://private-bucket/private-key connector failure' }), { status: 502 }));
+    const calls = setDataPrepConnector((url) =>
+      url.pathname.endsWith('/preview')
+        ? {
+            schema: [{ name: 'order_id', type: 'BIGINT' }],
+            rows: [{ order_id: 1 }],
+            row_count: 1,
+            truncated: false,
+            warnings: []
+          }
+        : new Response(
+            JSON.stringify({ detail: 's3://private-bucket/private-key connector failure' }),
+            { status: 502 }
+          )
+    );
     const deleted: unknown[] = [];
-    __setDatasetS3ClientForTests({ async send(command) { deleted.push(command); return {}; } });
+    __setDatasetS3ClientForTests({
+      async send(command) {
+        deleted.push(command);
+        return {};
+      }
+    });
     const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_data_transform', {
-      name: 'Connector failure', sources: prepSources, sql: 'SELECT * FROM orders'
+      name: 'Connector failure',
+      sources: prepSources,
+      sql: 'SELECT * FROM orders'
     });
     expect(result.error).toContain('no version was published');
-    expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview', '/data-prep/materialize']);
+    expect(calls.map((call) => call.url.pathname)).toEqual([
+      '/data-prep/preview',
+      '/data-prep/materialize'
+    ]);
     expect(JSON.stringify(result)).not.toContain('private-key');
     expect(deleted).toHaveLength(1);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_dataset_versions WHERE status = 'ready'").first<{ n: number }>()).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM workspace_dataset_versions WHERE status = 'ready'"
+      ).first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
   });
 
   test('purge tool only creates a pending confirmation request and never deletes objects', async () => {
@@ -500,47 +690,91 @@ describe('Agent data preparation tools', () => {
     const versionId = '223e4567-e89b-42d3-a456-426614174000';
     await seedPrepDataset({ id: datasetId, versionId, name: 'Quarterly orders' });
     const s3Commands: unknown[] = [];
-    __setDatasetS3ClientForTests({ async send(command) { s3Commands.push(command); return {}; } });
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'request_dataset_purge', { datasetId, versionId }) as {
-      confirmationId: string; expiresAt: string; pendingConfirmation: boolean; datasetName: string; announcement: string;
+    __setDatasetS3ClientForTests({
+      async send(command) {
+        s3Commands.push(command);
+        return {};
+      }
+    });
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'request_dataset_purge', {
+      datasetId,
+      versionId
+    })) as {
+      confirmationId: string;
+      expiresAt: string;
+      pendingConfirmation: boolean;
+      datasetName: string;
+      announcement: string;
     };
     expect(result.confirmationId).toBeTruthy();
     expect(result.pendingConfirmation).toBe(true);
     expect(result.datasetName).toBe('Quarterly orders version 1');
     expect(result.announcement).toContain('Console confirmation');
     expect(s3Commands).toHaveLength(0);
-    expect(await env.DB.prepare('SELECT consumed_at FROM workspace_dataset_purge_requests WHERE id = ?').bind(result.confirmationId).first<{ consumed_at: string | null }>()).toMatchObject({ consumed_at: null });
+    expect(
+      await env.DB.prepare('SELECT consumed_at FROM workspace_dataset_purge_requests WHERE id = ?')
+        .bind(result.confirmationId)
+        .first<{ consumed_at: string | null }>()
+    ).toMatchObject({ consumed_at: null });
   });
 
   test('preview rows are returned to the agent but excluded from tool audit output', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
-    setDataPrepConnector(() => ({ schema: [], rows: [{ customer_value: 'private-row-sentinel' }], row_count: 1, truncated: false, warnings: [] }));
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'prep-audit' })
-      .find((candidate) => candidate.name === 'preview_data_transform');
+    setDataPrepConnector(() => ({
+      schema: [],
+      rows: [{ customer_value: 'private-row-sentinel' }],
+      row_count: 1,
+      truncated: false,
+      warnings: []
+    }));
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'prep-audit' }
+    ).find((candidate) => candidate.name === 'preview_data_transform');
     expect(tool).toBeTruthy();
     const result = await tool!.execute({ sources: prepSources, sql: 'SELECT * FROM orders' });
     expect(JSON.stringify(result)).toContain('private-row-sentinel');
-    const auditRow = await env.DB.prepare("SELECT input_params_json AS input, output_summary AS output FROM tool_calls WHERE tool_name = 'preview_data_transform'").first<{ input: string; output: string }>();
+    const auditRow = await env.DB.prepare(
+      "SELECT input_params_json AS input, output_summary AS output FROM tool_calls WHERE tool_name = 'preview_data_transform'"
+    ).first<{ input: string; output: string }>();
     expect(auditRow?.input).not.toContain('private-row-sentinel');
     expect(auditRow?.input).not.toContain('SELECT * FROM orders');
     expect(auditRow?.output).not.toContain('private-row-sentinel');
   });
 
   test('data-preparation schemas reject storage paths and credentials', () => {
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'strict-input' })
-      .find((candidate) => candidate.name === 'preview_data_transform');
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'strict-input' }
+    ).find((candidate) => candidate.name === 'preview_data_transform');
     expect(tool).toBeTruthy();
     const schema = tool!.schema as { safeParse(value: unknown): { success: boolean } };
-    expect(schema.safeParse({
-      sources: [{ id: 'orders', kind: 'upload', fileId: 'upload-orders', bucket: 'private', key: 'private-key' }],
-      sql: 'SELECT * FROM orders'
-    }).success).toBe(false);
-    expect(schema.safeParse({
-      sources: prepSources,
-      sql: 'SELECT * FROM orders',
-      destination_key: 'derived/attacker/file.parquet',
-      access_key: 'secret'
-    }).success).toBe(false);
+    expect(
+      schema.safeParse({
+        sources: [
+          {
+            id: 'orders',
+            kind: 'upload',
+            fileId: 'upload-orders',
+            bucket: 'private',
+            key: 'private-key'
+          }
+        ],
+        sql: 'SELECT * FROM orders'
+      }).success
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        sources: prepSources,
+        sql: 'SELECT * FROM orders',
+        destination_key: 'derived/attacker/file.parquet',
+        access_key: 'secret'
+      }).success
+    ).toBe(false);
   });
 });
 
@@ -551,7 +785,7 @@ describe('Agent data preparation tools', () => {
 describe('agent tool: create_notebook', () => {
   test('mints a document with title, cells, and sources through the console handler', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
       title: 'Clean orders pipeline',
       description: 'Agent-generated draft',
       sources: prepSources,
@@ -559,7 +793,13 @@ describe('agent tool: create_notebook', () => {
         { kind: 'markdown', content: '# Clean orders' },
         { kind: 'sql', content: 'SELECT * FROM orders' }
       ]
-    }) as { notebookId: string; title: string; cellCount: number; datasetId: string | null; announcement: string };
+    })) as {
+      notebookId: string;
+      title: string;
+      cellCount: number;
+      datasetId: string | null;
+      announcement: string;
+    };
     expect(result.notebookId).toBeTruthy();
     expect(result.title).toBe('Clean orders pipeline');
     expect(result.cellCount).toBe(2);
@@ -567,14 +807,21 @@ describe('agent tool: create_notebook', () => {
     expect(result.announcement).toContain('does NOT execute or publish');
     const row = await env.DB.prepare(
       'SELECT id, org_id, title, dataset_id FROM workspace_notebooks WHERE id = ?'
-    ).bind(result.notebookId).first<{ id: string; org_id: string; title: string; dataset_id: string | null }>();
-    expect(row).toMatchObject({ id: result.notebookId, org_id: 'org-1', title: 'Clean orders pipeline', dataset_id: null });
+    )
+      .bind(result.notebookId)
+      .first<{ id: string; org_id: string; title: string; dataset_id: string | null }>();
+    expect(row).toMatchObject({
+      id: result.notebookId,
+      org_id: 'org-1',
+      title: 'Clean orders pipeline',
+      dataset_id: null
+    });
   });
 
   test('blank title falls back to the handler default and empty cells are allowed', async () => {
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
       title: '   '
-    }) as { notebookId: string; title: string; cellCount: number };
+    })) as { notebookId: string; title: string; cellCount: number };
     expect(result.notebookId).toBeTruthy();
     expect(result.title).toBe('Untitled pipeline');
     expect(result.cellCount).toBe(0);
@@ -586,31 +833,58 @@ describe('agent tool: create_notebook', () => {
       cells: [{ kind: 'python', content: 'print(1)' }]
     });
     expect(result.error).toContain('Cell kind must be one of');
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_notebooks').first<{ n: number }>()).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_notebooks').first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
   });
 
   test('create_notebook schema rejects storage paths and credentials in sources', () => {
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'strict-create' })
-      .find((candidate) => candidate.name === 'create_notebook');
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'strict-create' }
+    ).find((candidate) => candidate.name === 'create_notebook');
     expect(tool).toBeTruthy();
     const schema = tool!.schema as { safeParse(value: unknown): { success: boolean } };
-    expect(schema.safeParse({
-      title: 'Bad sources',
-      sources: [{ id: 'orders', kind: 'upload', fileId: 'upload-orders', bucket: 'private', key: 'private-key' }]
-    }).success).toBe(false);
-    expect(schema.safeParse({
-      title: 'Too many cells',
-      cells: Array.from({ length: 51 }, (_, index) => ({ kind: 'sql', content: `SELECT ${index}` }))
-    }).success).toBe(false);
+    expect(
+      schema.safeParse({
+        title: 'Bad sources',
+        sources: [
+          {
+            id: 'orders',
+            kind: 'upload',
+            fileId: 'upload-orders',
+            bucket: 'private',
+            key: 'private-key'
+          }
+        ]
+      }).success
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        title: 'Too many cells',
+        cells: Array.from({ length: 51 }, (_, index) => ({
+          kind: 'sql',
+          content: `SELECT ${index}`
+        }))
+      }).success
+    ).toBe(false);
   });
 
   test('cell contents are length-capped in the tool audit row', async () => {
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'create-audit' })
-      .find((candidate) => candidate.name === 'create_notebook');
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'create-audit' }
+    ).find((candidate) => candidate.name === 'create_notebook');
     expect(tool).toBeTruthy();
     const sql = 'SELECT secret_col FROM orders';
     await tool!.execute({ title: 'Audit draft', cells: [{ kind: 'sql', content: sql }] });
-    const auditRow = await env.DB.prepare("SELECT input_params_json AS input FROM tool_calls WHERE tool_name = 'create_notebook'").first<{ input: string }>();
+    const auditRow = await env.DB.prepare(
+      "SELECT input_params_json AS input FROM tool_calls WHERE tool_name = 'create_notebook'"
+    ).first<{ input: string }>();
     expect(auditRow?.input).toBeTruthy();
     expect(auditRow?.input).not.toContain(sql);
     expect(auditRow?.input).toContain('cellContentLengths');
@@ -624,25 +898,33 @@ describe('agent tool: create_notebook', () => {
 describe('agent tool: publish_notebook', () => {
   function mockHealthyConnector() {
     return setDataPrepConnector((url) => {
-      if (url.pathname.endsWith('/preview')) return {
-        schema: [{ name: 'order_id', type: 'BIGINT' }], rows: [{ order_id: 1 }], row_count: 1, truncated: false, warnings: []
-      };
+      if (url.pathname.endsWith('/preview'))
+        return {
+          schema: [{ name: 'order_id', type: 'BIGINT' }],
+          rows: [{ order_id: 1 }],
+          row_count: 1,
+          truncated: false,
+          warnings: []
+        };
       return {
-        schema: [{ name: 'order_id', type: 'BIGINT' }], schema_truncated: false,
-        row_count: 1, byte_size: 32, checksum_sha256: 'a'.repeat(64)
+        schema: [{ name: 'order_id', type: 'BIGINT' }],
+        schema_truncated: false,
+        row_count: 1,
+        byte_size: 32,
+        checksum_sha256: 'a'.repeat(64)
       };
     });
   }
 
   async function mintNotebook(cellContents: string[]): Promise<string> {
-    const created = await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
+    const created = (await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
       title: 'Orders pipeline',
       sources: prepSources,
       cells: cellContents.map((content, index) => ({
         kind: index === 0 ? 'markdown' : 'sql',
         content
       }))
-    }) as { notebookId: string };
+    })) as { notebookId: string };
     return created.notebookId;
   }
 
@@ -650,11 +932,21 @@ describe('agent tool: publish_notebook', () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Orders', 'SELECT * FROM orders WHERE order_id > 0']);
     const calls = mockHealthyConnector();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId }) as {
-      notebookId: string; datasetId: string; versionId: string; versionNumber: number; rowCount: number;
-      newVersionOnLinkedDataset: boolean; announcement: string;
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    })) as {
+      notebookId: string;
+      datasetId: string;
+      versionId: string;
+      versionNumber: number;
+      rowCount: number;
+      newVersionOnLinkedDataset: boolean;
+      announcement: string;
     };
-    expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview', '/data-prep/materialize']);
+    expect(calls.map((call) => call.url.pathname)).toEqual([
+      '/data-prep/preview',
+      '/data-prep/materialize'
+    ]);
     const sent = JSON.parse(String(calls[0]?.init.body)) as { sql: string };
     expect(sent.sql).toBe('SELECT * FROM orders WHERE order_id > 0');
     expect(result.versionNumber).toBe(1);
@@ -662,7 +954,8 @@ describe('agent tool: publish_notebook', () => {
     expect(result.newVersionOnLinkedDataset).toBe(false);
     expect(result.announcement).toContain('Orders pipeline');
     const linked = await env.DB.prepare('SELECT dataset_id FROM workspace_notebooks WHERE id = ?')
-      .bind(notebookId).first<{ dataset_id: string | null }>();
+      .bind(notebookId)
+      .first<{ dataset_id: string | null }>();
     expect(linked?.dataset_id).toBe(result.datasetId);
   });
 
@@ -670,8 +963,12 @@ describe('agent tool: publish_notebook', () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Orders', 'SELECT * FROM orders']);
     mockHealthyConnector();
-    const first = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId }) as { datasetId: string; versionNumber: number };
-    const second = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId }) as { datasetId: string; versionNumber: number };
+    const first = (await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    })) as { datasetId: string; versionNumber: number };
+    const second = (await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    })) as { datasetId: string; versionNumber: number };
     expect(second.datasetId).toBe(first.datasetId);
     expect(second.versionNumber).toBe(2);
   });
@@ -679,36 +976,66 @@ describe('agent tool: publish_notebook', () => {
   test('a failing preview publishes nothing and leaves the notebook unlinked', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Orders', 'SELECT * FROM missing']);
-    const calls = setDataPrepConnector((url) => url.pathname.endsWith('/preview')
-      ? new Response(JSON.stringify({ success: false, error: { message: 'Invalid transformation SQL.' } }), { status: 400 })
-      : { schema: [], schema_truncated: false, row_count: 0, byte_size: 0, checksum_sha256: 'a'.repeat(64) });
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId });
+    const calls = setDataPrepConnector((url) =>
+      url.pathname.endsWith('/preview')
+        ? new Response(
+            JSON.stringify({ success: false, error: { message: 'Invalid transformation SQL.' } }),
+            { status: 400 }
+          )
+        : {
+            schema: [],
+            schema_truncated: false,
+            row_count: 0,
+            byte_size: 0,
+            checksum_sha256: 'a'.repeat(64)
+          }
+    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    });
     expect(result.error).toBeTruthy();
     expect(calls.map((call) => call.url.pathname)).toEqual(['/data-prep/preview']);
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM workspace_datasets WHERE status = 'ready'").first<{ n: number }>()).toMatchObject({ n: 0 });
-    expect(await env.DB.prepare('SELECT dataset_id FROM workspace_notebooks WHERE id = ?').bind(notebookId).first<{ dataset_id: string | null }>()).toMatchObject({ dataset_id: null });
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM workspace_datasets WHERE status = 'ready'"
+      ).first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare('SELECT dataset_id FROM workspace_notebooks WHERE id = ?')
+        .bind(notebookId)
+        .first<{ dataset_id: string | null }>()
+    ).toMatchObject({ dataset_id: null });
   });
 
   test('a notebook with no executable sql cells is refused before any connector call', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Just notes']);
     const calls = mockHealthyConnector();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId });
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    });
     expect(result.error).toContain('no executable SQL cells');
     expect(calls).toHaveLength(0);
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_datasets').first<{ n: number }>()).toMatchObject({ n: 0 });
+    expect(
+      await env.DB.prepare('SELECT COUNT(*) AS n FROM workspace_datasets').first<{ n: number }>()
+    ).toMatchObject({ n: 0 });
   });
 
   test('agent publish records server-side lineage on the version', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Orders', 'SELECT * FROM orders']);
     mockHealthyConnector();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId }) as {
-      datasetId: string; versionId: string;
+    const result = (await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId
+    })) as {
+      datasetId: string;
+      versionId: string;
     };
     const version = await env.DB.prepare(
       'SELECT notebook_id, notebook_cell_hashes_json FROM workspace_dataset_versions WHERE id = ?'
-    ).bind(result.versionId).first<{ notebook_id: string | null; notebook_cell_hashes_json: string }>();
+    )
+      .bind(result.versionId)
+      .first<{ notebook_id: string | null; notebook_cell_hashes_json: string }>();
     expect(version?.notebook_id).toBe(notebookId);
     const hashes = JSON.parse(version?.notebook_cell_hashes_json ?? '[]') as unknown[];
     expect(hashes).toHaveLength(1);
@@ -723,21 +1050,33 @@ describe('agent tool: publish_notebook', () => {
     await env.DB.prepare(
       `INSERT INTO workspace_notebooks (id, org_id, title, description, cells_json, sources_json, dataset_id, created_by, created_at, updated_at)
        VALUES ('nb-ext', 'org-1', 'External pipeline', NULL, ?, ?, NULL, 'user-1', ?, ?)`
-    ).bind(
-      JSON.stringify([{ id: 'c1', kind: 'sql', content: 'SELECT * FROM orders', connectionId: 'conn-ext' }]),
-      JSON.stringify(prepSources),
-      now,
-      now
-    ).run();
+    )
+      .bind(
+        JSON.stringify([
+          { id: 'c1', kind: 'sql', content: 'SELECT * FROM orders', connectionId: 'conn-ext' }
+        ]),
+        JSON.stringify(prepSources),
+        now,
+        now
+      )
+      .run();
     const calls = mockHealthyConnector();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId: 'nb-ext' });
-    expect(String((result as { error?: unknown }).error ?? result)).toContain('external data source');
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId: 'nb-ext'
+    });
+    expect(String((result as { error?: unknown }).error ?? result)).toContain(
+      'external data source'
+    );
     expect(calls).toHaveLength(0);
   });
 
   test('publish_notebook schema requires notebookId', () => {
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'strict-publish' })
-      .find((candidate) => candidate.name === 'publish_notebook');
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'strict-publish' }
+    ).find((candidate) => candidate.name === 'publish_notebook');
     expect(tool).toBeTruthy();
     const schema = tool!.schema as { safeParse(value: unknown): { success: boolean } };
     expect(schema.safeParse({}).success).toBe(false);
@@ -748,11 +1087,17 @@ describe('agent tool: publish_notebook', () => {
     await seedPrepUpload({ id: 'upload-orders' });
     const notebookId = await mintNotebook(['# Orders', 'SELECT private_col FROM orders']);
     mockHealthyConnector();
-    const tool = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 'publish-audit' })
-      .find((candidate) => candidate.name === 'publish_notebook');
+    const tool = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 'publish-audit' }
+    ).find((candidate) => candidate.name === 'publish_notebook');
     expect(tool).toBeTruthy();
     await tool!.execute({ notebookId });
-    const auditRow = await env.DB.prepare("SELECT input_params_json AS input FROM tool_calls WHERE tool_name = 'publish_notebook'").first<{ input: string }>();
+    const auditRow = await env.DB.prepare(
+      "SELECT input_params_json AS input FROM tool_calls WHERE tool_name = 'publish_notebook'"
+    ).first<{ input: string }>();
     expect(auditRow?.input).toBeTruthy();
     expect(auditRow?.input).toContain(notebookId);
     expect(auditRow?.input).not.toContain('private_col');
@@ -760,33 +1105,50 @@ describe('agent tool: publish_notebook', () => {
 
   test('full agent loop: create, write, preview-fail, fix, publish', async () => {
     await seedPrepUpload({ id: 'upload-orders' });
-    const created = await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
+    const created = (await runAgentTool(env, makeIdentity(), undefined, 'create_notebook', {
       title: 'Loop pipeline',
       sources: prepSources,
       cells: [{ kind: 'sql', content: 'SELECT * FROM missing_table' }]
-    }) as { notebookId: string };
+    })) as { notebookId: string };
     // Agent verifies through the preview gate before publishing.
-    setDataPrepConnector((url) => url.pathname.endsWith('/preview')
-      ? new Response(JSON.stringify({ success: false, error: { message: 'Table not found.' } }), { status: 400 })
-      : { schema: [], schema_truncated: false, row_count: 0, byte_size: 0, checksum_sha256: 'a'.repeat(64) });
+    setDataPrepConnector((url) =>
+      url.pathname.endsWith('/preview')
+        ? new Response(JSON.stringify({ success: false, error: { message: 'Table not found.' } }), {
+            status: 400
+          })
+        : {
+            schema: [],
+            schema_truncated: false,
+            row_count: 0,
+            byte_size: 0,
+            checksum_sha256: 'a'.repeat(64)
+          }
+    );
     const preview = await runAgentTool(env, makeIdentity(), undefined, 'preview_data_transform', {
-      sources: prepSources, sql: 'SELECT * FROM missing_table'
+      sources: prepSources,
+      sql: 'SELECT * FROM missing_table'
     });
     expect(preview.error).toBeTruthy();
     // Agent fixes the cell in place, then publishes through the same gate.
-    const notebook = await runAgentTool(env, makeIdentity(), undefined, 'read_notebook', { notebookId: created.notebookId }) as {
+    const notebook = (await runAgentTool(env, makeIdentity(), undefined, 'read_notebook', {
+      notebookId: created.notebookId
+    })) as {
       cells: Array<{ id: string; kind: string }>;
     };
     const sqlCell = notebook.cells.find((cell) => cell.kind === 'sql');
     expect(sqlCell?.id).toBeTruthy();
-    const fixed = await runAgentTool(env, makeIdentity(), undefined, 'write_notebook', {
+    const fixed = (await runAgentTool(env, makeIdentity(), undefined, 'write_notebook', {
       notebookId: created.notebookId,
       ops: [{ op: 'set_cell', cellId: sqlCell?.id, content: 'SELECT * FROM orders' }]
-    }) as { opsApplied: number };
+    })) as { opsApplied: number };
     expect(fixed.opsApplied).toBe(1);
     mockHealthyConnector();
-    const published = await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', { notebookId: created.notebookId }) as {
-      versionNumber: number; rowCount: number; datasetId: string;
+    const published = (await runAgentTool(env, makeIdentity(), undefined, 'publish_notebook', {
+      notebookId: created.notebookId
+    })) as {
+      versionNumber: number;
+      rowCount: number;
+      datasetId: string;
     };
     expect(published.versionNumber).toBe(1);
     expect(published.rowCount).toBe(1);
@@ -798,27 +1160,24 @@ describe('agent tool: publish_notebook', () => {
 // define_model
 // ---------------------------------------------------------------------------
 
-describe("agent tool: define_model", () => {
+describe('agent tool: define_model', () => {
   beforeEach(BASE_FIXTURES);
 
   test('creates a model and returns an announcement so the model can tell the user', async () => {
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'define_model',
-      {
-        name: 'Orders Model',
-        baseTable: 'default.analytics.orders',
-        dataConnectionId: 'dc-1',
-        dimensions: [
-          { name: 'chain', column: 'chain' },
-          { name: 'amount', column: 'amount' }
-        ]
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'define_model', {
+      name: 'Orders Model',
+      baseTable: 'default.analytics.orders',
+      dataConnectionId: 'dc-1',
+      dimensions: [
+        { name: 'chain', column: 'chain' },
+        { name: 'amount', column: 'amount' }
+      ]
+    });
     expect(result.error).toBeUndefined();
-    const out = result as { model: { id: string; name: string; dimensions: string[]; baseTable: string }; announcement: string };
+    const out = result as {
+      model: { id: string; name: string; dimensions: string[]; baseTable: string };
+      announcement: string;
+    };
     expect(out.model.id).toBeTruthy();
     expect(out.model.name).toBe('Orders Model');
     expect(out.model.dimensions).toEqual(['chain', 'amount']);
@@ -833,20 +1192,14 @@ describe("agent tool: define_model", () => {
     // the session context. Workspace flattening: there is no project
     // placement anymore, so the session projectId is ignored and the model
     // lands org-scoped with NULL project_id.
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'define_model',
-      {
-        name: 'Orders Model',
-        baseTable: 'default.analytics.orders',
-        dimensions: [
-          { name: 'chain', column: 'chain' },
-          { name: 'amount', column: 'amount' }
-        ]
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'define_model', {
+      name: 'Orders Model',
+      baseTable: 'default.analytics.orders',
+      dimensions: [
+        { name: 'chain', column: 'chain' },
+        { name: 'amount', column: 'amount' }
+      ]
+    });
     expect(result.error).toBeUndefined();
     const out = result as { model: { id: string; dataConnectionId: string } };
     // The handler must have filled the connection in from the session, not
@@ -891,18 +1244,12 @@ describe("agent tool: define_model", () => {
     // different data source one day, and that path must keep working.
     // projectId is no longer a placement (workspace flattening) and is
     // ignored even when explicitly passed.
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'define_model',
-      {
-        name: 'Orders Model',
-        baseTable: 'default.analytics.orders',
-        dataConnectionId: 'dc-1',
-        dimensions: [{ name: 'chain', column: 'chain' }]
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'define_model', {
+      name: 'Orders Model',
+      baseTable: 'default.analytics.orders',
+      dataConnectionId: 'dc-1',
+      dimensions: [{ name: 'chain', column: 'chain' }]
+    });
     expect(result.error).toBeUndefined();
     const out = result as { model: { dataConnectionId: string } };
     expect(out.model.dataConnectionId).toBe('dc-1');
@@ -921,18 +1268,12 @@ describe("agent tool: define_model", () => {
     // in org-2 for the guard (not the resolver) to be the thing that fires.
     await seedDataConnection({ id: 'dc-2', orgId: 'org-2', scope: 'org', createdBy: 'u-owner' });
     await expect(
-      runAgentTool(
-        env,
-        makeIdentity({ organizationId: 'org-2' }),
-        undefined,
-        'define_model',
-        {
-          name: 'Sneaky',
-          baseTable: 'db.tbl',
-          dataConnectionId: 'dc-1',
-          dimensions: [{ name: 'x', column: 'x' }]
-        }
-      )
+      runAgentTool(env, makeIdentity({ organizationId: 'org-2' }), undefined, 'define_model', {
+        name: 'Sneaky',
+        baseTable: 'db.tbl',
+        dataConnectionId: 'dc-1',
+        dimensions: [{ name: 'x', column: 'x' }]
+      })
     ).rejects.toThrow(/organization|does not exist|not found/i);
   });
 });
@@ -1045,15 +1386,17 @@ describe('agent tool: define_metric', () => {
 
   test('creates a metric on a visible model and returns the announcement the model must echo', async () => {
     const { modelId } = await seedModel();
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'define_metric',
-      { name: 'Revenue', modelId, aggregation: 'sum', expression: 'amount' }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'define_metric', {
+      name: 'Revenue',
+      modelId,
+      aggregation: 'sum',
+      expression: 'amount'
+    });
     expect(result.error).toBeUndefined();
-    const out = result as { metric: { id: string; name: string; aggregation: string; expression: string }; announcement: string };
+    const out = result as {
+      metric: { id: string; name: string; aggregation: string; expression: string };
+      announcement: string;
+    };
     expect(out.metric.aggregation).toBe('sum');
     expect(out.metric.expression).toBe('amount');
     // Announcement must reference the new metric by name so the user can
@@ -1065,26 +1408,22 @@ describe('agent tool: define_metric', () => {
   test('refuses an aggregation the metric engine does not support (whitelist intact)', async () => {
     const { modelId } = await seedModel();
     await expect(
-      runAgentTool(
-        env,
-        makeIdentity(),
-        undefined,
-        'define_metric',
-        { name: 'X', modelId, aggregation: 'median' as never }
-      )
+      runAgentTool(env, makeIdentity(), undefined, 'define_metric', {
+        name: 'X',
+        modelId,
+        aggregation: 'median' as never
+      })
     ).rejects.toThrow(/aggregation/);
   });
 
   test('refuses to create a metric on a model the actor cannot see (404 surfaced as error)', async () => {
     const { modelId } = await seedModel();
     await expect(
-      runAgentTool(
-        env,
-        makeIdentity({ sub: 'u-stranger' }),
-        undefined,
-        'define_metric',
-        { name: 'X', modelId, aggregation: 'count' }
-      )
+      runAgentTool(env, makeIdentity({ sub: 'u-stranger' }), undefined, 'define_metric', {
+        name: 'X',
+        modelId,
+        aggregation: 'count'
+      })
     ).rejects.toThrow();
   });
 });
@@ -1097,15 +1436,24 @@ describe('dashboard metric sections (metric engine via render_dashboard)', () =>
   beforeEach(BASE_FIXTURES);
 
   function dashboardTool() {
-    const tools = createAgentTools(
-      env,
-      makeIdentity(),
-      { onToolStart() {}, onToolComplete() {} },
-      { sessionId: 's-met' }
-    );
-    const tool = tools.find((t) => t.name === 'render_dashboard');
-    expect(tool).toBeTruthy();
-    return tool!;
+    // Frozen path (Batch App-3): render_dashboard is no longer bound in
+    // createAgentTools, so drive the frozen runner directly.
+    return {
+      execute: async (args: Record<string, unknown>) => {
+        try {
+          return await runAgentTool(
+            env,
+            makeIdentity(),
+            undefined,
+            'render_dashboard',
+            args,
+            's-met'
+          );
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    };
   }
 
   function metricDsl(metricId: string) {
@@ -1113,7 +1461,12 @@ describe('dashboard metric sections (metric engine via render_dashboard)', () =>
       version: '1',
       title: 'Metrics',
       sections: [
-        { type: 'chart', title: 'Revenue', chart_type: 'bar', query: { metric: { metricId, groupBy: ['chain'] } } }
+        {
+          type: 'chart',
+          title: 'Revenue',
+          chart_type: 'bar',
+          query: { metric: { metricId, groupBy: ['chain'] } }
+        }
       ]
     };
   }
@@ -1121,9 +1474,15 @@ describe('dashboard metric sections (metric engine via render_dashboard)', () =>
   test('resolves the y-axis key to the metric name (metric_value never leaks into series)', async () => {
     const { modelId } = await seedModel();
     const { metricId } = await seedMetric({ modelId });
-    const result = (await dashboardTool().execute({ dslJson: JSON.stringify(metricDsl(metricId)) })) as Record<string, unknown>;
+    const result = (await dashboardTool().execute({
+      dslJson: JSON.stringify(metricDsl(metricId))
+    })) as Record<string, unknown>;
     expect(result.ok).toBe(true);
-    const dsl = result.dsl as { sections: Array<{ data: { categories: string[]; series: Array<{ name: string; data: number[] }> } }> };
+    const dsl = result.dsl as {
+      sections: Array<{
+        data: { categories: string[]; series: Array<{ name: string; data: number[] }> };
+      }>;
+    };
     // The aggregated value key is renamed to the human metric name, so the
     // frontend reads real numbers instead of undefined (which renders as 0).
     expect(dsl.sections[0].data.series.map((s) => s.name)).toContain('Revenue');
@@ -1133,7 +1492,9 @@ describe('dashboard metric sections (metric engine via render_dashboard)', () =>
     // The chart asset is persisted with source='metric' (Batch 3) so the
     // dashboard binding layer can later apply filters to it.
     const sections = result.sections as Array<{ chartId: string }>;
-    const chart = await env.DB.prepare('SELECT source, metric_refs_json AS refs FROM charts WHERE id = ?')
+    const chart = await env.DB.prepare(
+      'SELECT source, metric_refs_json AS refs FROM charts WHERE id = ?'
+    )
       .bind(sections[0].chartId)
       .first<{ source: string; refs: string | null }>();
     expect(chart?.source).toBe('metric');
@@ -1141,10 +1502,14 @@ describe('dashboard metric sections (metric engine via render_dashboard)', () =>
   });
 
   test('metric engine soft failure becomes a failed section, not a failed call', async () => {
-    queryConnectorSpy.mockImplementationOnce(() => Promise.reject(new Error('column "nope" not found')));
+    queryConnectorSpy.mockImplementationOnce(() =>
+      Promise.reject(new Error('column "nope" not found'))
+    );
     const { modelId } = await seedModel();
     const { metricId } = await seedMetric({ modelId });
-    const result = (await dashboardTool().execute({ dslJson: JSON.stringify(metricDsl(metricId)) })) as Record<string, unknown>;
+    const result = (await dashboardTool().execute({
+      dslJson: JSON.stringify(metricDsl(metricId))
+    })) as Record<string, unknown>;
     expect(result.ok).toBe(false);
     expect(result.failedCount).toBe(1);
     const sections = result.sections as Array<Record<string, unknown>>;
@@ -1191,17 +1556,11 @@ describe('agent tool: update_dashboard_filter', () => {
       .bind(dashChartId, chartAssetId, now, JSON.stringify(['chain_filter']))
       .run();
 
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'update_dashboard_filter',
-      {
-        dashboardId: 'dash-1',
-        variableName: 'chain_filter',
-        value: { dimension: 'chain', value: 'eth' }
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'update_dashboard_filter', {
+      dashboardId: 'dash-1',
+      variableName: 'chain_filter',
+      value: { dimension: 'chain', value: 'eth' }
+    });
     expect(result.error).toBeUndefined();
     const out = result as {
       variable: { id: string; name: string; type: string };
@@ -1264,17 +1623,11 @@ describe('agent tool: update_dashboard_filter', () => {
       .bind('dash-chart-live-1', liveAssetId, now, JSON.stringify(['chain_filter']))
       .run();
 
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'update_dashboard_filter',
-      {
-        dashboardId: 'dash-1',
-        variableName: 'chain_filter',
-        value: { dimension: 'chain', value: 'eth' }
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'update_dashboard_filter', {
+      dashboardId: 'dash-1',
+      variableName: 'chain_filter',
+      value: { dimension: 'chain', value: 'eth' }
+    });
     const out = result as {
       refreshedCount: number;
       skipped: Array<{ chartId: string; reason: string }>;
@@ -1295,16 +1648,10 @@ describe('agent tool: update_dashboard_filter', () => {
     // current dashboard without the LLM having to know the internal id.
     await seedDashboard({ id: 'dash-1', orgId: 'org-1', userId: 'u-owner' });
 
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      'dash-1',
-      'update_dashboard_filter',
-      {
-        variableName: 'chain_filter',
-        value: { dimension: 'chain', value: 'eth' }
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), 'dash-1', 'update_dashboard_filter', {
+      variableName: 'chain_filter',
+      value: { dimension: 'chain', value: 'eth' }
+    });
     expect(result.error).toBeUndefined();
     const out = result as { dashboardId: string; variable: { name: string } };
     expect(out.dashboardId).toBe('dash-1');
@@ -1328,17 +1675,11 @@ describe('agent tool: update_dashboard_filter', () => {
     await seedDashboard({ id: 'dash-1', orgId: 'org-1', userId: 'u-owner' });
     await seedDashboard({ id: 'dash-2', orgId: 'org-1', userId: 'u-owner' });
 
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      'dash-2',
-      'update_dashboard_filter',
-      {
-        dashboardId: 'dash-1',
-        variableName: 'chain_filter',
-        value: { dimension: 'chain', value: 'eth' }
-      }
-    );
+    const result = await runAgentTool(env, makeIdentity(), 'dash-2', 'update_dashboard_filter', {
+      dashboardId: 'dash-1',
+      variableName: 'chain_filter',
+      value: { dimension: 'chain', value: 'eth' }
+    });
     expect(result.error).toBeUndefined();
     expect((result as { dashboardId: string }).dashboardId).toBe('dash-1');
 
@@ -1362,16 +1703,10 @@ describe('agent tool: update_dashboard_filter', () => {
     // asks the user, rather than silently guessing some dashboard.
     await seedDashboard({ id: 'dash-1', orgId: 'org-1', userId: 'u-owner' });
     await expect(
-      runAgentTool(
-        env,
-        makeIdentity(),
-        undefined,
-        'update_dashboard_filter',
-        {
-          variableName: 'chain_filter',
-          value: { dimension: 'chain', value: 'eth' }
-        }
-      )
+      runAgentTool(env, makeIdentity(), undefined, 'update_dashboard_filter', {
+        variableName: 'chain_filter',
+        value: { dimension: 'chain', value: 'eth' }
+      })
     ).rejects.toThrow(/dashboardId is required/);
   });
 });
@@ -1417,7 +1752,9 @@ describe('agent tool: list_dashboards', () => {
     // u-owner owns both dashboards → both visible and mutable → both returned.
     const asOwner = await runAgentTool(env, makeIdentity(), undefined, 'list_dashboards', {});
     expect(asOwner.error).toBeUndefined();
-    const ownerIds = (asOwner as { dashboards: Array<{ id: string }> }).dashboards.map((d) => d.id).sort();
+    const ownerIds = (asOwner as { dashboards: Array<{ id: string }> }).dashboards
+      .map((d) => d.id)
+      .sort();
     expect(ownerIds).toEqual(['dash-miner', 'dash-org']);
 
     // A different org member (not owner / admin of anything) can EDIT the
@@ -1426,21 +1763,27 @@ describe('agent tool: list_dashboards', () => {
     // whole point of mutableOnly: the agent must not surface a dashboard it
     // would be 403'd on by update_dashboard_filter, but "editable" is no
     // longer synonymous with "owner or admin" for org-scope resources.
-    const asViewer = await runAgentTool(env, makeIdentity({ sub: 'u-viewer' }), undefined, 'list_dashboards', {});
+    const asViewer = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-viewer' }),
+      undefined,
+      'list_dashboards',
+      {}
+    );
     expect(asViewer.error).toBeUndefined();
-    expect((asViewer as { dashboards: Array<{ id: string }> }).dashboards.map((d) => d.id)).toEqual(['dash-org']);
+    expect((asViewer as { dashboards: Array<{ id: string }> }).dashboards.map((d) => d.id)).toEqual(
+      ['dash-org']
+    );
   });
 
   test('matches the user-named title by case-insensitive substring keyword', async () => {
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'list_dashboards',
-      { query: 'MINER' }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'list_dashboards', {
+      query: 'MINER'
+    });
     expect(result.error).toBeUndefined();
-    const out = result as { dashboards: Array<{ id: string; title: string; folderId: string | null; updatedAt: string }> };
+    const out = result as {
+      dashboards: Array<{ id: string; title: string; folderId: string | null; updatedAt: string }>;
+    };
     expect(out.dashboards).toHaveLength(1);
     expect(out.dashboards[0].id).toBe('dash-miner');
     // The model-facing payload is lean: only id/title/folderId/updatedAt.
@@ -1448,13 +1791,9 @@ describe('agent tool: list_dashboards', () => {
   });
 
   test('returns an empty list (not an error) for a keyword that matches nothing', async () => {
-    const result = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'list_dashboards',
-      { query: 'there is no dashboard with this title' }
-    );
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'list_dashboards', {
+      query: 'there is no dashboard with this title'
+    });
     expect(result.error).toBeUndefined();
     expect((result as { dashboards: Array<unknown> }).dashboards).toEqual([]);
   });
@@ -1465,22 +1804,23 @@ describe('agent tool: list_dashboards', () => {
     // in context. The agent must (1) list_dashboards to resolve the title →
     // id, then (2) call update_dashboard_filter with that id — no id from the
     // user, no guessing.
-    const list = await runAgentTool(env, makeIdentity(), undefined, 'list_dashboards', { query: 'miner' });
+    const list = await runAgentTool(env, makeIdentity(), undefined, 'list_dashboards', {
+      query: 'miner'
+    });
     expect(list.error).toBeUndefined();
     const id = (list as { dashboards: Array<{ id: string }> }).dashboards[0]?.id;
     expect(id).toBe('dash-miner');
 
     // No `value` → only the variable is created (no chart refresh / connection
     // needed), which is enough to prove the two-step wiring.
-    const update = await runAgentTool(
-      env,
-      makeIdentity(),
-      undefined,
-      'update_dashboard_filter',
-      { dashboardId: id, variableName: 'chain_filter' }
-    );
+    const update = await runAgentTool(env, makeIdentity(), undefined, 'update_dashboard_filter', {
+      dashboardId: id,
+      variableName: 'chain_filter'
+    });
     expect(update.error).toBeUndefined();
-    expect((update as { dashboardId: string; variable: { name: string } }).dashboardId).toBe('dash-miner');
+    expect((update as { dashboardId: string; variable: { name: string } }).dashboardId).toBe(
+      'dash-miner'
+    );
     expect((update as { variable: { name: string } }).variable.name).toBe('chain_filter');
 
     // Confirm the variable actually landed on the resolved dashboard.
@@ -1501,15 +1841,24 @@ describe('render_dashboard save path (internal compose)', () => {
   beforeEach(BASE_FIXTURES);
 
   function dashboardTool() {
-    const tools = createAgentTools(
-      env,
-      makeIdentity(),
-      { onToolStart() {}, onToolComplete() {} },
-      { sessionId: 's-save' }
-    );
-    const tool = tools.find((t) => t.name === 'render_dashboard');
-    expect(tool).toBeTruthy();
-    return tool!;
+    // Frozen path (Batch App-3): render_dashboard is no longer bound in
+    // createAgentTools, so drive the frozen runner directly.
+    return {
+      execute: async (args: Record<string, unknown>) => {
+        try {
+          return await runAgentTool(
+            env,
+            makeIdentity(),
+            undefined,
+            'render_dashboard',
+            args,
+            's-save'
+          );
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    };
   }
 
   test('save persists the dashboard with report and announcement', async () => {
@@ -1518,7 +1867,12 @@ describe('render_dashboard save path (internal compose)', () => {
         version: '1',
         title: 'Weekly traffic',
         sections: [
-          { type: 'chart', title: 'PV', chart_type: 'bar', query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' } }
+          {
+            type: 'chart',
+            title: 'PV',
+            chart_type: 'bar',
+            query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' }
+          }
         ]
       }),
       save: { title: 'Weekly traffic', reportMarkdown: '# Weekly\nPV is up.' }
@@ -1539,11 +1893,15 @@ describe('render_dashboard save path (internal compose)', () => {
     const sections = result.sections as Array<{ chartId: string }>;
     const links = await env.DB.prepare(
       'SELECT chart_id AS chartId FROM dashboard_charts WHERE dashboard_id = ? ORDER BY position'
-    ).bind(saved.dashboardId).all<{ chartId: string | null }>();
+    )
+      .bind(saved.dashboardId)
+      .all<{ chartId: string | null }>();
     expect(links.results.map((r) => r.chartId)).toEqual([sections[0].chartId]);
     const report = await env.DB.prepare(
       'SELECT markdown FROM dashboard_reports WHERE dashboard_id = ?'
-    ).bind(saved.dashboardId).first<{ markdown: string }>();
+    )
+      .bind(saved.dashboardId)
+      .first<{ markdown: string }>();
     expect(report?.markdown).toBe('# Weekly\nPV is up.');
   });
 
@@ -1553,15 +1911,15 @@ describe('render_dashboard save path (internal compose)', () => {
       dslJson: JSON.stringify({
         version: '1',
         title: 'Weekly traffic',
-        sections: [
-          { type: 'chart', title: 'PV', chart_type: 'bar', query: { sql: 'SELECT 1' } }
-        ]
+        sections: [{ type: 'chart', title: 'PV', chart_type: 'bar', query: { sql: 'SELECT 1' } }]
       }),
       save: { title: 'Weekly traffic' }
     })) as Record<string, unknown>;
     expect(typeof result.error).toBe('string');
     expect(result.error as string).toContain('Nothing to save');
-    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM dashboards').first<{ n: number }>();
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM dashboards').first<{
+      n: number;
+    }>();
     expect(count?.n).toBe(0);
   });
 
@@ -1574,13 +1932,20 @@ describe('render_dashboard save path (internal compose)', () => {
         version: '1',
         title: 'Weekly traffic',
         sections: [
-          { type: 'chart', title: 'PV', chart_type: 'bar', query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' } }
+          {
+            type: 'chart',
+            title: 'PV',
+            chart_type: 'bar',
+            query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' }
+          }
         ]
       }),
       save: { title: 'Weekly traffic', projectId: 'p-2' }
     })) as Record<string, unknown>;
     expect(result.error).toBeUndefined();
-    expect((result.saved as { dashboard: { title: string } }).dashboard.title).toBe('Weekly traffic');
+    expect((result.saved as { dashboard: { title: string } }).dashboard.title).toBe(
+      'Weekly traffic'
+    );
   });
 });
 
@@ -1645,7 +2010,8 @@ CREATE TABLE IF NOT EXISTS volume_folders (
     const store = new Map(Object.entries(objects));
     return {
       async send(command: any): Promise<any> {
-        if (command.constructor.name !== 'GetObjectCommand') throw new Error('unexpected S3 command');
+        if (command.constructor.name !== 'GetObjectCommand')
+          throw new Error('unexpected S3 command');
         const hit = store.get(`${command.input.Bucket}/${command.input.Key}`);
         if (hit === undefined) throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey' });
         const bytes = new TextEncoder().encode(hit);
@@ -1661,14 +2027,16 @@ CREATE TABLE IF NOT EXISTS volume_folders (
     };
   }
 
-  async function seedDocument(opts: {
-    id?: string;
-    orgId?: string;
-    userId?: string;
-    name?: string;
-    expiresAt?: string;
-    ephemeral?: boolean;
-  } = {}): Promise<string> {
+  async function seedDocument(
+    opts: {
+      id?: string;
+      orgId?: string;
+      userId?: string;
+      name?: string;
+      expiresAt?: string;
+      ephemeral?: boolean;
+    } = {}
+  ): Promise<string> {
     const id = opts.id ?? crypto.randomUUID();
     const now = new Date().toISOString();
     await env.DB.prepare(
@@ -1729,8 +2097,18 @@ CREATE TABLE IF NOT EXISTS volume_folders (
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
-        'docrow-cached', 'org-1', 'u-owner', 'doc-cached', 'cached.pdf', 'application/pdf',
-        's3://chainlake-agent-files/derived/org-1/cached/parsed.md', 'ready', 'docling', 1, now, now
+        'docrow-cached',
+        'org-1',
+        'u-owner',
+        'doc-cached',
+        'cached.pdf',
+        'application/pdf',
+        's3://chainlake-agent-files/derived/org-1/cached/parsed.md',
+        'ready',
+        'docling',
+        1,
+        now,
+        now
       )
       .run();
     const { __setAgentS3ClientForTests } = await import('./service');
@@ -1744,7 +2122,9 @@ CREATE TABLE IF NOT EXISTS volume_folders (
     const realFetch = globalThis.fetch;
     (globalThis as unknown as { fetch: unknown }).fetch = (async () => {
       fetchCalls += 1;
-      return new Response(JSON.stringify({ text: 'should not be used', engine: 'pypdf' }), { status: 200 });
+      return new Response(JSON.stringify({ text: 'should not be used', engine: 'pypdf' }), {
+        status: 200
+      });
     }) as unknown as typeof fetch;
     try {
       const result = await runAgentTool(env, makeIdentity(), undefined, 'read_upload_document', {
@@ -1808,20 +2188,21 @@ describe('agent tool — no visible data source', () => {
     // Replace the org-scoped dc-1 with a personal-scope one owned by
     // u-owner; u-stranger is in the same org but not the owner, so they
     // fail the personal visibility rule.
-    await env.DB.prepare("DELETE FROM resource_permissions WHERE resource_type = 'data_source' AND resource_id = 'dc-1'").run();
+    await env.DB.prepare(
+      "DELETE FROM resource_permissions WHERE resource_type = 'data_source' AND resource_id = 'dc-1'"
+    ).run();
     await env.DB.prepare("DELETE FROM data_connections WHERE id = 'dc-1'").run();
-    await seedDataConnection({ id: 'dc-1', orgId: 'org-1', scope: 'personal', createdBy: 'u-owner' });
+    await seedDataConnection({
+      id: 'dc-1',
+      orgId: 'org-1',
+      scope: 'personal',
+      createdBy: 'u-owner'
+    });
   });
 
   test('runAgentTool rejects with the access-denied message for a caller with no visible data source', async () => {
     await expect(
-      runAgentTool(
-        env,
-        makeIdentity({ sub: 'u-stranger' }),
-        undefined,
-        'list_databases',
-        {}
-      )
+      runAgentTool(env, makeIdentity({ sub: 'u-stranger' }), undefined, 'list_databases', {})
     ).rejects.toThrow('You do not have access to any data source configured in this workspace.');
   });
 
@@ -1846,7 +2227,13 @@ describe('agent tool — no visible data source', () => {
     // get_current_time is pure clock math — it must never be gated behind
     // connection resolution (regression: it used to throw the data-source
     // denial in empty projects, leaving the agent unable to anchor "now").
-    const result = await runAgentTool(env, makeIdentity({ sub: 'u-stranger' }), undefined, 'get_current_time', {});
+    const result = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-stranger' }),
+      undefined,
+      'get_current_time',
+      {}
+    );
     expect(result.error).toBeUndefined();
     expect(typeof result.iso).toBe('string');
     expect(typeof result.unix).toBe('number');
@@ -1864,7 +2251,10 @@ describe('metric pattern tracker integration', () => {
     // We can't call runAgentTool from inside the createTool wrapper here
     // (that wraps audit + tracker.record), so we drive the tracker
     // directly to verify the public contract the system prompt depends on.
-    const first = metricPatternTracker.record('thread-1', 'SELECT SUM(amount) FROM default.analytics.orders');
+    const first = metricPatternTracker.record(
+      'thread-1',
+      'SELECT SUM(amount) FROM default.analytics.orders'
+    );
     expect(first?.count).toBe(1);
     expect(metricPatternTracker.hint('thread-1')).toBeNull();
     metricPatternTracker.record('thread-1', 'SELECT SUM(amount) FROM default.analytics.orders');
@@ -1892,7 +2282,7 @@ describe('metric pattern tracker integration', () => {
 // ---------------------------------------------------------------------------
 
 describe('agent tool registration', () => {
-  test('define_model, define_metric, update_dashboard_filter use substantive; render_dashboard and the read tools use navigation; retired render names are gone', () => {
+  test('define_model, define_metric use substantive and the read tools use navigation; frozen dashboard creation tools and retired render names are gone; app tools are bound', () => {
     // We don't import createAgentTools here (it would pull in the whole LangChain
     // tool wiring), but the function we just tested is dispatched from the same
     // createTool entry — and the test below locks the tool name -> category map
@@ -1900,8 +2290,9 @@ describe('agent tool registration', () => {
     const expectedCategoryByTool: Record<string, 'substantive' | 'navigation'> = {
       define_model: 'substantive',
       define_metric: 'substantive',
-      update_dashboard_filter: 'substantive',
-      render_dashboard: 'navigation',
+      render_app: 'substantive',
+      get_app_spec: 'navigation',
+      patch_app: 'substantive',
       read_upload_document: 'navigation',
       search_knowledge: 'navigation',
       list_dashboards: 'navigation',
@@ -1915,13 +2306,25 @@ describe('agent tool registration', () => {
       request_dataset_purge: 'substantive'
     };
     // Re-derive the category via the same registry the service uses.
-    const tools = createAgentTools(env, makeIdentity(), { onToolStart() {}, onToolComplete() {} }, { sessionId: 't' });
+    const tools = createAgentTools(
+      env,
+      makeIdentity(),
+      { onToolStart() {}, onToolComplete() {} },
+      { sessionId: 't' }
+    );
     for (const [name, expected] of Object.entries(expectedCategoryByTool)) {
       const tool = tools.find((t) => t.name === name);
       expect(tool).toBeTruthy();
       expect(tool!.category).toBe(expected);
     }
-    for (const retired of ['render_chart', 'render_query_metric', 'compose_dashboard']) {
+    for (const retired of [
+      'render_chart',
+      'render_query_metric',
+      'compose_dashboard',
+      'render_dashboard',
+      'create_dashboard_from_spec',
+      'update_dashboard_filter'
+    ]) {
       expect(tools.find((t) => t.name === retired)).toBeUndefined();
     }
   });
@@ -1934,10 +2337,21 @@ describe('agent tool registration', () => {
 describe('multi-source routing', () => {
   beforeEach(async () => {
     await BASE_FIXTURES();
-    await seedDataConnection({ id: 'dc-pg', orgId: 'org-1', scope: 'org', createdBy: 'u-owner', dbType: 'postgres', name: 'Warehouse PG' });
+    await seedDataConnection({
+      id: 'dc-pg',
+      orgId: 'org-1',
+      scope: 'org',
+      createdBy: 'u-owner',
+      dbType: 'postgres',
+      name: 'Warehouse PG'
+    });
     // Force recency order — getDefaultConnection picks the latest visible.
-    await env.DB.prepare("UPDATE data_connections SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = 'dc-1'").run();
-    await env.DB.prepare("UPDATE data_connections SET created_at = '2026-06-01T00:00:00.000Z' WHERE id = 'dc-pg'").run();
+    await env.DB.prepare(
+      "UPDATE data_connections SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = 'dc-1'"
+    ).run();
+    await env.DB.prepare(
+      "UPDATE data_connections SET created_at = '2026-06-01T00:00:00.000Z' WHERE id = 'dc-pg'"
+    ).run();
   });
 
   test('explicit dataConnectionId routes the query to that source', async () => {
@@ -1954,9 +2368,9 @@ describe('multi-source routing', () => {
     // Silent fallback executed ClickHouse SQL on PostgreSQL (or vice versa).
     // With >1 routable source the call must name one explicitly.
     const { resolveToolConnection } = await import('./tools');
-    await expect(
-      resolveToolConnection(env, makeIdentity(), { sql: 'SELECT 1' })
-    ).rejects.toThrow(/Multiple data sources.*dataConnectionId/);
+    await expect(resolveToolConnection(env, makeIdentity(), { sql: 'SELECT 1' })).rejects.toThrow(
+      /Multiple data sources.*dataConnectionId/
+    );
   });
 
   test('omitted dataConnectionId with a single visible source still defaults silently', async () => {
@@ -1973,22 +2387,37 @@ describe('multi-source routing', () => {
     const now = new Date().toISOString();
     await env.DB.prepare(
       "INSERT INTO workspace_datasets (id, org_id, name, current_version_id, status, created_by, created_at, updated_at) VALUES (?, 'org-1', 'Orders', ?, 'ready', 'u-owner', ?, ?)"
-    ).bind(datasetId, versionId, now, now).run();
+    )
+      .bind(datasetId, versionId, now, now)
+      .run();
     await env.DB.prepare(
       `INSERT INTO workspace_dataset_versions
         (id, dataset_id, org_id, version_number, storage_key, transform_sql, source_refs_json, schema_json, row_count, size_bytes, sha256, status, created_by, created_at)
        VALUES (?, ?, 'org-1', 1, ?, 'SELECT 1', '[]', '[]', 1, 1, 'hash', 'ready', 'u-owner', ?)`
-    ).bind(versionId, datasetId, datasetVersionStorageKey('org-1', datasetId, versionId), now).run();
-    await upsertResourcePermission(env, { resourceType: 'dataset', resourceId: datasetId, orgId: 'org-1', ownerUserId: 'u-owner', scope: 'org' });
+    )
+      .bind(versionId, datasetId, datasetVersionStorageKey('org-1', datasetId, versionId), now)
+      .run();
+    await upsertResourcePermission(env, {
+      resourceType: 'dataset',
+      resourceId: datasetId,
+      orgId: 'org-1',
+      ownerUserId: 'u-owner',
+      scope: 'org'
+    });
     await env.DB.prepare(
       `INSERT INTO agent_uploads (id, org_id, user_id, name, mime, size_bytes, storage_key, table_slug, kind, status, schema_json, expires_at, created_at, is_ephemeral)
        VALUES ('upload-table', 'org-1', 'u-owner', 'table.csv', 'text/csv', 1, 'uploads/table.csv', 'table_csv', 'table', 'ready', '[{"name":"sheet","columns":[{"name":"id","type":"BIGINT"}]}]', '9999-12-31T00:00:00.000Z', ?, 0)`
-    ).bind(now).run();
+    )
+      .bind(now)
+      .run();
 
     const { resolveToolConnection } = await import('./tools');
-    await expect(resolveToolConnection(env, makeIdentity(), { sql: 'SELECT 1' }))
-      .rejects.toThrow(/Workspace datasets.*Files|Files.*Workspace datasets/);
-    const explicit = await resolveToolConnection(env, makeIdentity(), { dataConnectionId: '__workspace_datasets__' });
+    await expect(resolveToolConnection(env, makeIdentity(), { sql: 'SELECT 1' })).rejects.toThrow(
+      /Workspace datasets.*Files|Files.*Workspace datasets/
+    );
+    const explicit = await resolveToolConnection(env, makeIdentity(), {
+      dataConnectionId: '__workspace_datasets__'
+    });
     expect(explicit.connection.workspaceDatasetCatalog?.versions.size).toBe(1);
   });
 
@@ -2000,7 +2429,12 @@ describe('multi-source routing', () => {
       })
     ).rejects.toThrow('list_data_sources');
     // Personal source owned by someone else is invisible to u-owner.
-    await seedDataConnection({ id: 'dc-hidden', orgId: 'org-1', scope: 'personal', createdBy: 'u-other' });
+    await seedDataConnection({
+      id: 'dc-hidden',
+      orgId: 'org-1',
+      scope: 'personal',
+      createdBy: 'u-other'
+    });
     await expect(
       runAgentTool(env, makeIdentity(), undefined, 'run_select_query', {
         sql: 'SELECT 1',
@@ -2016,12 +2450,22 @@ describe('multi-source routing', () => {
     };
     const byId = new Map(result.sources.map((s) => [s.id, s]));
     expect(byId.get('dc-1')).toMatchObject({ name: 'DB', dbType: 'clickhouse', isDefault: false });
-    expect(byId.get('dc-pg')).toMatchObject({ name: 'Warehouse PG', dbType: 'postgres', isDefault: true });
+    expect(byId.get('dc-pg')).toMatchObject({
+      name: 'Warehouse PG',
+      dbType: 'postgres',
+      isDefault: true
+    });
   });
 
   test('list_data_sources with zero sources returns an empty list, not a denial', async () => {
     await env.DB.prepare("DELETE FROM data_connections WHERE id IN ('dc-1', 'dc-pg')").run();
-    const result = (await runAgentTool(env, makeIdentity(), undefined, 'list_data_sources', {})) as {
+    const result = (await runAgentTool(
+      env,
+      makeIdentity(),
+      undefined,
+      'list_data_sources',
+      {}
+    )) as {
       sources: unknown[];
     };
     expect(result.sources).toEqual([]);
@@ -2046,7 +2490,12 @@ describe('cross-source miss guidance', () => {
   // requested database. Keyed on each connection's config tag (the real
   // metadata endpoint receives the connection config as query params).
   const TREES: Record<string, { databases: Array<{ name: string; has_schemas: boolean }> }> = {
-    pg: { databases: [{ name: 'chainlake', has_schemas: false }, { name: 'emptydb', has_schemas: false }] },
+    pg: {
+      databases: [
+        { name: 'chainlake', has_schemas: false },
+        { name: 'emptydb', has_schemas: false }
+      ]
+    },
     ch: { databases: [{ name: 'chui', has_schemas: false }] }
   };
   const TABLES: Record<string, Array<{ name: string; type: string }>> = {
@@ -2057,24 +2506,42 @@ describe('cross-source miss guidance', () => {
 
   beforeEach(async () => {
     await BASE_FIXTURES();
-    await seedDataConnection({ id: 'dc-pg', orgId: 'org-1', scope: 'org', createdBy: 'u-owner', dbType: 'postgres', name: 'Warehouse PG', configJson: '{"tag":"pg"}' });
-    await env.DB.prepare("UPDATE data_connections SET config_json = '{\"tag\":\"ch\"}' WHERE id = 'dc-1'").run();
-    await env.DB.prepare("UPDATE data_connections SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = 'dc-1'").run();
-    await env.DB.prepare("UPDATE data_connections SET created_at = '2026-06-01T00:00:00.000Z' WHERE id = 'dc-pg'").run();
+    await seedDataConnection({
+      id: 'dc-pg',
+      orgId: 'org-1',
+      scope: 'org',
+      createdBy: 'u-owner',
+      dbType: 'postgres',
+      name: 'Warehouse PG',
+      configJson: '{"tag":"pg"}'
+    });
+    await env.DB.prepare(
+      'UPDATE data_connections SET config_json = \'{"tag":"ch"}\' WHERE id = \'dc-1\''
+    ).run();
+    await env.DB.prepare(
+      "UPDATE data_connections SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = 'dc-1'"
+    ).run();
+    await env.DB.prepare(
+      "UPDATE data_connections SET created_at = '2026-06-01T00:00:00.000Z' WHERE id = 'dc-pg'"
+    ).run();
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (input: unknown) => {
       const url = String(input);
       if (url.includes('/connectors/metadata/tree')) {
         const tag = new URL(url).searchParams.get('tag') ?? '';
         const body = TREES[tag] ?? { databases: [] };
-        return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+        return new Response(JSON.stringify(body), {
+          headers: { 'content-type': 'application/json' }
+        });
       }
       if (url.includes('/connectors/metadata/tables')) {
         const parsed = new URL(url);
         const tag = parsed.searchParams.get('tag') ?? '';
         const database = parsed.searchParams.get('database') ?? '';
         const tables = TABLES[`${tag}/${database}`] ?? [];
-        return new Response(JSON.stringify({ tables }), { headers: { 'content-type': 'application/json' } });
+        return new Response(JSON.stringify({ tables }), {
+          headers: { 'content-type': 'application/json' }
+        });
       }
       return realFetch(input as never);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2094,7 +2561,10 @@ describe('cross-source miss guidance', () => {
     // dc-pg (postgres) is the named source here; chui lives on dc-1 (clickhouse).
     // (Two sources are visible, so the id must be explicit — see multi-source routing.)
     await expect(
-      runAgentTool(env, makeIdentity(), undefined, 'list_tables', { database: 'chui', dataConnectionId: 'dc-pg' })
+      runAgentTool(env, makeIdentity(), undefined, 'list_tables', {
+        database: 'chui',
+        dataConnectionId: 'dc-pg'
+      })
     ).rejects.toThrow('dc-1');
   });
 
@@ -2136,7 +2606,10 @@ describe('cross-source miss guidance', () => {
 
   test('unknown database throws instead of returning a misleading empty list', async () => {
     await expect(
-      runAgentTool(env, makeIdentity(), undefined, 'list_tables', { database: 'nope', dataConnectionId: 'dc-pg' })
+      runAgentTool(env, makeIdentity(), undefined, 'list_tables', {
+        database: 'nope',
+        dataConnectionId: 'dc-pg'
+      })
     ).rejects.toThrow(/not found|list_databases/i);
   });
 });
@@ -2145,15 +2618,24 @@ describe('unified render_dashboard (Phase 1)', () => {
   beforeEach(BASE_FIXTURES);
 
   function renderDashboardTool() {
-    const tools = createAgentTools(
-      env,
-      makeIdentity(),
-      { onToolStart() {}, onToolComplete() {} },
-      { sessionId: 's-dash' }
-    );
-    const tool = tools.find((t) => t.name === 'render_dashboard');
-    expect(tool).toBeTruthy();
-    return tool!;
+    // Frozen path (Batch App-3): render_dashboard is no longer bound in
+    // createAgentTools, so drive the frozen runner directly.
+    return {
+      execute: async (args: Record<string, unknown>) => {
+        try {
+          return await runAgentTool(
+            env,
+            makeIdentity(),
+            undefined,
+            'render_dashboard',
+            args,
+            's-dash'
+          );
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    };
   }
 
   test('sql section executes server-side and embeds data with query stripped', async () => {
@@ -2162,7 +2644,12 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Wallet',
         sections: [
-          { type: 'chart', title: 'Inflow', chart_type: 'bar', query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' } }
+          {
+            type: 'chart',
+            title: 'Inflow',
+            chart_type: 'bar',
+            query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2171,7 +2658,13 @@ describe('unified render_dashboard (Phase 1)', () => {
     expect(sections).toHaveLength(1);
     expect(sections[0].status).toBe('success');
     expect(typeof sections[0].chartId).toBe('string');
-    const dsl = result.dsl as { sections: Array<{ data: { series: Array<{ name: string; data: number[] }> }; query?: unknown; query_id?: string }> };
+    const dsl = result.dsl as {
+      sections: Array<{
+        data: { series: Array<{ name: string; data: number[] }> };
+        query?: unknown;
+        query_id?: string;
+      }>;
+    };
     expect(dsl.sections[0].data.series).toEqual([{ name: 'metric_value', data: [100] }]);
     expect(dsl.sections[0].query).toBeUndefined();
     expect(typeof dsl.sections[0].query_id).toBe('string');
@@ -2185,22 +2678,25 @@ describe('unified render_dashboard (Phase 1)', () => {
   test('metric section reuses the metric engine asset without double-insert', async () => {
     const { modelId } = await seedModel();
     const { metricId } = await seedMetric({ modelId });
-    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM charts')
-      .first<{ n: number }>();
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM charts').first<{ n: number }>();
     const result = (await renderDashboardTool().execute({
       dslJson: JSON.stringify({
         version: '1',
         title: 'Wallet',
         sections: [
-          { type: 'chart', title: 'Inflow', chart_type: 'bar', query: { metric: { metricId, groupBy: ['chain'] } } }
+          {
+            type: 'chart',
+            title: 'Inflow',
+            chart_type: 'bar',
+            query: { metric: { metricId, groupBy: ['chain'] } }
+          }
         ]
       })
     })) as Record<string, unknown>;
     expect(result.ok).toBe(true);
     const sections = result.sections as Array<Record<string, unknown>>;
     expect(sections[0].status).toBe('success');
-    const after = await env.DB.prepare('SELECT COUNT(*) AS n FROM charts')
-      .first<{ n: number }>();
+    const after = await env.DB.prepare('SELECT COUNT(*) AS n FROM charts').first<{ n: number }>();
     // Exactly one chart row: the handler's own (no duplicate from the section loop).
     expect((after?.n ?? 0) - (before?.n ?? 0)).toBe(1);
     const dsl = result.dsl as { sections: Array<{ data: { series: unknown[] } }> };
@@ -2217,7 +2713,12 @@ describe('unified render_dashboard (Phase 1)', () => {
         title: 'Wallet',
         sections: [
           { type: 'chart', title: 'Bad', chart_type: 'bar', query: { sql: 'SELECT 1' } },
-          { type: 'chart', title: 'Good', chart_type: 'bar', query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' } }
+          {
+            type: 'chart',
+            title: 'Good',
+            chart_type: 'bar',
+            query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2239,7 +2740,10 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Big',
         sections: Array.from({ length: 9 }, (_, i) => ({
-          type: 'chart', title: `C${i}`, chart_type: 'bar', query: { sql: 'SELECT 1' }
+          type: 'chart',
+          title: `C${i}`,
+          chart_type: 'bar',
+          query: { sql: 'SELECT 1' }
         }))
       })
     })) as Record<string, unknown>;
@@ -2253,7 +2757,12 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Wallet',
         sections: [
-          { type: 'chart', title: 'Inflow', chart_type: 'bar', query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' } }
+          {
+            type: 'chart',
+            title: 'Inflow',
+            chart_type: 'bar',
+            query: { sql: 'SELECT chain, sum(amount) FROM t GROUP BY chain' }
+          }
         ]
       }),
       save: { title: 'Wallet board' }
@@ -2275,8 +2784,18 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Mixed',
         sections: [
-          { type: 'chart', title: 'A', chart_type: 'bar', query: { sql: 'SELECT a, sum(b) FROM tbl_one GROUP BY a' } },
-          { type: 'chart', title: 'B', chart_type: 'bar', query: { sql: 'SELECT x, sum(y) FROM tbl_two GROUP BY x' } }
+          {
+            type: 'chart',
+            title: 'A',
+            chart_type: 'bar',
+            query: { sql: 'SELECT a, sum(b) FROM tbl_one GROUP BY a' }
+          },
+          {
+            type: 'chart',
+            title: 'B',
+            chart_type: 'bar',
+            query: { sql: 'SELECT x, sum(y) FROM tbl_two GROUP BY x' }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2293,8 +2812,18 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Single',
         sections: [
-          { type: 'chart', title: 'A', chart_type: 'bar', query: { sql: 'SELECT a, sum(b) FROM tbl_one GROUP BY a' } },
-          { type: 'chart', title: 'B', chart_type: 'bar', query: { sql: 'SELECT a, sum(c) FROM tbl_one GROUP BY a' } }
+          {
+            type: 'chart',
+            title: 'A',
+            chart_type: 'bar',
+            query: { sql: 'SELECT a, sum(b) FROM tbl_one GROUP BY a' }
+          },
+          {
+            type: 'chart',
+            title: 'B',
+            chart_type: 'bar',
+            query: { sql: 'SELECT a, sum(c) FROM tbl_one GROUP BY a' }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2339,7 +2868,12 @@ describe('unified render_dashboard (Phase 1)', () => {
         version: '1',
         title: 'Static',
         sections: [
-          { type: 'chart', title: 'C', chart_type: 'bar', data: { categories: ['a'], series: [{ name: 's', data: [1] }] } }
+          {
+            type: 'chart',
+            title: 'C',
+            chart_type: 'bar',
+            data: { categories: ['a'], series: [{ name: 's', data: [1] }] }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2379,19 +2913,35 @@ describe('scan-limit guidance', () => {
         stats: {}
       })
     );
-    const tools = createAgentTools(
-      env,
-      makeIdentity(),
-      { onToolStart() {}, onToolComplete() {} },
-      { sessionId: 's-empty' }
-    );
-    const tool = tools.find((t) => t.name === 'render_dashboard');
-    const result = (await tool!.execute({
+    const tool = {
+      // Frozen path (Batch App-3): render_dashboard is no longer bound in
+      // createAgentTools, so drive the frozen runner directly.
+      execute: async (args: Record<string, unknown>) => {
+        try {
+          return await runAgentTool(
+            env,
+            makeIdentity(),
+            undefined,
+            'render_dashboard',
+            args,
+            's-empty'
+          );
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    };
+    const result = (await tool.execute({
       dslJson: JSON.stringify({
         version: '1',
         title: 'Empty',
         sections: [
-          { type: 'chart', title: 'Inflow', chart_type: 'bar', query: { metric: { metricId, groupBy: ['chain'] } } }
+          {
+            type: 'chart',
+            title: 'Inflow',
+            chart_type: 'bar',
+            query: { metric: { metricId, groupBy: ['chain'] } }
+          }
         ]
       })
     })) as Record<string, unknown>;
@@ -2407,7 +2957,9 @@ describe('scan-limit guidance', () => {
     // breach; the wrapper must translate it into error + retry guidance
     // instead of a bare error the model would retry verbatim.
     queryConnectorSpy.mockImplementationOnce(() =>
-      Promise.reject(new Error('Connector error (500): Code: 159. max_bytes_to_read (1.00 GiB) exceeded'))
+      Promise.reject(
+        new Error('Connector error (500): Code: 159. max_bytes_to_read (1.00 GiB) exceeded')
+      )
     );
     const tools = createAgentTools(
       env,
@@ -2495,33 +3047,50 @@ describe('Batch 5 — dashboard spec patch tools', () => {
       scope: 'personal',
       sharedWithUsers: ['u-viewer']
     });
-    const editor = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'get_dashboard_spec', { dashboardId: 'd-spec' });
+    const editor = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'get_dashboard_spec',
+      { dashboardId: 'd-spec' }
+    );
     expect(editor).toMatchObject({ ok: true, readOnly: false, baseVersion: 0 });
     expect((editor.spec as { title: string }).title).toBe('Board');
 
-    const viewer = await runAgentTool(env, makeIdentity({ sub: 'u-viewer' }), undefined, 'get_dashboard_spec', { dashboardId: 'd-spec' });
+    const viewer = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-viewer' }),
+      undefined,
+      'get_dashboard_spec',
+      { dashboardId: 'd-spec' }
+    );
     // Nothing published yet (direct SQL seed skips the v1 seed): honest error.
     expect(viewer).toMatchObject({ ok: false });
   });
 
   test('patch applies ops, bumps rev, and returns summary + inverse + announcement', async () => {
     await seedV2Board('d-patch', 'Board');
-    const result = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-patch',
-      baseVersion: 0,
-      opsJson: JSON.stringify([
-        { op: 'set_title', title: 'Renamed' },
-        { op: 'add_card', card: { id: 'c2', kind: 'text', markdown: 'second' } }
-      ])
-    });
+    const result = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-patch',
+        baseVersion: 0,
+        opsJson: JSON.stringify([
+          { op: 'set_title', title: 'Renamed' },
+          { op: 'add_card', card: { id: 'c2', kind: 'text', markdown: 'second' } }
+        ])
+      }
+    );
     expect(result).toMatchObject({ ok: true, appliedCount: 2, baseVersion: 1 });
-    expect(result.summary).toEqual([
-      'Renamed dashboard to "Renamed"',
-      'Added text card "c2"'
-    ]);
+    expect(result.summary).toEqual(['Renamed dashboard to "Renamed"', 'Added text card "c2"']);
     expect(Array.isArray(result.inverseOps)).toBe(true);
     expect(typeof result.announcement).toBe('string');
-    const stored = await env.DB.prepare('SELECT dsl_json AS d, dsl_rev AS r FROM dashboards WHERE id = ?')
+    const stored = await env.DB.prepare(
+      'SELECT dsl_json AS d, dsl_rev AS r FROM dashboards WHERE id = ?'
+    )
       .bind('d-patch')
       .first<{ d: string; r: number }>();
     expect(stored?.r).toBe(1);
@@ -2535,11 +3104,17 @@ describe('Batch 5 — dashboard spec patch tools', () => {
       baseVersion: 0,
       opsJson: JSON.stringify([{ op: 'set_title', title: 'First' }])
     });
-    const stale = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-stale',
-      baseVersion: 0,
-      opsJson: JSON.stringify([{ op: 'set_title', title: 'Second' }])
-    });
+    const stale = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-stale',
+        baseVersion: 0,
+        opsJson: JSON.stringify([{ op: 'set_title', title: 'Second' }])
+      }
+    );
     expect(stale).toMatchObject({ ok: false, stale: true, baseVersion: 1 });
     expect((stale.spec as { title: string }).title).toBe('First');
   });
@@ -2554,19 +3129,31 @@ describe('Batch 5 — dashboard spec patch tools', () => {
       scope: 'personal',
       sharedWithUsers: ['u-viewer']
     });
-    const bad = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-err',
-      baseVersion: 0,
-      opsJson: JSON.stringify([{ op: 'remove_card', cardId: 'nope' }])
-    });
+    const bad = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-err',
+        baseVersion: 0,
+        opsJson: JSON.stringify([{ op: 'remove_card', cardId: 'nope' }])
+      }
+    );
     expect(bad.ok).toBe(false);
     expect(typeof bad.error).toBe('string');
 
-    const denied = await runAgentTool(env, makeIdentity({ sub: 'u-viewer', organizationRole: 'org:member' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-err',
-      baseVersion: 0,
-      opsJson: JSON.stringify([{ op: 'set_title', title: 'Nope' }])
-    });
+    const denied = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-viewer', organizationRole: 'org:member' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-err',
+        baseVersion: 0,
+        opsJson: JSON.stringify([{ op: 'set_title', title: 'Nope' }])
+      }
+    );
     expect(denied).toMatchObject({ ok: false });
     expect(String(denied.error)).toMatch(/read-only/i);
   });
@@ -2575,56 +3162,87 @@ describe('Batch 5 — dashboard spec patch tools', () => {
     await seedV2Board('d-trial', 'Board');
     const { metricId } = await seedMetricStack();
     // Bogus metric id: trial must fail and the draft must be untouched.
-    const failed = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-trial',
-      baseVersion: 0,
-      opsJson: JSON.stringify([
-        {
-          op: 'add_card',
-          card: {
-            id: 'c9',
-            kind: 'chart',
-            title: 'Bad metric chart',
-            inline: { viz: { type: 'bar', mapping: {} }, query: { kind: 'metric', metrics: ['m-missing'], groupBy: ['chain'] } }
+    const failed = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-trial',
+        baseVersion: 0,
+        opsJson: JSON.stringify([
+          {
+            op: 'add_card',
+            card: {
+              id: 'c9',
+              kind: 'chart',
+              title: 'Bad metric chart',
+              inline: {
+                viz: { type: 'bar', mapping: {} },
+                query: { kind: 'metric', metrics: ['m-missing'], groupBy: ['chain'] }
+              }
+            }
           }
-        }
-      ])
-    });
+        ])
+      }
+    );
     expect(failed.ok).toBe(false);
     expect(failed.failures).toHaveLength(1);
-    const stored = await env.DB.prepare('SELECT dsl_json AS d, dsl_rev AS r FROM dashboards WHERE id = ?')
+    const stored = await env.DB.prepare(
+      'SELECT dsl_json AS d, dsl_rev AS r FROM dashboards WHERE id = ?'
+    )
       .bind('d-trial')
       .first<{ d: string; r: number }>();
     expect(stored?.r).toBe(0);
 
     // Real metric: trial passes and the card lands.
-    const good = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'patch_dashboard', {
-      dashboardId: 'd-trial',
-      baseVersion: 0,
-      opsJson: JSON.stringify([
-        {
-          op: 'add_card',
-          card: {
-            id: 'c9',
-            kind: 'chart',
-            title: 'Revenue by chain',
-            inline: { viz: { type: 'bar', mapping: {} }, query: { kind: 'metric', metrics: [metricId], groupBy: ['chain'] } }
+    const good = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'patch_dashboard',
+      {
+        dashboardId: 'd-trial',
+        baseVersion: 0,
+        opsJson: JSON.stringify([
+          {
+            op: 'add_card',
+            card: {
+              id: 'c9',
+              kind: 'chart',
+              title: 'Revenue by chain',
+              inline: {
+                viz: { type: 'bar', mapping: {} },
+                query: { kind: 'metric', metrics: [metricId], groupBy: ['chain'] }
+              }
+            }
           }
-        }
-      ])
-    });
+        ])
+      }
+    );
     expect(good).toMatchObject({ ok: true, appliedCount: 1, baseVersion: 1 });
     // The trial execution is audited like previews.
-    const trials = await env.DB.prepare("SELECT source FROM queries WHERE source = 'metric_query'")
-      .all<{ source: string }>();
+    const trials = await env.DB.prepare(
+      "SELECT source FROM queries WHERE source = 'metric_query'"
+    ).all<{ source: string }>();
     expect((trials.results ?? []).length).toBeGreaterThan(0);
   });
 
   test('create_dashboard_from_spec persists a board like render_dashboard', async () => {
     await seedProject({ orgId: 'org-1', createdBy: 'u-owner' });
-    const result = await runAgentTool(env, makeIdentity({ sub: 'u-owner' }), undefined, 'create_dashboard_from_spec', {
-      dslJson: JSON.stringify({ version: '1', title: 'Spec Board', sections: [{ type: 'text', content: 'hi' }] }),
-    });
+    const result = await runAgentTool(
+      env,
+      makeIdentity({ sub: 'u-owner' }),
+      undefined,
+      'create_dashboard_from_spec',
+      {
+        dslJson: JSON.stringify({
+          version: '1',
+          title: 'Spec Board',
+          sections: [{ type: 'text', content: 'hi' }]
+        })
+      }
+    );
     expect((result as { ok: boolean }).ok ?? result.id).toBeTruthy();
   });
 });
@@ -2685,7 +3303,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
       formula: 'sum(amount) / count(*)'
     });
     expect(result.error).toBeUndefined();
-    const row = await env.DB.prepare('SELECT formula, aggregation FROM metrics WHERE model_id = ? AND name = ?')
+    const row = await env.DB.prepare(
+      'SELECT formula, aggregation FROM metrics WHERE model_id = ? AND name = ?'
+    )
       .bind(modelId, 'AOV')
       .first<{ formula: string | null; aggregation: string }>();
     expect(row?.formula).toBe('sum(amount) / count(*)');
@@ -2695,7 +3315,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
   test('slayer_search finds models by keyword with canonical slayer ids', async () => {
     await seedModel({ name: 'Orders Model' });
     stubSidecar();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'slayer_search', { q: 'orders' });
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'slayer_search', {
+      q: 'orders'
+    });
     const out = result as { hits: Array<{ kind: string; slayerId: string; modelId: string }> };
     expect(out.hits.length).toBeGreaterThan(0);
     expect(out.hits[0].kind).toBe('model');
@@ -2706,7 +3328,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
   test('slayer_inspect returns the converted document without touching the sidecar', async () => {
     const { modelId } = await seedModel();
     stubSidecar();
-    const result = await runAgentTool(env, makeIdentity(), undefined, 'slayer_inspect', { modelId });
+    const result = await runAgentTool(env, makeIdentity(), undefined, 'slayer_inspect', {
+      modelId
+    });
     const out = result as { slayer: { name: string; measures: unknown[] } };
     expect(out.slayer.name).toBe('org_org_1__Orders_Model');
     expect(sidecarCalls).toHaveLength(0);
@@ -2729,7 +3353,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
 
   test('slayer_query forwards timeGrain/timeDimension as time_dimensions', async () => {
     const { modelId } = await seedModel();
-    await env.DB.prepare(`UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`)
+    await env.DB.prepare(
+      `UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`
+    )
       .bind(
         'ordered_at',
         JSON.stringify([
@@ -2745,7 +3371,8 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
     const savedFetch = globalThis.fetch;
     try {
       globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         const method = (init?.method ?? 'GET').toUpperCase();
         sidecarCalls.push({ url, method });
         let body: unknown = null;
@@ -2755,7 +3382,8 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
           body = null;
         }
         if (url.endsWith('/query')) bodies.push(body);
-        if (url.includes('/datasources/')) return Response.json({ detail: 'not found' }, { status: 404 });
+        if (url.includes('/datasources/'))
+          return Response.json({ detail: 'not found' }, { status: 404 });
         if (url.endsWith('/datasources')) return Response.json({ status: 'created' });
         if (url.endsWith('/query')) {
           return Response.json({
@@ -2786,7 +3414,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
 
   test('slayer_query resolves timeGrain alone via the model time column', async () => {
     const { modelId } = await seedModel();
-    await env.DB.prepare(`UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`)
+    await env.DB.prepare(
+      `UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`
+    )
       .bind(
         'ordered_at',
         JSON.stringify([
@@ -2802,7 +3432,8 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
     const savedFetch = globalThis.fetch;
     try {
       globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         const method = (init?.method ?? 'GET').toUpperCase();
         sidecarCalls.push({ url, method });
         let body: unknown = null;
@@ -2812,7 +3443,8 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
           body = null;
         }
         if (url.endsWith('/query')) bodies.push(body);
-        if (url.includes('/datasources/')) return Response.json({ detail: 'not found' }, { status: 404 });
+        if (url.includes('/datasources/'))
+          return Response.json({ detail: 'not found' }, { status: 404 });
         if (url.endsWith('/datasources')) return Response.json({ status: 'created' });
         if (url.endsWith('/query')) {
           return Response.json({
@@ -2855,7 +3487,9 @@ describe('agent tools: slayer_search / slayer_inspect / slayer_query + formula m
 
   test('slayer_query rejects an undeclared timeDimension before any SLayer call', async () => {
     const { modelId } = await seedModel();
-    await env.DB.prepare(`UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`)
+    await env.DB.prepare(
+      `UPDATE semantic_models SET time_column = ?, dimensions_json = ? WHERE id = ?`
+    )
       .bind(
         'ordered_at',
         JSON.stringify([

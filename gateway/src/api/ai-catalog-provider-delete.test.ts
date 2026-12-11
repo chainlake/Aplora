@@ -71,14 +71,43 @@ beforeEach(() => {
     'CREATE TABLE ai_shared_models (id TEXT PRIMARY KEY, name TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, is_default INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, provider_alias TEXT, provider_model_id TEXT, UNIQUE(provider, model))'
   );
   sqlite
-    .prepare('INSERT INTO ai_providers (id, name, slug, provider_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run('prov-1', 'DeepSeek', 'deepseek', 'native', '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z');
+    .prepare(
+      'INSERT INTO ai_providers (id, name, slug, provider_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    .run(
+      'prov-1',
+      'DeepSeek',
+      'deepseek',
+      'native',
+      '2026-10-10T00:00:00Z',
+      '2026-10-10T00:00:00Z'
+    );
   sqlite
-    .prepare('INSERT INTO ai_provider_models (id, provider_id, name, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run('pm-1', 'prov-1', 'Deepseek Flash', 'deepseek-chat', '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z');
+    .prepare(
+      'INSERT INTO ai_provider_models (id, provider_id, name, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    .run(
+      'pm-1',
+      'prov-1',
+      'Deepseek Flash',
+      'deepseek-chat',
+      '2026-10-10T00:00:00Z',
+      '2026-10-10T00:00:00Z'
+    );
   sqlite
-    .prepare('INSERT INTO ai_shared_models (id, name, provider, model, enabled, is_default, created_by, created_at, updated_at, provider_model_id) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?)')
-    .run('sm-1', 'Deepseek Flash Official', 'deepseek', 'deepseek-chat', 'u-admin', '2026-10-10T00:00:00Z', '2026-10-10T00:00:00Z', 'pm-1');
+    .prepare(
+      'INSERT INTO ai_shared_models (id, name, provider, model, enabled, is_default, created_by, created_at, updated_at, provider_model_id) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?)'
+    )
+    .run(
+      'sm-1',
+      'Deepseek Flash Official',
+      'deepseek',
+      'deepseek-chat',
+      'u-admin',
+      '2026-10-10T00:00:00Z',
+      '2026-10-10T00:00:00Z',
+      'pm-1'
+    );
   env = { DB: buildD1(sqlite) } as unknown as Env;
   // The delete path lists Cloudflare-side credentials first; point it at
   // a mock origin returning zero credentials.
@@ -86,8 +115,7 @@ beforeEach(() => {
   (env as Record<string, unknown>).AI_GATEWAY_ID = 'gw-test';
   (env as Record<string, unknown>).AI_GATEWAY_MANAGEMENT_TOKEN = 'token-test';
   originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    Response.json({ success: true, result: [] })) as typeof fetch;
+  globalThis.fetch = (async () => Response.json({ success: true, result: [] })) as typeof fetch;
 });
 
 afterEach(() => {
@@ -97,7 +125,13 @@ afterEach(() => {
 });
 
 function adminCtx(): Identity {
-  return { sub: 'u-admin', platformRole: 'platform_admin' } as unknown as Identity;
+  return {
+    sub: 'u-admin',
+    orgId: 'org-1',
+    organizationId: 'org-1',
+    organizationRole: 'org:admin',
+    platformRole: 'user'
+  } as unknown as Identity;
 }
 
 function deleteRequest(cascade: boolean): { req: Request; path: string } {
@@ -106,9 +140,15 @@ function deleteRequest(cascade: boolean): { req: Request; path: string } {
 }
 
 function counts() {
-  const providers = (sqlite.prepare('SELECT COUNT(*) AS n FROM ai_providers').get() as { n: number }).n;
-  const models = (sqlite.prepare('SELECT COUNT(*) AS n FROM ai_provider_models').get() as { n: number }).n;
-  const shared = (sqlite.prepare('SELECT COUNT(*) AS n FROM ai_shared_models').get() as { n: number }).n;
+  const providers = (
+    sqlite.prepare('SELECT COUNT(*) AS n FROM ai_providers').get() as { n: number }
+  ).n;
+  const models = (
+    sqlite.prepare('SELECT COUNT(*) AS n FROM ai_provider_models').get() as { n: number }
+  ).n;
+  const shared = (
+    sqlite.prepare('SELECT COUNT(*) AS n FROM ai_shared_models').get() as { n: number }
+  ).n;
   return { providers, models, shared };
 }
 

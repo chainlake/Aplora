@@ -2,7 +2,7 @@
 // still defined inline in `src/index.ts` because it is so small, but the
 // scope-promotion-request lifecycle lives here.
 
-import { requireOrganizationAdmin } from '../auth/platform-admin';
+import { requireOrganizationAdmin } from '../auth/organization-admin';
 import { failure, json } from '../lib/http';
 import type { Env, Identity } from '../types';
 import {
@@ -21,6 +21,7 @@ const VALID_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set([
   'saved_query',
   'dashboard',
   'chart',
+  'app',
   'agent_session',
   'knowledge_doc',
   'skill'
@@ -39,7 +40,8 @@ function asOptionalText(value: unknown, maxLength: number): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string') throw new Error('reason/note must be a string.');
   const trimmed = value.trim();
-  if (trimmed.length > maxLength) throw new Error(`reason/note must be at most ${maxLength} characters.`);
+  if (trimmed.length > maxLength)
+    throw new Error(`reason/note must be at most ${maxLength} characters.`);
   return trimmed || null;
 }
 
@@ -94,9 +96,10 @@ export async function handlePromotionRequestAction(
   }
   let updated: ScopePromotionRequest;
   try {
-    updated = action === 'approve'
-      ? await approvePromotionRequest(env, id, ctx.sub, note)
-      : await rejectPromotionRequest(env, id, ctx.sub, note);
+    updated =
+      action === 'approve'
+        ? await approvePromotionRequest(env, id, ctx.sub, note)
+        : await rejectPromotionRequest(env, id, ctx.sub, note);
   } catch (error) {
     if (error instanceof PromotionRequestGuardError) {
       // A resource-type-specific guard refused the approval (Batch 3, e.g.
@@ -109,7 +112,12 @@ export async function handlePromotionRequestAction(
     // 409 Conflict — the caller's intended transition is no longer
     // valid against the current row state.
     const message = error instanceof Error ? error.message : 'Request failed.';
-    const status = message.includes('already been reviewed') || message.includes('Cannot approve') || message.includes('Cannot reject') ? 409 : 400;
+    const status =
+      message.includes('already been reviewed') ||
+      message.includes('Cannot approve') ||
+      message.includes('Cannot reject')
+        ? 409
+        : 400;
     return failure(message, status);
   }
   return json({ success: true, data: updated });
@@ -121,15 +129,26 @@ async function listPromotionRequestsHandler(env: Env, ctx: Identity, url: URL): 
   const status = url.searchParams.get('status');
   const limit = url.searchParams.get('limit');
   const limitNumber = limit ? Math.min(Math.max(Number(limit) || 50, 1), 200) : 50;
-  const options: { status?: ScopePromotionRequest['status']; limit: number } = { limit: limitNumber };
-  if (status === 'pending' || status === 'approved' || status === 'rejected' || status === 'cancelled') {
+  const options: { status?: ScopePromotionRequest['status']; limit: number } = {
+    limit: limitNumber
+  };
+  if (
+    status === 'pending' ||
+    status === 'approved' ||
+    status === 'rejected' ||
+    status === 'cancelled'
+  ) {
     options.status = status;
   }
   const rows = await listPromotionRequests(env, orgId, options);
   return json({ success: true, data: rows });
 }
 
-async function createPromotionRequestHandler(env: Env, ctx: Identity, request: Request): Promise<Response> {
+async function createPromotionRequestHandler(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -157,12 +176,7 @@ async function createPromotionRequestHandler(env: Env, ctx: Identity, request: R
 
   // The actor must be allowed to ask. `org:admin` (or the resource's own
   // owner) can file a promotion request directly. Anyone else has no
-  // path -- in particular, `platform_admin` does NOT grant cross-org
-  // approval rights here: that role is intentionally narrow per docs
-  // §3.3 (it only enables promoting a resource to `platform` scope and
-  // managing platform-shared LLM models), and approving a
-  // `personal -> org` promotion request in some other org is not part of
-  // it. An `org:member` who is not the resource owner also has no path
+  // path. An `org:member` who is not the resource owner also has no path
   // here, per docs §1.
   const isOrgAdmin = ctx.organizationRole === 'org:admin';
   if (!isOrgAdmin && existing.ownerUserId !== ctx.sub) {
@@ -183,6 +197,9 @@ async function createPromotionRequestHandler(env: Env, ctx: Identity, request: R
     // `PromotionRequestGuardError` and generic errors both surface as 400 —
     // a guard refusal (e.g. Saved Query target scope > data source scope) is
     // a client-correctable input problem, not a server fault.
-    return failure(error instanceof Error ? error.message : 'Failed to create scope promotion request.', 400);
+    return failure(
+      error instanceof Error ? error.message : 'Failed to create scope promotion request.',
+      400
+    );
   }
 }

@@ -1,5 +1,10 @@
 # SemaQuery 权限体系设计：User → Org → Project
 
+> 2026-12 修订：Platform Admin 层级已移除——Org Admin 即最高层级
+> （org → user）。下文凡提及 Platform Admin / platform scope 需平台
+> 管理员之处，均理解为 Org Admin；platform scope 的提升与管理同样由
+> 各 Org 的 Org Admin 执行，不再有跨 Org 的超级管理员角色。
+
 > 目标：在 Explorer / AI Agent / Dashboard 三个页面的全部资源类型上，建立一套**统一、可复用**的权限模型，而不是每种资源各写一套判断逻辑。核心思路：**一个通用的"作用域 + 细粒度 ACL"模型，套用到所有资源类型上**。
 
 ---
