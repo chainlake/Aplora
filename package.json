@@ -1,15 +1,15 @@
 {
-  "name": "semaquery",
+  "name": "aplora",
   "version": "1.1.9",
   "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chainlake/semaquery.git"
+    "url": "git+https://github.com/chainlake/Aplora.git"
   },
-  "homepage": "https://github.com/chainlake/semaquery#readme",
+  "homepage": "https://github.com/chainlake/Aplora#readme",
   "bugs": {
-    "url": "https://github.com/chainlake/semaquery/issues"
+    "url": "https://github.com/chainlake/Aplora/issues"
   },
   "author": {
     "name": "Chainlake",

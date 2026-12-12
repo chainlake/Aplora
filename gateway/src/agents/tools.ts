@@ -4053,7 +4053,7 @@ function createTool<T extends z.ZodTypeAny>(
   };
 }
 
-/** Build SemaQuery's safe data tools (AI SDK-native) per request. */
+/** Build Aplora's safe data tools (AI SDK-native) per request. */
 export function createAgentTools(
   env: Env,
   ctx: Identity,

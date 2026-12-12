@@ -1,4 +1,4 @@
-# SemaQuery 权限体系设计：User → Org → Project
+# Aplora 权限体系设计：User → Org → Project
 
 > 2026-12 修订：Platform Admin 层级已移除——Org Admin 即最高层级
 > （org → user）。下文凡提及 Platform Admin / platform scope 需平台

@@ -1,16 +1,25 @@
-# SemaQuery — Product Definition
+# Aplora — Product Definition
 
-> Source of truth for product context. Describes the actual SemaQuery as
-> implemented in this repository (`semaquery`), not a generic BI tool.
+> Source of truth for product context. Describes the actual Aplora as
+> implemented in this repository (`aplora`), not a generic BI tool.
 > Technical design tokens and component rules live in `DESIGN.md` (summary)
 > and `docs/design/DESIGN.md` (normative spec).
 
 ## 1. Positioning
 
-SemaQuery is an **AI-native Data Platform / Agentic BI**. Business users
-get answers and visualizations through natural-language AI Agents; data teams
-manage the full lifecycle (ingest → catalog → prepare → model → consume) in
-the same workspace. The AI Agent is the primary entry point, not a bolt-on.
+Aplora is an **AI-powered Data App Platform** — turn business data and
+knowledge into intelligent applications. Connect databases and knowledge
+bases, build business context with semantic intelligence, and use AI to
+explore, analyze, and create interactive data applications.
+
+Three core capabilities:
+
+1. **Connect & Understand** — connect structured and unstructured data
+   sources and understand their business context.
+2. **Analyze & Reason** — use semantic models, ontology and AI agents to
+   produce grounded business insights.
+3. **Build Data Apps** — transform insights into interactive, reusable data
+   applications.
 
 ## 2. Users
 
@@ -27,7 +36,7 @@ the same workspace. The AI Agent is the primary entry point, not a bolt-on.
   CSS v4, Base UI primitives (`src/components/ui/`), `assistant-ui` + Vercel AI
   SDK for chat, echarts + react-grid-layout for visualization, TanStack
   Query/Table/Form for data, `oidc-client-ts` for OIDC auth.
-- **Backend**: SemaQuery Gateway is the backend-for-frontend — it owns OIDC
+- **Backend**: Aplora Gateway is the backend-for-frontend — it owns OIDC
   session validation, data access, AI streaming, and provider configuration.
   This repo ships static `dist/` served by nginx (see `Dockerfile`); no server
   code lives here.

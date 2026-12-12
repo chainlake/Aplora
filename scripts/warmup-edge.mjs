@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Edge-cache warmup for the SemaQuery SPA.
+ * Edge-cache warmup for the Aplora SPA.
  *
  * Walks the deployed bundle's __vite__mapDeps graph to find every JS/CSS chunk
  * the AI Agent (and other) pages need, then issues GETs against each so the
@@ -50,7 +50,7 @@ function parseArgs(argv) {
 }
 
 const HEADERS = {
-  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/chainlake/semaquery)',
+  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/chainlake/Aplora)',
   accept: '*/*'
 };
 

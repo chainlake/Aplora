@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker that warms the edge cache for the SemaQuery SPA.
+ * Cloudflare Worker that warms the edge cache for the Aplora SPA.
  *
  * Why this exists: GH Action runners all sit in US data centers, so a
  * single-region warmup only touches CF edges near the runner. Workers run
@@ -52,7 +52,7 @@ import { discoverChunks, filterByMode } from '../scripts/warmup-core.mjs';
 const DEFAULT_BASE = 'https://app.example.com';
 
 const HEADERS = {
-  'user-agent': 'chainlake-warmup-worker/1.0 (+https://github.com/chainlake/semaquery)',
+  'user-agent': 'chainlake-warmup-worker/1.0 (+https://github.com/chainlake/Aplora)',
   accept: '*/*'
 };
 

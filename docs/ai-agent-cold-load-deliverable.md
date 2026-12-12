@@ -144,7 +144,7 @@
 | `npm run lint` | ✅ 0 退出（仓库原有 warnings，与本次改动无关） |
 | 17/17 JS chunk 通过 V8 ESM 解析（`node --check`） | ✅ |
 | `dist/bundle-visualizer.html` 生成 | ✅ 3.3 MB treemap 报告 |
-| `vite preview` 启动 + 主页加载 | ✅ HTTP 200，title `SemaQuery` |
+| `vite preview` 启动 + 主页加载 | ✅ HTTP 200，title `Aplora` |
 | `vite preview` + `/agent` 路由加载 | ✅ 无 page error，无 console error（被 Clerk 拦在 sign-in 之前，未真正进入 AI Agent 视图，**lazy 路径无法在本地完整复现**） |
 
 **未完成项（已说明见 §1）：** 现有 e2e suite 需要真实 Clerk 账号 + gateway.example.com 访问，本环境跑不起来。我加了一个独立的 headless smoke 脚本 `scripts/ai-agent-smoke.cjs`（首次访问 + 切到 Canvas tab + 监听 pageerror），下次想加 e2e 可参考。

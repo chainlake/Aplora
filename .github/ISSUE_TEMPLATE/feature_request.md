@@ -1,6 +1,6 @@
 ---
 name: Feature request
-description: Suggest an idea for SemaQuery
+description: Suggest an idea for Aplora
 labels: [enhancement]
 body:
   - type: textarea

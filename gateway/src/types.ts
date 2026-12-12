@@ -54,7 +54,7 @@ export interface Env {
    *  this app sends itself (org invitations, etc.), bypassing Zitadel's
    *  own notification system entirely. Zitadel only supports ONE active
    *  SMTP provider/sender identity at a time (confirmed from
-   *  zitadel.com/docs), so it can't give different SemaQuery features
+   *  zitadel.com/docs), so it can't give different Aplora features
    *  their own sender address (invitations@ vs notifications@ vs
    *  noreply@, matching what Clerk did) -- that only works for emails we
    *  send directly via Brevo's own API, not anything Zitadel triggers

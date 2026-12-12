@@ -104,7 +104,8 @@ export type SlayerDataType =
 export function slayerColumnType(raw: unknown): SlayerDataType {
   if (typeof raw !== 'string') return 'TEXT';
   const base = raw.trim().toLowerCase().replace(/\(.*$/, '');
-  if (/^(tinyint|smallint|mediumint|int|integer|bigint|serial|bigserial|smallserial)$/.test(base)) return 'INT';
+  if (/^(tinyint|smallint|mediumint|int|integer|bigint|serial|bigserial|smallserial)$/.test(base))
+    return 'INT';
   if (/^(float|double|real|decimal|numeric|number|dec|fixed)$/.test(base)) return 'DOUBLE';
   if (/^(bool|boolean)$/.test(base)) return 'BOOLEAN';
   if (base === 'date') return 'DATE';
@@ -128,9 +129,10 @@ export interface ChainLakeMetricShape {
  */
 export function metricToMeasureFormula(metric: ChainLakeMetricShape): string {
   if (typeof metric.formula === 'string' && metric.formula.trim()) return metric.formula.trim();
-  const expr = typeof metric.expression === 'string' && metric.expression.trim()
-    ? metric.expression.trim()
-    : '*';
+  const expr =
+    typeof metric.expression === 'string' && metric.expression.trim()
+      ? metric.expression.trim()
+      : '*';
   return `${metric.aggregation}(${expr})`;
 }
 
@@ -189,7 +191,7 @@ export interface SlayerNameMaps {
 
 /**
  * SLayer requires measure names to match `^[a-zA-Z_]\w*$` and disallows dots
- * and colons in column names. SemaQuery keeps human display names, so map each
+ * and colons in column names. Aplora keeps human display names, so map each
  * display name to a stable, unique SLayer-safe identifier. Columns and measures
  * share one namespace (SLayer rejects collisions).
  */
@@ -278,7 +280,8 @@ export function toSlayerModel(
         name: slayerName,
         sql: d.column,
         type: slayerColumnType(d.type),
-        primary_key: typeof model.primaryKey === 'string' &&
+        primary_key:
+          typeof model.primaryKey === 'string' &&
           model.primaryKey.trim() !== '' &&
           d.column === model.primaryKey.trim(),
         ...(slayerName !== d.name ? { label: d.name } : {}),
@@ -304,8 +307,7 @@ export function toSlayerModel(
   // mirrored declaration.
   const outgoing = (opts.relationships ?? []).filter(
     (relationship) =>
-      relationship.isActive !== false &&
-      (!model.id || relationship.sourceModelId === model.id)
+      relationship.isActive !== false && (!model.id || relationship.sourceModelId === model.id)
   );
   if (outgoing.length > 0) {
     doc.joins = outgoing.map((relationship) => ({
@@ -319,16 +321,17 @@ export function toSlayerModel(
       join_type: relationship.joinType ?? 'left',
       cardinality: relationship.cardinality,
       ...(relationship.name ? { name: relationship.name } : {}),
-      ...(relationship.description?.trim()
-        ? { description: relationship.description.trim() }
-        : {})
+      ...(relationship.description?.trim() ? { description: relationship.description.trim() } : {})
     }));
   }
   return doc;
 }
 
 /** Credentials-free datasource stub for compiler mode (D0-2 / Phase 1). */
-export function toSlayerDatasourceStub(datasourceName: string, dsType: string): {
+export function toSlayerDatasourceStub(
+  datasourceName: string,
+  dsType: string
+): {
   name: string;
   type: string;
 } {

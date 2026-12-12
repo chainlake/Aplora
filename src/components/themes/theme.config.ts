@@ -9,7 +9,7 @@ export const THEMES = [
     // Display name only — `value` stays 'chainlake' because it is the theme
     // id persisted in localStorage / `data-theme`; changing it would reset
     // every user's saved theme.
-    name: 'SemaQuery',
+    name: 'Aplora',
     value: 'chainlake'
   }
 ];
