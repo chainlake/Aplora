@@ -78,19 +78,29 @@ export async function fetchZitadelMe(
   try {
     endpoint = zitadelApiEndpoint(env);
   } catch (error) {
-    return { ok: false, response: failure(error instanceof Error ? error.message : 'Zitadel is not configured.', 500) };
+    return {
+      ok: false,
+      response: failure(error instanceof Error ? error.message : 'Zitadel is not configured.', 500)
+    };
   }
 
   let upstream: Response;
   try {
     upstream = await fetch(`${endpoint.base}${path}`, {
       method,
-      headers: endpointHeaders(endpoint, { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...extraHeaders }),
+      headers: endpointHeaders(endpoint, {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...extraHeaders
+      }),
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   } catch (error) {
     console.error('Zitadel self-service proxy request failed.', { path, error });
-    return { ok: false, response: failure('Unable to reach Zitadel right now. Please try again.', 502) };
+    return {
+      ok: false,
+      response: failure('Unable to reach Zitadel right now. Please try again.', 502)
+    };
   }
 
   const text = await upstream.text();
@@ -103,7 +113,9 @@ export async function fetchZitadelMe(
 
   if (!upstream.ok) {
     const message =
-      parsed && typeof parsed === 'object' && typeof (parsed as ZitadelErrorBody).message === 'string'
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as ZitadelErrorBody).message === 'string'
         ? (parsed as ZitadelErrorBody).message!
         : `Zitadel request failed (${upstream.status}).`;
     // Previously silent -- found via real testing that this is the ONLY
@@ -113,8 +125,15 @@ export async function fetchZitadelMe(
     // Content-Type: text/html, ~6KB, instead of this endpoint's actual
     // JSON failure() body), so the browser network tab can't be relied
     // on to show `message` for any 5xx response -- these pod logs are.
-    console.error('Zitadel self-service request failed.', { path, status: upstream.status, message });
-    return { ok: false, response: failure(message, upstream.status === 401 ? 401 : upstream.status >= 500 ? 502 : 400) };
+    console.error('Zitadel self-service request failed.', {
+      path,
+      status: upstream.status,
+      message
+    });
+    return {
+      ok: false,
+      response: failure(message, upstream.status === 401 ? 401 : upstream.status >= 500 ? 502 : 400)
+    };
   }
 
   return { ok: true, data: parsed };
@@ -157,7 +176,11 @@ interface ZitadelMyUserResponse {
  * so the console doesn't have to separately trust the cached OIDC session
  * for "what's my current email" -- same staleness bug, same fix.
  */
-export async function handleGetMyProfile(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleGetMyProfile(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   // Gateway-native providers (better-auth) resolve the profile from their
   // own store instead of an IdP "me" endpoint.
   if (getIdentityProvider(env).kind !== 'zitadel') {
@@ -195,7 +218,11 @@ export async function handleGetMyProfile(env: Env, _ctx: Identity, request: Requ
 }
 
 /** PUT /api/profile — update given/family/display name. */
-export async function handleUpdateMyProfile(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleUpdateMyProfile(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   let body: { firstName?: unknown; lastName?: unknown; displayName?: unknown };
   try {
     body = await request.json();
@@ -209,16 +236,31 @@ export async function handleUpdateMyProfile(env: Env, ctx: Identity, request: Re
     return failure('firstName, lastName, and displayName are all required.', 400);
   }
   if (getIdentityProvider(env).kind !== 'zitadel') {
-    await getIdentityProvider(env).updateUserProfile(env, ctx.sub, { firstName, lastName, displayName });
+    await getIdentityProvider(env).updateUserProfile(env, ctx.sub, {
+      firstName,
+      lastName,
+      displayName
+    });
     return json({ success: true, data: {} });
   }
-  return callZitadelMe(env, request, '/auth/v1/users/me/profile', 'PUT', { firstName, lastName, displayName });
+  return callZitadelMe(env, request, '/auth/v1/users/me/profile', 'PUT', {
+    firstName,
+    lastName,
+    displayName
+  });
 }
 
 /** PUT /api/profile/email — starts an email change; Zitadel sends a verification code to the new address. */
-export async function handleSetMyEmail(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleSetMyEmail(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
-    return failure('Email change requires a verification sender, which is not configured for this provider.', 400);
+    return failure(
+      'Email change requires a verification sender, which is not configured for this provider.',
+      400
+    );
   }
   let body: { email?: unknown };
   try {
@@ -232,9 +274,16 @@ export async function handleSetMyEmail(env: Env, _ctx: Identity, request: Reques
 }
 
 /** POST /api/profile/email/verify — completes an email change with the code from the verification email. */
-export async function handleVerifyMyEmail(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleVerifyMyEmail(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
-    return failure('Email change requires a verification sender, which is not configured for this provider.', 400);
+    return failure(
+      'Email change requires a verification sender, which is not configured for this provider.',
+      400
+    );
   }
   let body: { code?: unknown };
   try {
@@ -252,7 +301,11 @@ export async function handleVerifyMyEmail(env: Env, _ctx: Identity, request: Req
  * natively, so the "require current password" requirement from the task
  * brief is enforced by Zitadel itself, not reimplemented here.
  */
-export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleUpdateMyPassword(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   let body: { oldPassword?: unknown; newPassword?: unknown };
   try {
     body = await request.json();
@@ -261,7 +314,8 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
   }
   const oldPassword = typeof body.oldPassword === 'string' ? body.oldPassword : '';
   const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
-  if (!oldPassword || !newPassword) return failure('oldPassword and newPassword are both required.', 400);
+  if (!oldPassword || !newPassword)
+    return failure('oldPassword and newPassword are both required.', 400);
   if (getIdentityProvider(env).kind !== 'zitadel') {
     const provider = getIdentityProvider(env);
     if (!(await provider.verifyPassword(env, ctx.sub, oldPassword))) {
@@ -277,7 +331,10 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
     });
     return json({ success: true, data: {} });
   }
-  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/password', 'PUT', { oldPassword, newPassword });
+  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/password', 'PUT', {
+    oldPassword,
+    newPassword
+  });
   if (!result.ok) return result.response;
 
   // In-app notification (Notification Center, trigger 4.5).
@@ -298,7 +355,9 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
     if (!profileResult.ok) {
       console.error('password-changed email: failed to fetch user profile, skipping email');
     } else {
-      type ZitadelMe = { user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } } };
+      type ZitadelMe = {
+        user?: { human?: { profile?: { displayName?: string }; email?: { email?: string } } };
+      };
       const me = profileResult.data as ZitadelMe;
       const toEmail = me?.user?.human?.email?.email;
       const displayName = me?.user?.human?.profile?.displayName ?? toEmail ?? 'there';
@@ -308,10 +367,10 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
         console.log('password-changed email: sending to', toEmail);
         const emailResult = await sendBrevoEmail(env, {
           senderEmail: 'noreply@example.com',
-          senderName: 'SemaQuery',
+          senderName: 'Aplora',
           toEmail,
           toName: displayName,
-          subject: 'Your SemaQuery password has been changed',
+          subject: 'Your Aplora password has been changed',
           htmlContent: passwordChangedHtml(displayName, appBaseUrl(env))
         });
         if (emailResult.ok) {
@@ -341,14 +400,24 @@ export async function handleUpdateMyPassword(env: Env, ctx: Identity, request: R
  * at all -- it just reports whether an `otp` key is present in any
  * returned factor, which is robust to not knowing the precise enum.
  */
-export async function handleListMyAuthFactors(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleListMyAuthFactors(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   // Gateway-native providers track factors themselves; better-auth has no
   // second-factor store enabled, so the answer is uniformly "none enrolled".
   if (getIdentityProvider(env).kind !== 'zitadel') {
     const satisfied = await getIdentityProvider(env).hasMfa(env, ctx.sub);
     return json({ success: true, data: { hasTotp: satisfied, hasU2f: false } });
   }
-  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/auth_factors/_search', 'POST', {});
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/auth_factors/_search',
+    'POST',
+    {}
+  );
   if (!result.ok) return result.response;
   const body = result.data as { result?: Array<{ otp?: unknown; u2f?: unknown }> };
   const factors = body.result ?? [];
@@ -362,7 +431,11 @@ export async function handleListMyAuthFactors(env: Env, ctx: Identity, request: 
 }
 
 /** POST /api/profile/mfa/totp — starts TOTP enrollment; returns the otpauth:// URL (for a QR code, generated client-side, never sent to a third party) and the raw secret as a manual-entry fallback. */
-export async function handleAddMyAuthFactorOtp(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleAddMyAuthFactorOtp(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return failure('MFA enrollment is not enabled for this identity provider.', 400);
   }
@@ -370,7 +443,11 @@ export async function handleAddMyAuthFactorOtp(env: Env, _ctx: Identity, request
 }
 
 /** POST /api/profile/mfa/totp/verify — completes enrollment with a 6-digit code from the authenticator app. */
-export async function handleVerifyMyAuthFactorOtp(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleVerifyMyAuthFactorOtp(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return failure('MFA enrollment is not enabled for this identity provider.', 400);
   }
@@ -382,7 +459,13 @@ export async function handleVerifyMyAuthFactorOtp(env: Env, ctx: Identity, reque
   }
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   if (!code) return failure('code is required.', 400);
-  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/auth_factors/otp/_verify', 'POST', { code });
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/auth_factors/otp/_verify',
+    'POST',
+    { code }
+  );
   if (!result.ok) return result.response;
 
   // Enrolling a factor may flip a currently-blocked (org requires MFA,
@@ -404,7 +487,11 @@ export async function handleVerifyMyAuthFactorOtp(env: Env, ctx: Identity, reque
 }
 
 /** DELETE /api/profile/mfa/totp — removes the TOTP factor entirely (Zitadel allows only one TOTP per user). */
-export async function handleRemoveMyAuthFactorOtp(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleRemoveMyAuthFactorOtp(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return failure('MFA enrollment is not enabled for this identity provider.', 400);
   }
@@ -488,7 +575,11 @@ function reshapeSession(session: ZitadelSession) {
   };
 }
 
-export async function handleListMySessions(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleListMySessions(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     const sessions = await getIdentityProvider(env).listSessions(env, ctx.sub);
     return json({
@@ -513,7 +604,12 @@ export async function handleListMySessions(env: Env, ctx: Identity, request: Req
   return json({ success: true, data: { sessions } });
 }
 
-export async function handleRevokeSession(env: Env, ctx: Identity, request: Request, id: string): Promise<Response> {
+export async function handleRevokeSession(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  id: string
+): Promise<Response> {
   if (!id) return failure('Missing session id.', 400);
   if (getIdentityProvider(env).kind !== 'zitadel') {
     await getIdentityProvider(env).revokeSession(env, ctx.sub, id);
@@ -526,7 +622,13 @@ export async function handleRevokeSession(env: Env, ctx: Identity, request: Requ
     });
     return json({ success: true, data: {} });
   }
-  const result = await fetchZitadelMe(env, request, `/v2/sessions/${encodeURIComponent(id)}`, 'DELETE', {});
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    `/v2/sessions/${encodeURIComponent(id)}`,
+    'DELETE',
+    {}
+  );
   if (!result.ok) return result.response;
 
   // Notification Center Phase 2, trigger 4.8. Design doc flagged this
@@ -551,7 +653,11 @@ export async function handleRevokeSession(env: Env, ctx: Identity, request: Requ
  * Partial failure is possible (e.g. one DELETE fails mid-loop); reports
  * how many succeeded rather than silently declaring total success.
  */
-export async function handleRevokeAllSessions(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleRevokeAllSessions(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     const sessions = await getIdentityProvider(env).listSessions(env, ctx.sub);
     let revoked = 0;
@@ -581,12 +687,20 @@ export async function handleRevokeAllSessions(env: Env, ctx: Identity, request: 
   const listResult = await fetchZitadelMe(env, request, '/v2/sessions/search', 'POST', {});
   if (!listResult.ok) return listResult.response;
   const body = listResult.data as { sessions?: ZitadelSession[] };
-  const ids = (body.sessions ?? []).map((session) => session.id).filter((id): id is string => Boolean(id));
+  const ids = (body.sessions ?? [])
+    .map((session) => session.id)
+    .filter((id): id is string => Boolean(id));
 
   let revoked = 0;
   const failures: string[] = [];
   for (const id of ids) {
-    const deleteResult = await fetchZitadelMe(env, request, `/v2/sessions/${encodeURIComponent(id)}`, 'DELETE', {});
+    const deleteResult = await fetchZitadelMe(
+      env,
+      request,
+      `/v2/sessions/${encodeURIComponent(id)}`,
+      'DELETE',
+      {}
+    );
     if (deleteResult.ok) revoked += 1;
     else failures.push(id);
   }
@@ -759,23 +873,47 @@ export async function handleRequestPasskeyRegistrationLink(
   return json({ success: true, data: { url: url.toString() } });
 }
 
-export async function handleListMyPasswordless(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleListMyPasswordless(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return json({ success: true, data: { passkeys: [] } });
   }
-  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/passwordless/_search', 'POST', {});
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/passwordless/_search',
+    'POST',
+    {}
+  );
   if (!result.ok) return result.response;
   const body = result.data as { result?: Array<{ id?: string; state?: string; name?: string }> };
-  const passkeys = (body.result ?? []).map((entry) => ({ id: entry.id, name: entry.name, state: entry.state }));
+  const passkeys = (body.result ?? []).map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    state: entry.state
+  }));
   return json({ success: true, data: { passkeys } });
 }
 
-export async function handleRemoveMyPasswordless(env: Env, ctx: Identity, request: Request, tokenId: string): Promise<Response> {
+export async function handleRemoveMyPasswordless(
+  env: Env,
+  ctx: Identity,
+  request: Request,
+  tokenId: string
+): Promise<Response> {
   if (!tokenId) return failure('Missing passkey id.', 400);
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return failure('Passkeys are not enabled for this identity provider.', 400);
   }
-  const result = await fetchZitadelMe(env, request, `/auth/v1/users/me/passwordless/${encodeURIComponent(tokenId)}`, 'DELETE');
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    `/auth/v1/users/me/passwordless/${encodeURIComponent(tokenId)}`,
+    'DELETE'
+  );
   if (!result.ok) return result.response;
 
   // Same reasoning as the TOTP remove path -- could remove someone's
@@ -799,7 +937,7 @@ export async function handleRemoveMyPasswordless(env: Env, ctx: Identity, reques
  * live (manual testing): removing a passkey correctly notified (the
  * trigger right above this one), but adding one never did. Root cause
  * isn't a missed trigger -- it's structural. Adding a passkey no longer
- * runs ANY SemaQuery gateway code at all: per this file's own header
+ * runs ANY Aplora gateway code at all: per this file's own header
  * comment above (the "Pivot found via real testing" one), the whole
  * WebAuthn ceremony was moved to run entirely on Zitadel's own hosted
  * page (auth.example.com) to work around a cross-origin RP ID problem
@@ -826,11 +964,21 @@ export async function handleRemoveMyPasswordless(env: Env, ctx: Identity, reques
  * client calling this without a real addition is one wrong notification
  * to yourself, not a security issue).
  */
-export async function handleNotifyPasskeyAdded(env: Env, ctx: Identity, request: Request): Promise<Response> {
+export async function handleNotifyPasskeyAdded(
+  env: Env,
+  ctx: Identity,
+  request: Request
+): Promise<Response> {
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return failure('Passkeys are not enabled for this identity provider.', 400);
   }
-  const listResult = await fetchZitadelMe(env, request, '/auth/v1/users/me/passwordless/_search', 'POST', {});
+  const listResult = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/passwordless/_search',
+    'POST',
+    {}
+  );
   if (!listResult.ok) return listResult.response;
   const listBody = listResult.data as { result?: Array<{ id?: string }> };
   if (!(listBody.result ?? []).some((entry) => entry.id)) {
@@ -873,13 +1021,23 @@ interface ZitadelUserChange {
   editorAvatarUrl?: string;
 }
 
-export async function handleListMyUserChanges(env: Env, _ctx: Identity, request: Request): Promise<Response> {
+export async function handleListMyUserChanges(
+  env: Env,
+  _ctx: Identity,
+  request: Request
+): Promise<Response> {
   // Gateway-native providers keep their own audit elsewhere (see
   // permission_audit_log); there is no per-user IdP change feed to proxy.
   if (getIdentityProvider(env).kind !== 'zitadel') {
     return json({ success: true, data: { events: [] } });
   }
-  const result = await fetchZitadelMe(env, request, '/auth/v1/users/me/changes/_search', 'POST', {});
+  const result = await fetchZitadelMe(
+    env,
+    request,
+    '/auth/v1/users/me/changes/_search',
+    'POST',
+    {}
+  );
   if (!result.ok) return result.response;
   const body = result.data as { result?: ZitadelUserChange[] };
   const events = (body.result ?? []).map((change, index) => {

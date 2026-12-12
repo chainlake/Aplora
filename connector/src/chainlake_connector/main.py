@@ -53,7 +53,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="chainlake-connector",
     version="0.1.0",
-    description="Lightweight DB connector bridge for semaquery/gateway",
+    description="Lightweight DB connector bridge for aplora/gateway",
 )
 
 _INTERNAL_TOKEN = os.environ.get("CONNECTOR_INTERNAL_TOKEN")

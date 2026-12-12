@@ -5,7 +5,7 @@ import type { Env, Identity } from '../types';
 /**
  * GET /api/orgs/:id/plan
  *
- * SemaQuery has no real billing system yet (confirmed in review -- the
+ * Aplora has no real billing system yet (confirmed in review -- the
  * first real pass will be Web3-payment-only and is separate, later work,
  * see phase3-zitadel-cutover-and-followups.md's Connected Accounts
  * section for the same "confirm scope before building" pattern applied
@@ -19,14 +19,14 @@ import type { Env, Identity } from '../types';
  * (see org-admin.ts's syncDisplayNameToZitadel) -- Zitadel's own
  * "Metadata" panel on the org detail page (the one already showing
  * display_name, with its own Edit button) is the manual-override UI for
- * this, no new admin surface needed in SemaQuery's own console. An operator can
+ * this, no new admin surface needed in Aplora's own console. An operator can
  * flip a specific org to 'pro' there to test paid-tier gates (right now
  * the only consumer is Organization Settings -> Security's force-MFA
- * toggle, see semaquery's OrganizationSecurityCard) without a
+ * toggle, see aplora's OrganizationSecurityCard) without a
  * deploy, exactly mirroring how he already manages other Zitadel-side
  * config today.
  *
- * semaquery's `useOrgPlan` hook was deliberately written from
+ * aplora's `useOrgPlan` hook was deliberately written from
  * the start (see that file's own header comment) so this exact swap --
  * hardcoded stub -> a real read -- wouldn't require touching any of its
  * call sites.
@@ -44,8 +44,14 @@ function isKnownPlan(value: string | null): value is OrgPlan {
   return value !== null && (KNOWN_PLANS as readonly string[]).includes(value);
 }
 
-export async function handleGetOrgPlan(env: Env, ctx: Identity, _request: Request, orgId: string): Promise<Response> {
-  if (!requireOrgMember(ctx, orgId)) return failure('You are not a member of this organization.', 403);
+export async function handleGetOrgPlan(
+  env: Env,
+  ctx: Identity,
+  _request: Request,
+  orgId: string
+): Promise<Response> {
+  if (!requireOrgMember(ctx, orgId))
+    return failure('You are not a member of this organization.', 403);
 
   const raw = await readOrgMetadataValue(env, orgId, PLAN_METADATA_KEY);
   const plan: OrgPlan = isKnownPlan(raw) ? raw : 'free';

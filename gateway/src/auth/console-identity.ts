@@ -31,7 +31,7 @@ export async function verifyConsoleIdentity(request: Request, env: Env): Promise
   };
   // NOTE: `chainlake-console` / `chainlake-gateway` are the signed `iss`/`aud`
   // values of the identity assertion — a wire-level contract between the
-  // console and gateway, unrelated to the product name (now SemaQuery).
+  // console and gateway, unrelated to the product name (now Aplora).
   // Renaming them breaks every in-flight assertion; leave as-is.
   if (
     !valid ||

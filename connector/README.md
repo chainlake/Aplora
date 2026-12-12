@@ -1,4 +1,4 @@
-# SemaQuery Connector
+# Aplora Connector
 
 Lightweight database connector bridge, called only by the Gateway. Never exposed to browsers: every endpoint except `/health` requires `X-Internal-Token` (`CONNECTOR_INTERNAL_TOKEN`).
 

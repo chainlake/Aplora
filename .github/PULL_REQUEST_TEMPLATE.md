@@ -1,4 +1,4 @@
-<!-- Thank you for contributing to SemaQuery. -->
+<!-- Thank you for contributing to Aplora. -->
 
 ## What changed
 

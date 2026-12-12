@@ -14,7 +14,7 @@ VALUES (
   '["code"]',
   'none',
   true,
-  'SemaQuery'
+  'Aplora'
 )
 ON CONFLICT ("clientId") DO UPDATE SET
   "redirectUris" = EXCLUDED."redirectUris",

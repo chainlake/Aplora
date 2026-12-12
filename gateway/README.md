@@ -1,6 +1,6 @@
-# SemaQuery Gateway
+# Aplora Gateway
 
-Backend-for-frontend API for SemaQuery: OIDC session validation, governed data access, AI streaming, notifications, and platform configuration.
+Backend-for-frontend API for Aplora: OIDC session validation, governed data access, AI streaming, notifications, and platform configuration.
 
 This directory is a monorepo snapshot of the gateway service. The console (repo root) talks to it over same-origin `/api`, reverse-proxied by the console's nginx to the `gateway` compose service.
 

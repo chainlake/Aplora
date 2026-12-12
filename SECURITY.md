@@ -28,5 +28,5 @@ we will coordinate disclosure with you before publishing details.
 - Production configuration is resolved at runtime (same-origin `/api`,
   `/api/public/auth-config`); nothing sensitive is compiled into the bundle.
 - The Gateway backend that serves `/api` lives in a separate repository
-  with its own disclosure process; reports about the hosted SemaQuery
+  with its own disclosure process; reports about the hosted Aplora
   service itself belong to the service operator, not this repo.

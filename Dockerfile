@@ -1,4 +1,4 @@
-# Build context is the semaquery repository root.
+# Build context is the aplora repository root.
 #
 # VITE_GATEWAY_BASE_URL is intentionally empty: gateway-client.ts then uses
 # relative /api/... paths and the nginx proxy below keeps browser + API

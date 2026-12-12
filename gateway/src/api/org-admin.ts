@@ -347,7 +347,7 @@ function canCreateOrg(ctx: Identity): boolean {
  * org:admin/org:member roleKeys scheme that browser-identity.ts's
  * pickOrgRole() reads. Using ORG_OWNER here would create an org the
  * creator can administer in the ZITADEL CONSOLE but has no role in within
- * SemaQuery itself -- silently broken for our purposes).
+ * Aplora itself -- silently broken for our purposes).
  */
 /**
  * Zitadel's AddOrganization/UpdateOrganization both enforce org `name`
@@ -376,7 +376,7 @@ async function friendlyOrgNameCollisionError(failureResponse: Response): Promise
   }
   if (!/already taken|already exists/i.test(upstreamMessage)) return null;
   return failure(
-    'An organization with this name already exists on SemaQuery. Try a more specific name.',
+    'An organization with this name already exists on Aplora. Try a more specific name.',
     409
   );
 }
@@ -1499,14 +1499,14 @@ export async function handleAddOrgMember(
   const orgRow = await env.DB.prepare(`SELECT display_name FROM organizations WHERE id = ?`)
     .bind(orgId)
     .first<{ display_name: string }>();
-  const orgName = orgRow?.display_name ?? 'a SemaQuery organization';
+  const orgName = orgRow?.display_name ?? 'a Aplora organization';
   const inviteDisplayName = matchedUser?.human?.profile?.displayName ?? email;
   const emailResult = await sendBrevoEmail(env, {
     senderEmail: 'invitations@example.com',
-    senderName: 'SemaQuery',
+    senderName: 'Aplora',
     toEmail: email,
     toName: inviteDisplayName,
-    subject: `You've been added to ${orgName} on SemaQuery`,
+    subject: `You've been added to ${orgName} on Aplora`,
     htmlContent: orgInviteHtml(inviteDisplayName, orgName, role, appBaseUrl(env))
   });
   if (!emailResult.ok) {
@@ -1624,7 +1624,7 @@ export async function handleUpdateOrgMember(
       if (toEmail) {
         const roleEmailResult = await sendBrevoEmail(env, {
           senderEmail: 'notifications@example.com',
-          senderName: 'SemaQuery',
+          senderName: 'Aplora',
           toEmail,
           toName: displayName,
           subject: `Your role in ${orgName} has changed`,
@@ -1699,7 +1699,7 @@ export async function handleRemoveOrgMember(
       if (toEmail) {
         const removeEmailResult = await sendBrevoEmail(env, {
           senderEmail: 'notifications@example.com',
-          senderName: 'SemaQuery',
+          senderName: 'Aplora',
           toEmail,
           toName: displayName,
           subject: `You've been removed from ${removedOrgName}`,

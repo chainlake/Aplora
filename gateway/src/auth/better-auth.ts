@@ -103,7 +103,7 @@ export function createAuth({ baseURL, secret, pool: poolArg, appBaseURL }: AuthP
         resources: [
           {
             identifier: GATEWAY_API_RESOURCE,
-            name: 'SemaQuery Gateway API',
+            name: 'Aplora Gateway API',
             accessTokenTtl: 3600,
             refreshTokenTtl: 60 * 60 * 24 * 30,
             allowedScopes: ['openid', 'profile', 'email', 'offline_access']
