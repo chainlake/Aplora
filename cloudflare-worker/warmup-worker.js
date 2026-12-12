@@ -52,7 +52,7 @@ import { discoverChunks, filterByMode } from '../scripts/warmup-core.mjs';
 const DEFAULT_BASE = 'https://app.example.com';
 
 const HEADERS = {
-  'user-agent': 'chainlake-warmup-worker/1.0 (+https://github.com/chainlake/Aplora)',
+  'user-agent': 'chainlake-warmup-worker/1.0 (+https://github.com/Chainlake/Aplora)',
   accept: '*/*'
 };
 

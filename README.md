@@ -1,14 +1,14 @@
 # Aplora
 
-> **AI-powered Data App Platform** — Turn business data and knowledge into intelligent applications. Maintained by [Chainlake](https://github.com/chainlake).
+> **AI-powered Data App Platform** — Turn business data and knowledge into intelligent applications. Maintained by [Chainlake](https://github.com/Chainlake).
 
-[![Quality Gates](https://github.com/chainlake/Aplora/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/chainlake/Aplora/actions/workflows/quality-gates.yml)
+[![Quality Gates](https://github.com/Chainlake/Aplora/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/Chainlake/Aplora/actions/workflows/quality-gates.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
 [![Vite 7](https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white)](https://vite.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node 24](https://img.shields.io/badge/Node-24.18.0-339933?logo=node.js&logoColor=white)](./.nvmrc)
-<a href='https://github.com/chainlake/Aplora'><img src='https://img.shields.io/github/stars/chainlake/Aplora?style=social' alt='GitHub stars' /></a>
+<a href='https://github.com/Chainlake/Aplora'><img src='https://img.shields.io/github/stars/Chainlake/Aplora?style=social' alt='GitHub stars' /></a>
 
 Connect databases and knowledge bases. Build business context with semantic intelligence. Use AI to explore, analyze, and create interactive data applications.
 

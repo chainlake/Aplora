@@ -5,15 +5,15 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chainlake/Aplora.git"
+    "url": "git+https://github.com/Chainlake/Aplora.git"
   },
-  "homepage": "https://github.com/chainlake/Aplora#readme",
+  "homepage": "https://github.com/Chainlake/Aplora#readme",
   "bugs": {
-    "url": "https://github.com/chainlake/Aplora/issues"
+    "url": "https://github.com/Chainlake/Aplora/issues"
   },
   "author": {
     "name": "Chainlake",
-    "url": "https://github.com/chainlake"
+    "url": "https://github.com/Chainlake"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
