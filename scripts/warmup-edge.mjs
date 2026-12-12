@@ -50,7 +50,7 @@ function parseArgs(argv) {
 }
 
 const HEADERS = {
-  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/chainlake/Aplora)',
+  'user-agent': 'chainlake-warmup/1.0 (+https://github.com/Chainlake/Aplora)',
   accept: '*/*'
 };
 
