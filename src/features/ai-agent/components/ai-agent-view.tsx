@@ -76,7 +76,10 @@ function AuiAgentWorkspace({
   onToggleWorkspace,
   workspaceWidth,
   onBeginWorkspaceResize,
-  threadTitle
+  threadTitle,
+  historyCollapsed,
+  onToggleHistory,
+  onNewChat
 }: {
   workspaceId: string;
   threadId: string | null;
@@ -96,6 +99,10 @@ function AuiAgentWorkspace({
   onBeginWorkspaceResize: () => void;
   /** Active thread title for the header row (null on welcome). */
   threadTitle: string | null;
+  /** Chats history rail state: the reopen entry lives in this header. */
+  historyCollapsed: boolean;
+  onToggleHistory: () => void;
+  onNewChat: () => void;
 }) {
   const { t } = useTypedTranslation();
   const aui = useAui();
@@ -139,13 +146,6 @@ function AuiAgentWorkspace({
     [workspaceQuery.data]
   );
   const usage = usageQuery.data;
-  const openAppFromToolbar = React.useCallback(
-    (appId: string) => {
-      if (!workspaceOpen) onToggleWorkspace();
-      setWorkspaceDetail({ kind: 'app', appId });
-    },
-    [workspaceOpen, onToggleWorkspace]
-  );
 
   // 面板全屏态：absolute 覆盖整个内容区（含对话区）。resize handle 在
   // 全屏时禁用，退出全屏/关闭详情/切换会话时回到普通宽度。
@@ -245,29 +245,76 @@ function AuiAgentWorkspace({
       {/* relative：全屏态面板 absolute inset-0 以此行为定位上下文 */}
       <div className='relative flex h-full min-h-0'>
         <div className='relative flex min-w-0 flex-1 flex-col'>
-          {/* Thread header: title left, Apps/Usage + the right-panel
-              entry (Files) right — opencode parity. Was the App header's
-              HeaderActions slot; the header is gone, so the thread owns
-              its own 40px row. Share moved to each row's "..." menu (see
-              onShare below). Keyed on threadId (via isWelcome) so the
-              button unmounts in the same frame as the navigation instead
-              of trailing messages-clear. When no thread is open yet the
-              welcome state stays clean. */}
+          {/* Thread header: history reopen (when Chats is collapsed) and the
+              title on the left; Apps + Usage on the right. Apps also toggles
+              the context rail (it replaced the old separate Files button).
+              Was the App header's HeaderActions slot; the header is gone, so
+              the thread owns its own 40px row. Share moved to each row's
+              "..." menu (see onShare below). Keyed on threadId (via
+              isWelcome) so the buttons unmount in the same frame as the
+              navigation instead of trailing messages-clear. When no thread is
+              open yet the welcome state stays clean. */}
           {!isWelcome && (
             <>
               <div className='relative z-10 flex h-10 shrink-0 items-center gap-1 bg-card px-3'>
+                {/* Collapsed Chats history: reopen entry lives here, in the
+                    conversation header row. It used to float at top-3/left-3
+                    underneath this same header (same z-index, header painted
+                    later), so it disappeared as soon as a thread loaded. */}
+                {historyCollapsed && (
+                  <>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            type='button'
+                            aria-label={t('agentV2.toggleHistory')}
+                            title={t('agentV2.toggleHistory')}
+                            onClick={onToggleHistory}
+                            className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors'
+                          />
+                        }
+                      >
+                        <Icons.chevronRight className='size-4' />
+                      </TooltipTrigger>
+                      <TooltipContent side='bottom'>{t('agentV2.toggleHistory')}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            type='button'
+                            aria-label={t('agentV2.newChat')}
+                            title={t('agentV2.newChat')}
+                            onClick={onNewChat}
+                            className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors'
+                          />
+                        }
+                      >
+                        <PlusIcon className='size-4' />
+                      </TooltipTrigger>
+                      <TooltipContent side='bottom'>{t('agentV2.newChat')}</TooltipContent>
+                    </Tooltip>
+                  </>
+                )}
                 <span className='text-body min-w-0 flex-1 truncate font-medium text-card-foreground'>
                   {threadTitle ?? t('sidebar.newAgentChat')}
                 </span>
-                {/* Apps: list the thread's App artifact, one row per app. */}
-                <Popover>
-                  <PopoverTrigger
+                {/* Apps = the context rail toggle (formerly the separate
+                    Files button). The rail lists this thread's apps and
+                    context; there is no dropdown here. */}
+                <Tooltip>
+                  <TooltipTrigger
                     render={
                       <button
                         type='button'
-                        aria-label={t('agent.appsButton')}
-                        title={t('agent.appsButton')}
-                        className='hover:bg-sidebar-hover flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
+                        aria-label={
+                          workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')
+                        }
+                        title={workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
+                        data-active={workspaceOpen ? 'true' : undefined}
+                        onClick={handleFilesButton}
+                        className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-active data-[active=true]:text-sidebar-active-foreground flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors'
                       />
                     }
                   >
@@ -278,32 +325,11 @@ function AuiAgentWorkspace({
                         {apps.length}
                       </span>
                     )}
-                  </PopoverTrigger>
-                  <PopoverContent align='end' side='bottom' className='w-72 p-1'>
-                    {apps.length === 0 ? (
-                      <p className='text-muted-foreground px-2 py-3 text-xs'>
-                        {t('agent.appsEmpty')}
-                      </p>
-                    ) : (
-                      <div className='flex flex-col gap-0.5'>
-                        {apps.map((app) => (
-                          <button
-                            key={app.appId}
-                            type='button'
-                            onClick={() => openAppFromToolbar(app.appId)}
-                            className='hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm'
-                          >
-                            <Icons.gridView className='text-muted-foreground size-3.5 shrink-0' />
-                            <span className='min-w-0 flex-1 truncate'>{app.title}</span>
-                            <span className='text-muted-foreground text-xs tabular-nums'>
-                              v{app.versionNo}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </PopoverContent>
-                </Popover>
+                  </TooltipTrigger>
+                  <TooltipContent side='bottom'>
+                    {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
+                  </TooltipContent>
+                </Tooltip>
                 {/* Usage: token totals for the thread (astonish parity). */}
                 <Popover>
                   <PopoverTrigger
@@ -350,34 +376,6 @@ function AuiAgentWorkspace({
                     )}
                   </PopoverContent>
                 </Popover>
-                {/* Files rail toggle: the single right-panel entry.
-              Idle/hover/active follow the global nav tokens (L1 rail
-              active = bg-sidebar-active, shared hover = bg-sidebar-hover)
-              instead of the fainter bg-accent, in both light and dark
-              modes. Plain button: the ghost Button variant's own hover
-              rule would fight these overrides. */}
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type='button'
-                        aria-label={
-                          workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')
-                        }
-                        data-active={workspaceOpen ? 'true' : undefined}
-                        onClick={handleFilesButton}
-                        className='hover:bg-sidebar-hover hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-active data-[active=true]:text-sidebar-active-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors'
-                      >
-                        <Icons.page className='size-4' />
-                      </button>
-                    }
-                  >
-                    {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
-                  </TooltipTrigger>
-                  <TooltipContent side='bottom'>
-                    {workspaceOpen ? t('agentV2.hideContext') : t('agentV2.showContext')}
-                  </TooltipContent>
-                </Tooltip>
               </div>
               <div
                 aria-hidden='true'
@@ -991,12 +989,11 @@ export default function AiAgentViewPage(): React.ReactElement {
               <div className='p-6 text-sm text-destructive'>{loadError}</div>
             ) : (
               <>
-                {/* Floating Chats controls — only while collapsed. Absolute
-                  so they take no layout space. Visible on all viewports:
-                  on tablet/phone they are the entry that reopens the
-                  history overlay drawer (same role as Tier2's
-                  ContentSidebarToggle). */}
-                {historyCollapsed && (
+                {/* Welcome only: there is no thread header row yet, so the
+                    reopen/new-chat entry floats over the welcome screen.
+                    Once a thread exists it moves into the header (see
+                    AuiAgentWorkspace), where it cannot be painted over. */}
+                {historyCollapsed && isWelcome && (
                   <div className='absolute top-3 left-3 z-10 flex gap-1'>
                     <TooltipIconButton
                       tooltip={t('agentV2.toggleHistory')}
@@ -1033,6 +1030,9 @@ export default function AiAgentViewPage(): React.ReactElement {
                   onToggleWorkspace={toggleWorkspace}
                   workspaceWidth={workspaceResize.width}
                   onBeginWorkspaceResize={workspaceResize.beginResize}
+                  historyCollapsed={historyCollapsed}
+                  onToggleHistory={toggleHistory}
+                  onNewChat={newThread}
                 />
                 <AiAgentShareDialog
                   open={shareOpen}

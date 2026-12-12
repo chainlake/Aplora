@@ -39,7 +39,6 @@ export type I18nKey =
   | 'agent.appVersions'
   | 'agent.appVersionsFailed'
   | 'agent.appsButton'
-  | 'agent.appsEmpty'
   | 'agent.areaOpacity'
   | 'agent.arguments'
   | 'agent.ask'

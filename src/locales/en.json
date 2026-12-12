@@ -964,7 +964,6 @@
     "appVersionsFailed": "Couldn't load app versions.",
     "appLabel": "App",
     "appsButton": "Apps",
-    "appsEmpty": "No apps in this chat yet.",
     "appPreviousVersion": "Previous version",
     "appNextVersion": "Next version",
     "appShowCode": "View code",
