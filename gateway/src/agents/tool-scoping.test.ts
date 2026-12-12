@@ -4,7 +4,14 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { scopeToolsForRequest } from './service';
+import { FILE_ONLY_TOOL_NAMES, scopeToolsForRequest } from './service';
+
+describe('file-only app tools', () => {
+  test('binds patch_app so a revision can stay on the same app', () => {
+    expect(FILE_ONLY_TOOL_NAMES.has('patch_app')).toBe(true);
+    expect(FILE_ONLY_TOOL_NAMES.has('get_app_spec')).toBe(true);
+  });
+});
 
 const tools = [
   { name: 'list_tables', category: 'navigation' as const },
@@ -52,7 +59,12 @@ describe('scopeToolsForRequest', () => {
   });
 
   test('data-preparation actions keep preview and publish tools available', () => {
-    const actionTools = ['profile_data_source', 'preview_data_transform', 'publish_data_transform', 'request_dataset_purge'];
+    const actionTools = [
+      'profile_data_source',
+      'preview_data_transform',
+      'publish_data_transform',
+      'request_dataset_purge'
+    ];
     for (const text of [
       'list my files then preview and publish a cleaned dataset',
       'show workspace datasets and transform the selected version',
@@ -87,7 +99,14 @@ describe('scopeToolsForRequest', () => {
       { name: 'view_image', category: 'substantive' as const },
       { name: 'list_session_files', category: 'navigation' as const }
     ];
-    const out = names(scopeToolsForRequest(withFiles, '看看这个表', ['read_file', 'view_image', 'list_session_files', 'describe_file']));
+    const out = names(
+      scopeToolsForRequest(withFiles, '看看这个表', [
+        'read_file',
+        'view_image',
+        'list_session_files',
+        'describe_file'
+      ])
+    );
     expect(out).toContain('read_file');
     expect(out).toContain('view_image');
     expect(out).toContain('list_session_files');

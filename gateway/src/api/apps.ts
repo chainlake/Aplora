@@ -236,6 +236,27 @@ export async function appendAppDraftVersion(
   return { versionNo, parsed };
 }
 
+/** The thread's most recently touched App (null when the thread has none).
+ *  Feeds the per-turn "active app" prompt section; best-effort for callers. */
+export async function loadLatestThreadApp(
+  env: Env,
+  orgId: string,
+  threadId: string
+): Promise<{ appId: string; title: string; latestVersion: number } | null> {
+  const row = await env.DB.prepare(
+    `SELECT a.id AS appId, a.title AS title,
+            (SELECT MAX(v.version_no) FROM app_versions v WHERE v.app_id = a.id) AS latestVersion
+       FROM apps a
+      WHERE a.thread_id = ? AND a.org_id = ?
+      ORDER BY a.updated_at DESC
+      LIMIT 1`
+  )
+    .bind(threadId, orgId)
+    .first<{ appId: string; title: string; latestVersion: number | null }>();
+  if (!row) return null;
+  return { appId: row.appId, title: row.title, latestVersion: row.latestVersion ?? 1 };
+}
+
 // ---------------------------------------------------------------------------
 // Dispatcher
 // ---------------------------------------------------------------------------

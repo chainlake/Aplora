@@ -18,6 +18,7 @@ import { ComposerContextMeter } from '@/components/assistant-ui/elements/compose
 import { TooltipIconButton } from '@/components/assistant-ui/elements/tooltip-icon-button';
 import { PlusIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useResizablePanel } from '@/lib/use-resizable-panel';
@@ -30,7 +31,8 @@ import { ComposerContextMenu } from './mention/composer-context-menu';
 import { ComposerMentionTrigger } from './mention/composer-mention-trigger';
 import { InlineTraceContext, type InlineTraceRound } from './inline-trace-context';
 import { ChartPartProjectProvider } from '../aui/chart-part';
-import { workspaceKeys } from '../utils/workspace';
+import { threadWorkspaceQueryOptions, workspaceKeys, type WorkspaceItem } from '../utils/workspace';
+import { formatTokenCount } from '../utils/format-tokens';
 import { DashboardOpenProvider } from '../dashboard/dashboard-open-context';
 import { AppOpenProvider } from './app-summary-card';
 import { AuiModelSelector } from '../aui/model-selector';
@@ -117,7 +119,33 @@ function AuiAgentWorkspace({
     enabled: Boolean(threadId),
     refetchInterval: isRunning ? 1500 : false
   });
-  void usageQuery;
+  // Apps toolbar: one entry per app, deduped by appId. Chart/dashboard/custom
+  // are internal kinds of the same App artifact, never separate entries.
+  const workspaceQuery = useQuery({
+    ...threadWorkspaceQueryOptions(workspaceId, threadId),
+    enabled: Boolean(threadId)
+  });
+  const apps = React.useMemo(
+    () =>
+      (workspaceQuery.data ?? []).filter(
+        (item, index, all): item is Extract<WorkspaceItem, { itemType: 'app' }> => {
+          if (item.itemType !== 'app') return false;
+          return (
+            all.findIndex((other) => other.itemType === 'app' && other.appId === item.appId) ===
+            index
+          );
+        }
+      ),
+    [workspaceQuery.data]
+  );
+  const usage = usageQuery.data;
+  const openAppFromToolbar = React.useCallback(
+    (appId: string) => {
+      if (!workspaceOpen) onToggleWorkspace();
+      setWorkspaceDetail({ kind: 'app', appId });
+    },
+    [workspaceOpen, onToggleWorkspace]
+  );
 
   // 面板全屏态：absolute 覆盖整个内容区（含对话区）。resize handle 在
   // 全屏时禁用，退出全屏/关闭详情/切换会话时回到普通宽度。
@@ -217,13 +245,13 @@ function AuiAgentWorkspace({
       {/* relative：全屏态面板 absolute inset-0 以此行为定位上下文 */}
       <div className='relative flex h-full min-h-0'>
         <div className='relative flex min-w-0 flex-1 flex-col'>
-          {/* Thread header: title left, single right-panel entry (Files)
-              right — opencode parity. Was the App header's HeaderActions
-              slot; the header is gone, so the thread owns its own 40px
-              row. Share moved to each row's "..." menu (see onShare
-              below). Keyed on threadId (via isWelcome) so the button
-              unmounts in the same frame as the navigation instead of
-              trailing messages-clear. When no thread is open yet the
+          {/* Thread header: title left, Apps/Usage + the right-panel
+              entry (Files) right — opencode parity. Was the App header's
+              HeaderActions slot; the header is gone, so the thread owns
+              its own 40px row. Share moved to each row's "..." menu (see
+              onShare below). Keyed on threadId (via isWelcome) so the
+              button unmounts in the same frame as the navigation instead
+              of trailing messages-clear. When no thread is open yet the
               welcome state stays clean. */}
           {!isWelcome && (
             <>
@@ -231,6 +259,97 @@ function AuiAgentWorkspace({
                 <span className='text-body min-w-0 flex-1 truncate font-medium text-card-foreground'>
                   {threadTitle ?? t('sidebar.newAgentChat')}
                 </span>
+                {/* Apps: list the thread's App artifact, one row per app. */}
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <button
+                        type='button'
+                        aria-label={t('agent.appsButton')}
+                        title={t('agent.appsButton')}
+                        className='hover:bg-sidebar-hover flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
+                      />
+                    }
+                  >
+                    <Icons.gridView className='size-4' />
+                    <span>{t('agent.appsButton')}</span>
+                    {apps.length > 0 && (
+                      <span className='bg-muted text-foreground min-w-4 rounded-full px-1 text-center text-xs tabular-nums'>
+                        {apps.length}
+                      </span>
+                    )}
+                  </PopoverTrigger>
+                  <PopoverContent align='end' side='bottom' className='w-72 p-1'>
+                    {apps.length === 0 ? (
+                      <p className='text-muted-foreground px-2 py-3 text-xs'>
+                        {t('agent.appsEmpty')}
+                      </p>
+                    ) : (
+                      <div className='flex flex-col gap-0.5'>
+                        {apps.map((app) => (
+                          <button
+                            key={app.appId}
+                            type='button'
+                            onClick={() => openAppFromToolbar(app.appId)}
+                            className='hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm'
+                          >
+                            <Icons.gridView className='text-muted-foreground size-3.5 shrink-0' />
+                            <span className='min-w-0 flex-1 truncate'>{app.title}</span>
+                            <span className='text-muted-foreground text-xs tabular-nums'>
+                              v{app.versionNo}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </PopoverContent>
+                </Popover>
+                {/* Usage: token totals for the thread (astonish parity). */}
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <button
+                        type='button'
+                        aria-label={t('agent.usageButton')}
+                        title={t('agent.usageButton')}
+                        className='hover:bg-sidebar-hover flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
+                      />
+                    }
+                  >
+                    <Icons.bolt className='size-4' />
+                    <span>{t('agent.usageButton')}</span>
+                    <span className='tabular-nums'>
+                      {formatTokenCount(usage?.totalTokens ?? 0)}
+                    </span>
+                  </PopoverTrigger>
+                  <PopoverContent align='end' side='bottom' className='w-56 p-3'>
+                    <p className='mb-2 text-xs font-semibold'>{t('agent.usageTitle')}</p>
+                    {usage && usage.totalTokens > 0 ? (
+                      <dl className='flex flex-col gap-1 text-xs'>
+                        <div className='flex items-center justify-between gap-3'>
+                          <dt className='text-muted-foreground'>{t('agent.usageInput')}</dt>
+                          <dd className='tabular-nums'>{formatTokenCount(usage.inputTokens)}</dd>
+                        </div>
+                        <div className='flex items-center justify-between gap-3'>
+                          <dt className='text-muted-foreground'>{t('agent.usageOutput')}</dt>
+                          <dd className='tabular-nums'>{formatTokenCount(usage.outputTokens)}</dd>
+                        </div>
+                        <div className='flex items-center justify-between gap-3'>
+                          <dt className='text-muted-foreground'>{t('agent.usageTotal')}</dt>
+                          <dd className='font-medium tabular-nums'>
+                            {formatTokenCount(usage.totalTokens)}
+                          </dd>
+                        </div>
+                        <div className='flex items-center justify-between gap-3'>
+                          <dt className='text-muted-foreground'>{t('agent.usageCalls')}</dt>
+                          <dd className='tabular-nums'>{String(usage.invocationCount)}</dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className='text-muted-foreground text-xs'>{t('agent.usageEmpty')}</p>
+                    )}
+                  </PopoverContent>
+                </Popover>
                 {/* Files rail toggle: the single right-panel entry.
               Idle/hover/active follow the global nav tokens (L1 rail
               active = bg-sidebar-active, shared hover = bg-sidebar-hover)

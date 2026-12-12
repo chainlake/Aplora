@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * Session workspace panel: the conversation's files + generated dashboards
- * (Claude-style Files panel). Data comes from GET workspace + SSE
- * increments — never derived from messages. Sections: "已生成" (dashboards
- * only — individual charts are part of their dashboard and are never
- * listed separately), "文件" (upload cards), empty state with drop zone
- * when there is nothing.
+ * Session workspace panel: the conversation's apps + files (Claude-style
+ * Files panel). Data comes from GET workspace + SSE increments — never
+ * derived from messages. Sections: "已生成" (apps only — chart / dashboard /
+ * custom are internal kinds of the single App artifact and are never listed
+ * separately), "文件" (upload cards), empty state with drop zone when there
+ * is nothing.
  */
 
 import * as React from 'react';
@@ -35,7 +35,6 @@ import {
   threadWorkspaceQueryOptions,
   triggerFileOcr,
   workspaceKeys,
-  type WorkspaceDashboardItem,
   type WorkspaceDbTableItem,
   type WorkspaceAppItem,
   type WorkspaceItem,
@@ -468,33 +467,6 @@ function FileCard({
   );
 }
 
-function DashboardCard({ item, onOpen }: { item: WorkspaceDashboardItem; onOpen: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <button
-      type='button'
-      onClick={onOpen}
-      data-workspace-dashboard-id={item.refId}
-      className='group flex w-full cursor-pointer gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:border-foreground/25'
-    >
-      <span className='bg-primary/10 text-primary-strong flex size-12 shrink-0 items-center justify-center rounded-lg'>
-        <Icons.dashboard className='size-5' />
-      </span>
-      <span className='min-w-0 flex-1'>
-        <span className='block truncate text-[13.5px] font-medium text-foreground/90'>
-          {item.title}
-        </span>
-        {/* No "Generated" badge: every card in this section is agent-generated,
-            so the pill repeated the section heading on every row. */}
-        <span className='text-muted-foreground mt-0.5 block text-xs'>
-          {t('workspace.dashboardMeta', { count: item.chartCount })}
-        </span>
-      </span>
-      <Icons.chevronRight className='size-4 shrink-0 self-center text-muted-foreground transition-transform group-hover:translate-x-0.5' />
-    </button>
-  );
-}
-
 function AppCard({ item, onOpen }: { item: WorkspaceAppItem; onOpen: () => void }) {
   const { t } = useTranslation();
   return (
@@ -511,13 +483,9 @@ function AppCard({ item, onOpen }: { item: WorkspaceAppItem; onOpen: () => void 
         <span className='block truncate text-[13.5px] font-medium text-foreground/90'>
           {item.title}
         </span>
-        <span className='text-muted-foreground mt-0.5 block text-xs'>
-          {item.kind === 'chart'
-            ? t('agent.appKindChart')
-            : item.kind === 'dashboard'
-              ? t('agent.appKindDashboard')
-              : t('agent.appKindCustom')}
-        </span>
+        {/* Single artifact type: chart/dashboard/custom are internal kinds,
+            not separate entries in the panel. */}
+        <span className='text-muted-foreground mt-0.5 block text-xs'>{t('agent.appLabel')}</span>
       </span>
       <Icons.chevronRight className='size-4 shrink-0 self-center text-muted-foreground transition-transform group-hover:translate-x-0.5' />
     </button>
@@ -870,17 +838,8 @@ export function WorkspacePanel({
   );
 
   // Defensive refId dedup: the backend upsert is idempotent, but never
-  // render the same board twice. Chart items are intentionally NOT listed:
-  // every chart belongs to its dashboard — the board card is the only
-  // entry point (opening a bare chart showed a hint page, never a render).
-  const dashboards = items.filter(
-    (item, index): item is Extract<WorkspaceItem, { itemType: 'dashboard' }> =>
-      item.itemType === 'dashboard' &&
-      items.findIndex((other) => other.itemType === 'dashboard' && other.refId === item.refId) ===
-        index
-  );
-  // Agent-generated apps share the Generated section with dashboards: the
-  // board card used to be the only entry point, now apps stand beside it.
+  // render the same app twice. One artifact type only — legacy dashboards
+  // stay reachable through their own routes but are no longer listed here.
   const apps = items.filter(
     (item, index): item is Extract<WorkspaceItem, { itemType: 'app' }> =>
       item.itemType === 'app' &&
@@ -896,8 +855,8 @@ export function WorkspacePanel({
 
   // Header title = the first section the list actually renders, so the panel
   // names what it holds instead of the static "Session Workspace" label.
-  const panelTitle = dashboards.length
-    ? t('workspace.titleDashboard')
+  const panelTitle = apps.length
+    ? t('workspace.titleApps')
     : pinned.length
       ? t('workspace.titleContext')
       : files.length
@@ -987,19 +946,12 @@ export function WorkspacePanel({
           </div>
         ) : (
           <div className='flex flex-col gap-4'>
-            {(dashboards.length > 0 || apps.length > 0) && (
+            {apps.length > 0 && (
               <section aria-label={t('workspace.generatedSection')}>
                 <h3 className='mb-2 text-xs font-semibold text-foreground/80'>
                   {t('workspace.generatedSection')}
                 </h3>
                 <div className='flex flex-col gap-2'>
-                  {dashboards.map((item) => (
-                    <DashboardCard
-                      key={item.id}
-                      item={item}
-                      onOpen={() => onOpenDashboard(item.refId)}
-                    />
-                  ))}
                   {apps.map((item) => (
                     <AppCard key={item.id} item={item} onOpen={() => onOpenApp(item.appId)} />
                   ))}

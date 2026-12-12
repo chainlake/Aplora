@@ -27,7 +27,11 @@ describe('compactConversationHistory', () => {
 
   test('drops oldest turns beyond a small budget but always keeps the newest', () => {
     const big = 'x'.repeat(MAX_HISTORY_CHARS);
-    const out = compactConversationHistory([user('old question'), assistant('old answer'), user('mid')], big, MAX_HISTORY_CHARS);
+    const out = compactConversationHistory(
+      [user('old question'), assistant('old answer'), user('mid')],
+      big,
+      MAX_HISTORY_CHARS
+    );
     // Newest (the big current message) always kept; older turns dropped.
     expect(out.at(-1)).toEqual(user(big));
     expect(out.length).toBeLessThan(4);
@@ -35,7 +39,11 @@ describe('compactConversationHistory', () => {
 
   test('keeps whole older turns while they fit, preserving order', () => {
     const filler = 'y'.repeat(MAX_HISTORY_CHARS - 100);
-    const out = compactConversationHistory([user('q1'), assistant('a1'), user(filler)], 'new?', MAX_HISTORY_CHARS);
+    const out = compactConversationHistory(
+      [user('q1'), assistant('a1'), user(filler)],
+      'new?',
+      MAX_HISTORY_CHARS
+    );
     expect(out[0]).toEqual(user('q1'));
     expect(out.at(-1)).toEqual(user('new?'));
     const total = out.reduce((sum, turn) => sum + turn.content.length, 0);
@@ -58,7 +66,11 @@ describe('compactConversationHistory', () => {
   test('older assistant turns keep their tool digest instead of being dropped', () => {
     const early = `early answer body ${'z'.repeat(3000)}\n\n[Previous tool results]\n• query_file({"fileId":"f1"}): {"rows":[]}`;
     // Budget fits the shortened form (head 1500 + digest) but not the whole turn.
-    const out = compactConversationHistory([user('q1'), assistant(early), user('mid')], 'new?', 2600);
+    const out = compactConversationHistory(
+      [user('q1'), assistant(early), user('mid')],
+      'new?',
+      2600
+    );
     expect(out.at(-1)).toEqual(user('new?'));
     const kept = out.find((t) => t.role === 'assistant');
     expect(kept).toBeDefined();
@@ -76,13 +88,41 @@ describe('compactConversationHistory', () => {
 describe('buildToolDigest', () => {
   test('compresses calls with arg/result sketches and entity ids', () => {
     const digest = buildToolDigest([
-      { name: 'query_file', args: { fileId: 'f1', sql: 'SELECT 1' }, status: 'complete', result: { file: 'f1', rows: [{ a: 1 }] } },
-      { name: 'read_file', args: { fileId: 'f2' }, status: 'complete', result: { text: 'hello world' } }
+      {
+        name: 'query_file',
+        args: { fileId: 'f1', sql: 'SELECT 1' },
+        status: 'complete',
+        result: { file: 'f1', rows: [{ a: 1 }] }
+      },
+      {
+        name: 'read_file',
+        args: { fileId: 'f2' },
+        status: 'complete',
+        result: { text: 'hello world' }
+      }
     ]);
     expect(digest).toContain('query_file');
     expect(digest).toContain('read_file');
     expect(digest).toContain('fileId=f1');
     expect(digest.length).toBeLessThanOrEqual(2000 + 1);
+  });
+
+  test('keeps the persisted app id so follow-up turns patch instead of re-rendering', () => {
+    const digest = buildToolDigest([
+      {
+        name: 'render_app',
+        args: { title: 'Sales' },
+        status: 'complete',
+        result: { ok: true, appId: 'app-1', versionNo: 1 }
+      },
+      {
+        name: 'patch_app',
+        args: { appId: 'app-1', baseVersion: 1 },
+        status: 'complete',
+        result: { ok: true, appId: 'app-1', versionNo: 2 }
+      }
+    ]);
+    expect(digest).toContain('appId=app-1');
   });
 
   test('skips failed calls and never throws on unserializable results', () => {
@@ -110,15 +150,33 @@ describe('2.0 repro: render_dashboard results must survive history trim', () => 
       executedQueries: 0,
       failedCount: 0,
       sections: [
-        { type: 'chart', title: 'C1', data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] } },
-        { type: 'chart', title: 'C2', data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] } }
+        {
+          type: 'chart',
+          title: 'C1',
+          data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] }
+        },
+        {
+          type: 'chart',
+          title: 'C2',
+          data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] }
+        }
       ],
       dsl: {
         version: '1',
         title: 'Big Board',
         sections: [
-          { type: 'chart', title: 'C1', chart_type: 'bar', data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] } },
-          { type: 'chart', title: 'C2', chart_type: 'bar', data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] } }
+          {
+            type: 'chart',
+            title: 'C1',
+            chart_type: 'bar',
+            data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] }
+          },
+          {
+            type: 'chart',
+            title: 'C2',
+            chart_type: 'bar',
+            data: { categories: ['a', 'b'], series: [{ name: 's', data: bigSeries }] }
+          }
         ]
       }
     };
@@ -142,7 +200,13 @@ describe('2.0 repro: render_dashboard results must survive history trim', () => 
 
   test('small render_dashboard results pass through uncapped', async () => {
     const { trimToolResultForHistory } = await import('./service');
-    const small = { ok: true, title: 'T', charts: 1, sections: [], dsl: { title: 'T', sections: [] } };
+    const small = {
+      ok: true,
+      title: 'T',
+      charts: 1,
+      sections: [],
+      dsl: { title: 'T', sections: [] }
+    };
     const out = trimToolResultForHistory(small) as Record<string, unknown>;
     expect(out.dslTruncated).toBeUndefined();
     expect(JSON.stringify(out)).toBe(JSON.stringify(small));

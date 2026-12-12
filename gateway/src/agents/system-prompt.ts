@@ -411,9 +411,31 @@ All visualisation requests are served by the app tools only: call \`run_select_q
 
 \`source\` must be a complete, responsive single-file HTML document. Include \`<meta name="viewport" content="width=device-width,initial-scale=1">\`, size the layout with fluid units (%, flex, grid) instead of a fixed desktop canvas width, let tall views fill the viewport height (min-height: 100vh or 100%), and add a media query for narrow viewports. The same document is shown in a narrow side panel (about 480px) and in fullscreen, so it must reflow between the two rather than clipping or leaving a fixed-width column.`;
 
+/** The App this conversation is working on: the most recently created or
+ * revised app of the thread (astonish parity: one active app per session,
+ * revisions stay on it as new versions). */
+export interface ActiveAppSummary {
+  appId: string;
+  title: string;
+  latestVersion: number;
+}
+
+/**
+ * Per-turn pointer to the thread's active App. Without it the model only
+ * knows an app from the trimmed tool digest, so a revision request tends to
+ * re-run render_app and create a second app. Empty when the thread has none.
+ */
+export function buildActiveAppSection(app: ActiveAppSummary | null): string {
+  if (!app) return '';
+  return `## Active app in this conversation
+The app you produced earlier in this conversation is **${app.title}** (appId \`${app.appId}\`, version ${app.latestVersion}). When the user asks to change, refine, fix, restyle or extend that same view, revise it in place: call \`get_app_spec\` with this appId, then \`patch_app\` with the returned baseVersion and the complete new spec. That creates version ${app.latestVersion + 1} of the same app. Do not call render_app for a revision, even when the change looks large. Call \`render_app\` only when the user asks for a different, new visual.`;
+}
+
 export interface SystemPromptAssemblyInput {
   dashboardId?: string;
   threadId: string;
+  /** Latest App of this thread (null when none). */
+  activeApp?: ActiveAppSummary | null;
   attachments: VerifiedAttachment[];
   /** Names of earlier-thread images re-included as pixels this turn
    * (resolved, not merely referenced). */
@@ -514,6 +536,7 @@ export async function assembleSystemPrompt(
     dialectSection,
     sourcesSection,
     contextSection,
+    buildActiveAppSection(input.activeApp ?? null),
     REFERENCE_RESOLUTION_RULE,
     attachmentsSection,
     manifestSection,

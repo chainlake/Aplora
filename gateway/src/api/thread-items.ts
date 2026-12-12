@@ -758,6 +758,18 @@ export function isRecordableAppResult(
   return typeof record.appId === 'string' && !!record.appId;
 }
 
+/** Title for an app workspace item. render_app reports `title` at the top
+ * level; patch_app only returns the spec, which carries the title. */
+export function appTitleFromToolResult(result: Record<string, unknown>): string {
+  if (typeof result.title === 'string' && result.title) return result.title;
+  const spec = result.spec;
+  if (spec && typeof spec === 'object' && !Array.isArray(spec)) {
+    const title = (spec as Record<string, unknown>).title;
+    if (typeof title === 'string' && title) return title;
+  }
+  return 'Untitled app';
+}
+
 export async function recordAgentToolItems(
   env: Env,
   ctx: Identity,
@@ -808,10 +820,7 @@ export async function recordAgentToolItems(
       ) {
         if (!isRecordableAppResult(record.result)) continue;
         const appId = record.result.appId;
-        const appTitle =
-          typeof record.result.title === 'string' && record.result.title
-            ? record.result.title
-            : 'Untitled app';
+        const appTitle = appTitleFromToolResult(record.result);
         const appItemId = await upsertThreadItem(env, ctx, threadId, {
           itemType: 'app',
           refId: `app:${appId}`,

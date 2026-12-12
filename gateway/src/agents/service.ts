@@ -31,6 +31,7 @@ import { generateAiText, runAgentLoopAiSdk } from './agent-loop-ai-sdk';
 import { createAiSdkModel } from './model-factory';
 import { assembleSystemPrompt, queryFileS3Uri, queryFileSheetsOf } from './system-prompt';
 import { recordAgentToolItems } from '../api/thread-items';
+import { loadLatestThreadApp } from '../api/apps';
 import { resolveRequestContext } from './request-context';
 import { resolveGatewayAgentModel, inferVisionSupport, type GatewayAgentModel } from './models';
 import { resolveTransport } from './model-transport';
@@ -536,13 +537,21 @@ export function buildToolDigest(calls: Record<string, unknown>[]): string {
     }
     const ids: string[] = [];
     const args = (call.args ?? {}) as Record<string, unknown>;
-    for (const key of ['fileId', 'queryId', 'chartId', 'dashboardId', 'dashboard_id', 'sheet']) {
+    for (const key of [
+      'fileId',
+      'queryId',
+      'chartId',
+      'dashboardId',
+      'dashboard_id',
+      'sheet',
+      'appId'
+    ]) {
       if (typeof args[key] === 'string' && args[key]) ids.push(`${key}=${args[key]}`);
     }
     try {
       const result = (call as Record<string, unknown>).result as Record<string, unknown> | null;
       if (result && typeof result === 'object') {
-        for (const key of ['queryId', 'chartId', 'dashboardId', 'fileId']) {
+        for (const key of ['queryId', 'chartId', 'dashboardId', 'fileId', 'appId']) {
           const nested = (result.file ?? result) as Record<string, unknown>;
           if (typeof nested?.[key] === 'string' && nested[key]) ids.push(`${key}=${nested[key]}`);
         }
@@ -559,6 +568,27 @@ export function buildToolDigest(calls: Record<string, unknown>[]): string {
     ? `${joined.slice(0, TOOL_DIGEST_MAX_CHARS)}…`
     : joined;
 }
+
+/** Tools bound in file-only mode (no live data source). App follow-ups need
+ * `patch_app` here too, or a revision can only be expressed as a new app. */
+export const FILE_ONLY_TOOL_NAMES = new Set([
+  'list_databases',
+  'list_tables',
+  'get_table_schema',
+  'get_table_sample',
+  'run_select_query',
+  'render_app',
+  'get_app_spec',
+  'patch_app',
+  'read_upload_document',
+  'search_knowledge',
+  'get_current_time',
+  'list_knowledge_documents',
+  'list_session_files',
+  'describe_file',
+  'read_file',
+  'view_image'
+]);
 
 /**
  * Narrow the bound tool set for pure-exploration questions ("what tables
@@ -1559,23 +1589,6 @@ export async function streamAgentReply(
         // wander into calls that require a real connection.
         // P2 session file tools stay bound in file-only mode (thread reads
         // need no live source); read_upload_document keeps its alias role.
-        const FILE_ONLY_TOOL_NAMES = new Set([
-          'list_databases',
-          'list_tables',
-          'get_table_schema',
-          'get_table_sample',
-          'run_select_query',
-          'render_app',
-          'get_app_spec',
-          'read_upload_document',
-          'search_knowledge',
-          'get_current_time',
-          'list_knowledge_documents',
-          'list_session_files',
-          'describe_file',
-          'read_file',
-          'view_image'
-        ]);
         let tools = fileOnlyMode
           ? [
               ...createAgentTools(env, ctx, toolObserver, {
@@ -1651,12 +1664,18 @@ export async function streamAgentReply(
           }
         }
         loopProgress.tools = tools.length;
+        const activeApp = await loadLatestThreadApp(
+          env,
+          ctx.organizationId ?? ctx.orgId,
+          input.threadId
+        ).catch(() => null);
         const systemPrompt = await assembleSystemPrompt(
           env,
           ctx,
           {
             dashboardId: input.dashboardId,
             threadId: input.threadId,
+            activeApp,
             attachments,
             historyImageNames: attachmentCtx.historyIncluded,
             mentionRefs: input.mentionRefs

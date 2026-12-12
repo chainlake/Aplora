@@ -14,15 +14,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { AppSandbox } from '../aui/app-sandbox';
-import { AppSpecSchema, type AppKind, type AppSpec } from '../app/spec';
+import { AppSpecSchema, type AppSpec } from '../app/spec';
 import { appVersionsQueryOptions } from '../api/app-queries';
 import { publishApp, rollbackApp } from '../api/apps';
 import { selectTerminalAppSource } from '../utils/app-card-select';
+import { adjacentVersionNo } from '../utils/app-version-nav';
 
 interface AppOpenValue {
   onOpen: (appId: string) => void;
@@ -132,12 +132,7 @@ function AppSummaryCard({
         <Icons.gridView className='size-4' />
       </span>
       <div className='min-w-0 flex-1'>
-        <div className='flex flex-wrap items-center gap-2'>
-          <p className='truncate text-sm font-medium'>{spec.title || t('agent.untitledApp')}</p>
-          <Badge variant='outline' className='shrink-0 px-1.5 py-0 text-xs font-medium'>
-            {kindLabel(t, spec.kind)}
-          </Badge>
-        </div>
+        <p className='truncate text-sm font-medium'>{spec.title || t('agent.untitledApp')}</p>
       </div>
       <span className='text-muted-foreground flex shrink-0 items-center gap-1 text-xs'>
         {t('agent.appOpenInPanel')}
@@ -145,12 +140,6 @@ function AppSummaryCard({
       </span>
     </div>
   );
-}
-
-function kindLabel(t: (key: string) => string, kind: AppKind): string {
-  if (kind === 'chart') return t('agent.appKindChart');
-  if (kind === 'dashboard') return t('agent.appKindDashboard');
-  return t('agent.appKindCustom');
 }
 
 interface AppOpenCardProps {
@@ -186,6 +175,16 @@ export function AppOpenCard({ spec, appId, fill = false }: AppOpenCardProps) {
     previewVersionNo === null
       ? null
       : (versions.find((v) => v.versionNo === previewVersionNo) ?? null);
+  const [showCode, setShowCode] = useState(false);
+  const versionNos = useMemo(() => versions.map((v) => v.versionNo), [versions]);
+  const latestVersionNo = versions[0]?.versionNo ?? null;
+  const shownVersionNo = previewVersionNo ?? latestVersionNo;
+  const prevVersionNo =
+    shownVersionNo === null ? null : adjacentVersionNo(versionNos, shownVersionNo, -1);
+  const nextVersionNo =
+    shownVersionNo === null ? null : adjacentVersionNo(versionNos, shownVersionNo, 1);
+  const goToVersion = (versionNo: number) =>
+    setPreviewVersionNo(versionNo === latestVersionNo ? null : versionNo);
 
   const publishMutation = useMutation({
     mutationFn: () => publishApp(appId ?? ''),
@@ -223,41 +222,54 @@ export function AppOpenCard({ spec, appId, fill = false }: AppOpenCardProps) {
         )}
         <div className='min-w-0 flex-1'>
           {/* The panel header already shows the title in fill mode. */}
-          <div className='flex flex-wrap items-center gap-2'>
-            {!fill && (
-              <p className='truncate text-sm font-medium'>{spec.title || t('agent.untitledApp')}</p>
-            )}
-            <Badge variant='outline' className='shrink-0 px-1.5 py-0 text-xs font-medium'>
-              {kindLabel(t, spec.kind)}
-            </Badge>
-          </div>
+          {!fill && (
+            <p className='truncate text-sm font-medium'>{spec.title || t('agent.untitledApp')}</p>
+          )}
         </div>
-        {appId && versions.length > 0 && (
-          <label className='flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground'>
-            <span className='sr-only'>{t('agent.appVersions')}</span>
-            <select
-              aria-label={t('agent.appVersions')}
-              className='h-7 max-w-40 truncate rounded-md border border-border bg-background px-1.5 text-xs'
-              value={previewVersionNo ?? 'latest'}
-              onChange={(event) => {
-                const value = event.target.value;
-                setPreviewVersionNo(value === 'latest' ? null : Number.parseInt(value, 10));
-              }}
+        {appId && shownVersionNo !== null && versions.length > 1 && (
+          <div className='flex shrink-0 items-center gap-0.5'>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='size-7'
+              aria-label={t('agent.appPreviousVersion')}
+              title={t('agent.appPreviousVersion')}
+              disabled={prevVersionNo === null}
+              onClick={() => prevVersionNo !== null && goToVersion(prevVersionNo)}
             >
-              <option value='latest'>
-                {t('agent.appVersion', { n: versions[0]?.versionNo ?? 1 })} (
-                {t('agent.appCurrentVersion')})
-              </option>
-              {versions.map((v) => (
-                <option key={v.id} value={v.versionNo}>
-                  {t('agent.appVersion', { n: v.versionNo })}
-                  {v.state === 'published'
-                    ? ` · ${t('agent.appPublished')}`
-                    : ` · ${t('agent.appDraft')}`}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Icons.chevronLeft className='size-4' />
+            </Button>
+            <span className='text-muted-foreground min-w-6 text-center text-xs tabular-nums'>
+              v{shownVersionNo}
+            </span>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='size-7'
+              aria-label={t('agent.appNextVersion')}
+              title={t('agent.appNextVersion')}
+              disabled={nextVersionNo === null}
+              onClick={() => nextVersionNo !== null && goToVersion(nextVersionNo)}
+            >
+              <Icons.chevronRight className='size-4' />
+            </Button>
+          </div>
+        )}
+        {appId && (
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className='size-7 shrink-0'
+            aria-label={showCode ? t('agent.appHideCode') : t('agent.appShowCode')}
+            title={showCode ? t('agent.appHideCode') : t('agent.appShowCode')}
+            aria-pressed={showCode}
+            onClick={() => setShowCode((current) => !current)}
+          >
+            <Icons.code className='size-4' />
+          </Button>
         )}
         {appId && previewVersionNo === null && (
           <Button
@@ -283,7 +295,19 @@ export function AppOpenCard({ spec, appId, fill = false }: AppOpenCardProps) {
         )}
       </div>
       <div className={cn(fill ? 'min-h-0 flex-1 border-t border-border/60' : 'px-3 pb-3')}>
-        <AppSandbox source={previewSpec.source} title={previewSpec.title} fill={fill} />
+        {showCode ? (
+          <pre
+            data-slot='app-source-code'
+            className={cn(
+              'bg-muted/40 overflow-auto rounded-md p-3 font-mono text-xs whitespace-pre-wrap text-foreground',
+              fill && 'h-full min-h-0 flex-1'
+            )}
+          >
+            <code>{previewSpec.source}</code>
+          </pre>
+        ) : (
+          <AppSandbox source={previewSpec.source} title={previewSpec.title} fill={fill} />
+        )}
       </div>
       {versionsQuery.isError && (
         <p className='text-muted-foreground px-3 pb-3 text-xs'>{t('agent.appVersionsFailed')}</p>
